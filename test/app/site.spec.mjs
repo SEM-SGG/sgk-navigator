@@ -14,7 +14,7 @@ const OUT = join(ROOT, 'test/app/out/site');
 const SHOTS = process.env.SGK_SHOTS_SITE || join(ROOT, 'test/app/screenshots/site');
 const AXE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
 const DL = 'https://github.com/SEM-SGG/sgk-navigator/releases/download/v2026.11.18/SGK-Navigator.html';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain', '.svg': 'image/svg+xml' };
 
 let server, base;
 test.beforeAll(async () => {
@@ -85,6 +85,20 @@ test('Download-Seite DE: Inhalt, Schaltfläche aufs Release-Asset, Version, drei
   await page.screenshot({ path: join(SHOTS, 'download-seite-de.png'), fullPage: true });
   expect(await axe(page)).toEqual([]);
   await ctx.close();
+});
+
+test('Download-Seite: Favicon (src/app/assets/favicon.svg) liegt neben der Seite und wird geladen; Produktdokumentation bettet es ein', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon.svg');
+  const r = await page.request.get(base + 'favicon.svg');
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type']).toBe('image/svg+xml');
+  expect(await r.text()).toBe(readFileSync(join(ROOT, 'src/app/assets/favicon.svg'), 'utf8'));
+  // Produktdokumentation: dasselbe Symbol, eingebettet (die Datei läuft auch lokal über file://)
+  const doc = await (await page.request.get(base + 'dokumentation.html')).text();
+  const m = /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,([^"]+)">/.exec(doc);
+  expect(m).not.toBeNull();
+  expect(Buffer.from(m[1], 'base64').toString('utf8')).toBe(readFileSync(join(ROOT, 'src/app/assets/favicon.svg'), 'utf8'));
 });
 
 test('Download-Seite FR: Sprachwahl per Schaltfläche und Browsersprache, gespeichert; Tastatur; version.json', async ({ browser }) => {

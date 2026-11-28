@@ -63,6 +63,8 @@ test('Start ohne Konsolenfehler und ohne Netzwerkrequests, alle Ansichten', asyn
   await page.waitForTimeout(300);
   expect(log.errors).toEqual([]);
   expect(log.requests).toEqual([]);
+  // Favicon (src/app/assets/favicon.svg) eingebettet, ohne Netzwerkrequest
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /^data:image\/svg\+xml;base64,/);
   const i = await info(page);
   console.log('Datensatz:', i.fixtures ? 'Fixtures' : 'echt', '| Stände', i.stages.length, '| Einheiten', i.units, '| Hinweise', i.notes.length ? i.notes : 'keine');
 });
