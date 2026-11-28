@@ -187,6 +187,8 @@ const moduleCss = existsSync(p('src/app/modules'))
   : [];
 const css = [p('src/app/styles.css'), ...moduleCss].map((f) => readFileSync(f, 'utf8')).join('\n');
 const icons = readFileSync(p('src/app/assets/icons.svg'), 'utf8').replace(/<\?xml[^>]*>/, '');
+// Favicon (Browser-Tab): blaues Quadrat mit «SGK», als data:-URI eingebettet (die Datei läuft auch über file://)
+const favicon = 'data:image/svg+xml;base64,' + readFileSync(p('src/app/assets/favicon.svg')).toString('base64');
 
 // ------------------------------------------------------------ Daten einbetten
 const gz = (obj) => gzipSync(Buffer.from(JSON.stringify(obj)), { level: 9 }).toString('base64');
@@ -210,6 +212,7 @@ const htmlOut = `<!DOCTYPE html>
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="description" content="SGK-Navigator: Änderungen am Schengener Grenzkodex nachverfolgen, vergleichen und exportieren.">
 <title>SGK-Navigator</title>
+<link rel="icon" type="image/svg+xml" href="${favicon}">
 <style>${fontCss}</style>
 <style>${css}</style>
 </head>

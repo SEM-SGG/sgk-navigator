@@ -94,6 +94,7 @@ writeFileSync(join(OUT, 'index.html'), page);
 writeFileSync(join(OUT, 'version.json'), JSON.stringify(manifest, null, 2) + '\n');
 copyFileSync(p('site/site.css'), join(OUT, 'site.css'));
 copyFileSync(p('site/site.js'), join(OUT, 'site.js'));
+copyFileSync(p('src/app/assets/favicon.svg'), join(OUT, 'favicon.svg'));
 writeFileSync(join(OUT, '.nojekyll'), '');
 for (const [pkg, f] of [['ibm-plex-sans', 'ibm-plex-sans-latin-300-normal.woff2'], ['ibm-plex-sans', 'ibm-plex-sans-latin-400-normal.woff2'], ['ibm-plex-sans', 'ibm-plex-sans-latin-600-normal.woff2'], ['ibm-plex-mono', 'ibm-plex-mono-latin-400-normal.woff2']]) {
   copyFileSync(p('node_modules/@fontsource', pkg, 'files', f), join(OUT, 'fonts', f));
