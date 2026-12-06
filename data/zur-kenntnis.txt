@@ -6,3 +6,6 @@
 #   52024PC0567  Vorschlag; abgeschlossen mit VO (EU) 2025/1534
 # Die zu kopierenden Zeilen stehen im Issue «Neue Fassungen auf EUR-Lex». Anleitung: MAINTAINING.md, Abschnitt
 # «Akte und Vorschläge zur Kenntnis nehmen». Konsolidierte Fassungen (CELEX-Nummer beginnt mit 0) gehören nicht hierher.
+32025R1534  EES-VO: Abweichung vom 18. Juli 2025
+52024PC0567  EES-VO: Vorschlag vom 4. Dezember 2024
+52026PC1037  IO-VO: Vorschlag vom 27. Oktober 2026
