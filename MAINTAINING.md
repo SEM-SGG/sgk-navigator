@@ -144,11 +144,17 @@ Ein rotes Kreuz bei einem Pull Request oder Lauf heisst: Eine Prüfung ist fehlg
 
 ## Pull Requests von Dependabot
 
-Dependabot (der automatische Aktualisierungsdienst von GitHub) eröffnet einmal im Monat einen Pull Request, der alle neuen Versionen der verwendeten GitHub Actions zusammenfasst (Einstellung `.github/dependabot.yml`). Die Pakete von npm (JavaScript-Bibliotheken für Bau und Tests) aktualisiert er nicht, weil ein Update die gebaute Datei verändern kann.
+Unter **Pull requests** erscheint etwa einmal im Monat ein automatischer Änderungsvorschlag vom Absender `dependabot`. **Das ist normaler Unterhalt und kein Hinweis auf einen Fehler im SGK-Navigator.**
+
+**Was ist Dependabot und wozu dient das?** Dependabot ist der eingebaute Aktualisierungsdienst von GitHub (Einstellung `.github/dependabot.yml`). Er fasst einmal im Monat neue Versionen der verwendeten **GitHub Actions** (der Bausteine für die automatischen Prüf-, Fassungs- und Release-Abläufe auf GitHub) in einem Pull Request zusammen. So werden Sicherheitskorrekturen eingespielt und die automatischen Abläufe bleiben langfristig lauffähig, weil GitHub ältere Bausteine irgendwann abschaltet.
+
+**Ändert sich dadurch `SGK-Navigator.html`?** Nein. Die Pakete von npm (JavaScript-Bibliotheken für Bau und Tests) aktualisiert Dependabot hier bewusst nicht, weil ein Update die gebaute Datei verändern kann. Ein Update von Dependabot erfordert deshalb kein neues Release.
+
+So gehst du vor:
 
 1. Öffne unter **Pull requests** den Pull Request von Dependabot. Er stammt von `dependabot` und heisst zum Beispiel «GitHub Actions: Bump the github-actions group …».
-2. Sind alle Prüfungen grün, wähle **Merge pull request** und **Confirm merge**. Eine neue Version braucht es dafür nicht.
-3. Ist eine Prüfung rot oder bist du unsicher, kopiere diesen Auftrag für einen Agenten und ersetze `…` durch die Nummer des Pull Requests:
+2. Sind alle Prüfungen unten im Pull Request grün, wähle **Merge pull request** und **Confirm merge**. Eine neue Version braucht es dafür nicht.
+3. Ist eine Prüfung rot oder bist du unsicher, führe nichts zusammen (ein Update, das ein paar Tage liegen bleibt, schadet nicht). Kopiere diesen Auftrag für einen Agenten und ersetze `…` durch die Nummer des Pull Requests ohne `#`:
 
    ```
    Bearbeite den Pull Request von Dependabot #… im Repository SEM-SGG/sgk-navigator. Halte dich an AGENTS.md, Ablauf «Pull Request von Dependabot bearbeiten».
