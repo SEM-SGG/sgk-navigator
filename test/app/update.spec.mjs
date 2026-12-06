@@ -53,7 +53,7 @@ async function mockEndpoint(page, { fail = [], delay = 150 } = {}) {
       rows = {
         '2016R0399': [{ celex: '32017R2225', rel: AMENDS, date: '2017-11-30', title: 'Verordnung (EU) 2017/2225' }],
         '2017R2226': [{ celex: '32024R1356', rel: AMENDS, date: '2024-05-14', title: 'Verordnung (EU) 2024/1356' }, { celex: '52026PC0999', rel: PROPOSES, date: '2026-10-20', title: 'Vorschlag zur Änderung' }],
-        '2019R0817': [{ celex: '52026PC1037', rel: PROPOSES, date: '2026-10-27', title: 'Vorschlag IO' }],
+        '2019R0817': [{ celex: '52026PC0998', rel: PROPOSES, date: '2026-10-27', title: 'Vorschlag IO' }],
       }[work] || [];
     }
     await fulfillSparql(route, rows.map(binding));
@@ -100,7 +100,7 @@ test('Alle Rechtsakte prüfen (gemockt, JSONP): Fortschritt, Tabelle, Fehler ein
   await expect(tbl.locator('tr[data-work="ees"][data-celex="02017R2226-20260612"]')).toHaveCount(0); // bekannt, ausgeblendet
   await expect(tbl.locator('tr[data-work="etias"][data-celex="02018R1240-20260612"]')).toHaveCount(0);
   await expect(tbl.locator('tr[data-work="etias"]')).toHaveText(/ETIAS-VO\s*keine neuen Fassungen oder Akte/); // 20231231 nur ES
-  await expect(tbl.locator('tr[data-work="iop"][data-celex="52026PC1037"]')).toHaveClass(/is-new/);
+  await expect(tbl.locator('tr[data-work="iop"][data-celex="52026PC0998"]')).toHaveClass(/is-new/);
   const vis = tbl.locator('tr[data-work="vis"]');
   await expect(vis).toHaveCount(1);
   await expect(vis).toHaveClass(/is-error/);
