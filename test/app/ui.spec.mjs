@@ -256,7 +256,7 @@ test('Anleitung DE und FR: Abschnitte, Sprungmarken, Kontext-Hilfe, Bezeichnunge
   for (const ui of ['de', 'fr']) {
     await nav(page, `#/anleitung?ui=${ui}`);
     await expect(page.locator('.g-sec')).toHaveCount(7);
-    await expect(page.locator('.g-task')).toHaveCount(18); // Etappe 3: sieben Aufgaben ergänzt; «Neue Version des Tools erhalten»
+    await expect(page.locator('.g-task')).toHaveCount(19); // Einschliesslich der persönlichen Bibliothek
     expect(await page.locator('.g-steps li').count()).toBeGreaterThan(35);
     const body = await page.locator('.guide').innerText();
     expect(body).not.toContain('[[');
@@ -275,7 +275,7 @@ test('Anleitung DE und FR: Abschnitte, Sprungmarken, Kontext-Hilfe, Bezeichnunge
     await expect(page.locator('#g-legende')).toBeInViewport();
   }
   // Kontext-Hilfe aus den Ansichten
-  for (const [h, sec] of [['#/lesen?u=art_8', 'lesen'], ['#/vergleich?u=art_8', 'vergleich'], ['#/uebersicht', 'uebersicht'], ['#/aktualisieren', 'aktualisieren'], ['#/chronik?u=art_8', 'chronologie']]) {
+  for (const [h, sec] of [['#/lesen?u=art_8', 'lesen'], ['#/vergleich?u=art_8', 'vergleich'], ['#/uebersicht', 'uebersicht'], ['#/aktualisieren', 'aktualisieren'], ['#/bibliothek', 'bibliothek'], ['#/chronik?u=art_8', 'chronologie']]) {
     await nav(page, withUi(h, 'fr'));
     await page.locator('.help-link').first().click();
     await expect(page).toHaveURL(new RegExp('sec=' + sec));
