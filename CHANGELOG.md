@@ -2,6 +2,18 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.11 (11. Dezember 2026)
+
+- Über «Rechtsakt hinzufügen» kannst du weitere EU-Verordnungen suchen und als EUR-Lex-Dateien oder als ZIP-Paket in deine persönliche Bibliothek aufnehmen.
+- Du kannst Fassungen vergleichen, Sprachen ergänzen und einzelne Erlasspakete weitergeben. Eine Projektdatei sichert die ganze Bibliothek.
+- Der Navigator prüft den eingelesenen Wortlaut und weist auf fehlende Sprachen und Bilder hin. Artikel in Anhängen bleiben dem Anhang zugeordnet.
+
+### Français
+
+- « Ajouter un acte » permet de rechercher d’autres règlements de l’UE et de les importer dans la bibliothèque personnelle depuis des fichiers EUR-Lex ou un paquet ZIP.
+- Vous pouvez comparer les versions, ajouter des langues et partager un paquet par acte. Le fichier de projet sauvegarde toute la bibliothèque.
+- Le navigateur vérifie le texte importé et signale les langues manquantes et les images. Les articles figurant dans les annexes restent rattachés à leur annexe.
+
 ## 2026.11.28 (28. November 2026)
 
 - Der SGK-Navigator, die Download-Seite und die Produktdokumentation zeigen im Browser-Tab ein eigenes Symbol: ein blaues Quadrat mit «SGK».

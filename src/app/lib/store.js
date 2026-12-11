@@ -33,3 +33,21 @@ export async function kvSet(key, value) {
     tx.onerror = () => reject(tx.error);
   });
 }
+
+// Ein zweites Fenster darf einen neueren Bibliotheksstand nicht unbemerkt überschreiben.
+export async function saveLibrary(revision, next) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.get('library');
+    req.onsuccess = () => {
+      if ((req.result?.revision || 0) !== revision) {
+        reject(Object.assign(new Error('library'), { code: 'changed' }));
+        tx.abort();
+      } else store.put(next, 'library');
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+}

@@ -10,35 +10,39 @@ import { PreviewBar, usePreviewData } from './previewbar.js';
 import { parsePv } from '../../preview.js';
 import { useEffect } from 'preact/hooks';
 
-function StageSelect({ data, value, onChange, id, unitId, lang }) {
+function StageSelect({ data, value, onChange, id, unitId, lang, bilingual = false }) {
   const changed = new Set(data.versions(unitId, lang).map((v) => v.stage));
   return html`<select id=${id} value=${value} onChange=${(e) => onChange(e.target.value)}>
-    ${data.stages.map((s, i) => html`<option value=${s.id} title=${data.stageLabel(s.id)}>${changed.has(s.id) && i > 0 ? '● ' : ''}${data.stageOption(s.id)}</option>`)}
+    ${data.stages.map((s, i) => html`<option disabled=${bilingual ? data.stageLangs(s.id).length < 2 : !data.hasLanguage(s.id, lang)} value=${s.id} title=${data.stageLabel(s.id)}>${changed.has(s.id) && i > 0 ? '● ' : ''}${data.stageOption(s.id)}</option>`)}
   </select>`;
 }
 
 export function defaultPair(data, unitId, lang) {
   const vs = data.versions(unitId, lang);
-  if (vs.length >= 2) { const b = vs[vs.length - 1].stage; return { a: data.prevStage(b).id, b }; }
-  return { a: data.stages[0].id, b: data.latest.id };
+  if (vs.length >= 2) { const b = vs[vs.length - 1].stage; return { a: data.prevStage(b, lang).id, b }; }
+  const available = data.stages.filter((s) => data.hasLanguage(s.id, lang));
+  return { a: available[0].id, b: available.at(-1).id };
 }
 
 export function CompareView({ data: base, route }) {
-  const isPv = route.cm === 'vorschau' || (!!route.pv && !!parsePv(route.pv));
-  const pv = usePreviewData(base, route, { two: true });
+  const canPreview = base.hasLanguage(base.latest.id, 'en');
+  const isPv = canPreview && (route.cm === 'vorschau' || (!!route.pv && !!parsePv(route.pv)));
+  const pv = usePreviewData(base, canPreview ? route : {}, { two: true });
   const data = isPv && pv.pd ? pv.pd : base;
   useEffect(() => { if (isPv && route.pv && route.l !== 'en') go({ l: 'en' }, { replace: true }); }, [isPv, route.pv, route.l]);
   const lang = route.l;
   const unitId = currentUnit(data, route);
-  const mode = route.cm === 'sprache' && !isPv ? 'sprache' : 'stand';
+  const bilingual = data.stages.filter((s) => data.stageLangs(s.id).length > 1);
+  const mode = route.cm === 'sprache' && !isPv && bilingual.length ? 'sprache' : 'stand';
   const def = defaultPair(data, unitId, lang);
   const runs = data.preview ? data.preview.runs : null;
-  const a = runs ? (runs.length > 1 ? runs[0].stage : data.preview.base) : route.a && data.stage(route.a) ? route.a : def.a;
-  const b = runs ? runs[runs.length - 1].stage : route.b && data.stage(route.b) ? route.b : def.b;
-  const la = lang;
-  const lb = route.l2 && route.l2 !== la ? route.l2 : data.langs.find((x) => x !== la);
+  const a = runs ? (runs.length > 1 ? runs[0].stage : data.preview.base) : route.a && data.stage(route.a) && data.hasLanguage(route.a, lang) ? route.a : def.a;
+  const b = runs ? runs[runs.length - 1].stage : route.b && data.stage(route.b) && data.hasLanguage(route.b, lang) ? route.b : def.b;
+  const stA = mode === 'sprache' ? (bilingual.find((s) => s.id === route.b) || bilingual.findLast((s) => data.hasLanguage(s.id, lang)) || bilingual.at(-1)).id : a;
+  const languages = data.stageLangs(stA);
+  const la = languages.includes(lang) ? lang : languages[0];
+  const lb = languages.includes(route.l2) && route.l2 !== la ? route.l2 : languages.find((x) => x !== la);
   const key = route.k && route.k !== '*' ? route.k : null;
-  const stA = mode === 'sprache' ? (route.b && data.stage(route.b) ? route.b : data.latest.id) : a;
   const opts = mode === 'sprache' ? { a: stA, b: stA, la, lb, key, mode } : { a, b, la: lang, lb: lang, key, mode };
   const res = compareRows(data, unitId, opts);
   const st = compareStats(res.rows);
@@ -62,7 +66,7 @@ export function CompareView({ data: base, route }) {
       <div class="view-tools">
         <div class="toolbar cmp-tools">
           <div class="field cmp-kind"><span class="field-label" id="lbl-cm">${t('compare.kind')}</span>
-            <${Seg} labelledby="lbl-cm" value=${isPv ? 'vorschau' : mode} onChange=${(v) => go({ cm: v, ...(v !== 'vorschau' ? { pv: null, pv2: null } : { l: 'en' }) }, { replace: true })} options=${[{ value: 'stand', label: t('compare.byStage') }, { value: 'sprache', label: t('compare.byLang') }, { value: 'vorschau', label: t('preview.mode'), title: t('preview.modeTip') }]} /></div>
+            <${Seg} labelledby="lbl-cm" value=${isPv ? 'vorschau' : mode} onChange=${(v) => go({ cm: v, ...(v !== 'vorschau' ? { pv: null, pv2: null } : { l: 'en' }) }, { replace: true })} options=${[{ value: 'stand', label: t('compare.byStage') }, { value: 'sprache', label: t('compare.byLang'), disabled: !bilingual.length }, { value: 'vorschau', label: t('preview.mode'), disabled: !canPreview, title: canPreview ? t('preview.modeTip') : t('update.st.noLangs', { langs: 'EN' }) }]} /></div>
           <div class="tool-cluster cmp-where">
             <label class="field"><span class="field-label">${t('common.unit')}</span>
               <${UnitSelect} data=${data} value=${unitId} lang=${lang} onChange=${(u) => { const d = defaultPair(data, u, lang); go({ u, k: null, a: d.a, b: d.b }, { replace: true }); }} /></label>
@@ -77,9 +81,9 @@ export function CompareView({ data: base, route }) {
             </div>
           ` : html`
             <div class="tool-cluster cmp-stages">
-            <label class="field"><span class="field-label">${t('common.stage')}</span><${StageSelect} id="cmp-s" data=${data} value=${stA} unitId=${unitId} lang=${lang} onChange=${(v) => go({ b: v }, { replace: true })} /></label>
-            <label class="field"><span class="field-label">${t('compare.left')}</span><select value=${la} onChange=${(e) => go({ l: e.target.value }, { replace: true })}>${data.langs.map((l) => html`<option value=${l}>${t('lang.name.' + l)}</option>`)}</select></label>
-            <label class="field"><span class="field-label">${t('compare.right')}</span><select value=${lb} onChange=${(e) => go({ l2: e.target.value }, { replace: true })}>${data.langs.filter((l) => l !== la).map((l) => html`<option value=${l}>${t('lang.name.' + l)}</option>`)}</select></label>
+            <label class="field"><span class="field-label">${t('common.stage')}</span><${StageSelect} id="cmp-s" bilingual=${true} data=${data} value=${stA} unitId=${unitId} lang=${lang} onChange=${(v) => go({ b: v }, { replace: true })} /></label>
+            <label class="field"><span class="field-label">${t('compare.left')}</span><select value=${la} onChange=${(e) => go({ l: e.target.value }, { replace: true })}>${languages.map((l) => html`<option value=${l}>${t('lang.name.' + l)}</option>`)}</select></label>
+            <label class="field"><span class="field-label">${t('compare.right')}</span><select value=${lb} onChange=${(e) => go({ l2: e.target.value }, { replace: true })}>${languages.filter((l) => l !== la).map((l) => html`<option value=${l}>${t('lang.name.' + l)}</option>`)}</select></label>
             </div>
           `}
           <span class="cmp-break" aria-hidden="true"></span>

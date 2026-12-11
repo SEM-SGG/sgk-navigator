@@ -199,9 +199,20 @@ export default {
       uebersicht: {
         after: 'Die [[ov.rs.title]] zeigt alle Verweise des Rechtsakts entlang seiner Gliederung: Bögen verbinden Einheiten, die aufeinander verweisen, die Zeilen darunter zeigen die Verweise auf die weiteren Rechtsakte der Bibliothek und auf Fremdakte. Eine Einheit anklicken oder mit den Pfeiltasten ansteuern und mit Enter wählen, um ihre Verweise hervorzuheben; [[ov.rs.table]] zeigt dieselben Zahlen als Tabelle, [[refs.graph.exportPng]] speichert das Diagramm als Bild.',
       },
+      bibliothek: {
+        title: 'Weitere EU-Verordnungen hinzufügen',
+        steps: [
+          'Unter [[personal.add]] die Verordnungsnummer (z. B. 810/2009), die CELEX-Nummer oder einen EUR-Lex-Link eingeben. [[suche.submit]] übermittelt nur die CELEX-Nummern.',
+          'Sprachen wählen. Unter [[suche.manual]] die Fassungen öffnen und als Webseite (nur HTML) speichern. Wer auf GitHub Schreibrechte hat, kann mit [[suche.package]] alle verfügbaren Fassungen als ZIP beziehen.',
+          'Die HTML-Dateien einer Verordnung oder ein erhaltenes ZIP unter [[personal.choose]] einlesen. Der Navigator prüft die Wortfolge und nennt Einschränkungen. Über [[personal.open]] den Text lesen.',
+          'Weitere Stände und Sprachen auf demselben Weg ergänzen. Unter [[nav.aktualisieren]] auf neue Fassungen prüfen oder eine Projektdatei mit der ganzen Bibliothek sichern.',
+          'Unter [[personal.mine]] mit [[personal.export]] die Quelldateien eines Rechtsakts weitergeben oder mit [[personal.remove]] den Rechtsakt lokal entfernen.',
+        ],
+        after: 'Die Chronologie umfasst nur die eingelesenen Fassungen. Wann eine Änderung anwendbar ist, bleibt offen. Links zu eigenen Rechtsakten funktionieren in einem anderen Browser erst nach dem Import.',
+      },
       werke: {
         title: 'Rechtsakt wählen (SGK, EES, ETIAS, VIS, IO)',
-        intro: 'Das Modul Rechtsakte enthält fünf Verordnungen. Alle Ansichten arbeiten mit dem gewählten Rechtsakt.',
+        intro: 'Fünf Verordnungen sind eingebettet. Weitere kannst du mit [[personal.add]] ergänzen. Alle Ansichten arbeiten mit dem gewählten Rechtsakt.',
         steps: [
           'In der Leiste [[ra.work.label]] unter dem Kopf den Rechtsakt anklicken. Ein Link ins Modul enthält den Rechtsakt (Parameter w), Links ohne Angabe öffnen den SGK.',
           'Beim SGK gibt es einen Stand je Änderungsakt, die Anwendbarkeit ist geprüft (Kennzeichen [[ra.work.fullTag]]).',

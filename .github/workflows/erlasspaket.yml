@@ -1,0 +1,50 @@
+name: Erlasspaket
+
+on:
+  workflow_dispatch:
+    inputs:
+      celex:
+        description: 'CELEX-Nummer der Verordnung, z. B. 32009R0810'
+        required: true
+        type: string
+      languages:
+        description: 'Sprachen mit Komma trennen (de, fr, en)'
+        required: true
+        type: string
+        default: 'de,fr,en'
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    if: github.ref == 'refs/heads/main'
+    name: Amtsblatt und konsolidierte Fassungen laden und prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci --ignore-scripts
+
+      - name: Erlasspaket erstellen
+        id: paket
+        env:
+          CELEX: ${{ inputs.celex }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: node scripts/erlasspaket.mjs "$CELEX" "$LANGUAGES" "$RUNNER_TEMP/erlasspaket"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: erlasspaket-${{ steps.paket.outputs.celex }}
+          path: ${{ runner.temp }}/erlasspaket
+          if-no-files-found: error
+          retention-days: 14

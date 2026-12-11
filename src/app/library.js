@@ -98,3 +98,21 @@ export function formFor(data, unitId, block, lang) {
 /** Werkkürzel in der gewünschten Sprache */
 export function workAbbr(w, lang) { return (w && w.abbr && (w.abbr[lang] || w.abbr.de)) || (w && w.id) || ''; }
 export function workShort(w, lang) { return (w && w.short && (w.short[lang] || w.short.de)) || workAbbr(w, lang); }
+
+// Der Index bleibt dasselbe Array, damit auch die Verweissuche hinzugefügte Werke findet.
+export function setPersonalWorks(entries) {
+  const list = works();
+  for (const w of list.filter(w => w.personal)) {
+    bases.delete(w.id);
+    cache.delete(w.id);
+  }
+  const embedded = list.filter(w => !w.personal);
+  list.splice(0, list.length, ...embedded);
+  for (const { work, dataset, acts } of entries) {
+    if (workOfCelex(work.celex)) continue;
+    list.push(work);
+    bases.set(work.id, { work, dataset, acts, assets: {}, meta: { ...baseMeta, status: null } });
+  }
+  for (const d of [dataStore.get(), ...cache.values()]) d?._cache.clear();
+  libStore.set(n => n + 1);
+}
