@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMParser } from '../../scripts/lib-dom.mjs';
-import { parseEurLex, classifyLabel } from '../../src/core/parser.js';
+import { parseEurLex, classifyLabel, sourceText } from '../../src/core/parser.js';
 import { existsSync } from 'node:fs';
 import { parseRaw, LANGS, rawPath } from '../../scripts/build-data.mjs';
 
@@ -59,4 +59,60 @@ test('Minimal-HTML im neuen konsolidierten Format', () => {
   const u = p.units[0];
   assert.equal(u.id, 'art_9');
   assert.deepEqual(u.blocks.map((b) => [b.k, b.o]), [['p1', '32099R0001'], ['p1.a', '32099R0001'], ['p1.b', '32099R0001'], ['p1.s2', '32099R0001']]);
+});
+
+test('Kapitel und Artikel in einem Anhang bleiben beim Anhang, auch bei gleicher Nummer wie im Haupttext', () => {
+  const oj = `<div id="enc_1"><p class="oj-ti-art">Artikel 1</p><p class="oj-normal">Haupttext.</p></div>
+    <div class="eli-container" id="anx_XI"><p class="oj-doc-ti">ANHANG XI</p>
+    <p class="oj-ti-section-1">KAPITEL I</p><p class="oj-ti-section-2">Beispiel</p>
+    <p class="oj-ti-art">Artikel 1</p><p class="oj-sti-art">Überschrift</p><p class="oj-normal">Anhangtext.</p></div>`;
+  const cons = `<p class="title-article-norm">Artikel 1</p><p class="norm">Haupttext.</p>
+    <p class="title-annex-1">ANHANG XI</p>
+    <p class="title-division-1">KAPITEL I</p><p class="title-division-2">Beispiel</p>
+    <p class="title-article-norm">Artikel 1</p><p class="stitle-article-norm">Überschrift</p><p class="norm">Anhangtext.</p>`;
+  for (const body of [oj, cons]) {
+    const p = parseEurLex(`<html><body>${body}</body></html>`, { DOMParser });
+    assert.deepEqual(p.toc.map(x => x.id), ['art_1', 'anx_XI']);
+    assert.equal(p.units[0].blocks[0].t, 'Haupttext.');
+    assert.deepEqual([p.units[1].title, ...p.units[1].blocks.map(b => b.t)], ['KAPITEL I', 'Beispiel', 'Artikel 1', 'Überschrift', 'Anhangtext.']);
+  }
+});
+
+test('Inline-Marker vor der Absatznummer kennzeichnet die Herkunft und gehört nicht zum Wortlaut', () => {
+  const html = `<html><body><p class="reference">02030R0001 — DE — 01.01.2031</p><p class="title-article-norm">Artikel 1</p>
+    <div class="norm"><span class="no-parag"><a title="32030R0002: REPLACED">►M5</a> (1)</span>
+    <div class="norm inline-element">Beispiel.<span class="boldface"> ◄ </span></div></div></body></html>`;
+  const [block] = parseEurLex(html, { DOMParser }).units[0].blocks;
+  assert.deepEqual([block.k, block.l, block.o, block.t], ['p1', '(1)', '32030R0002', 'Beispiel.']);
+});
+
+test('Tabellen in Anhängen behalten mehrteilige Bezeichnungen und enthalten verschachtelte Zellen genau einmal', () => {
+  const row = '<table><tr><td>A</td><td>:</td><td><p>Beispiel</p></td></tr></table>';
+  const oj = `<div class="eli-container" id="anx_I"><p class="oj-doc-ti">ANHANG I</p>${row}
+    <table class="oj-table"><tr><td><p>Text</p><table><tr><td>Wert</td></tr></table></td></tr></table></div>`;
+  const cons = `<p class="title-annex-1">ANHANG I</p>${row}
+    <table><tr><td>1.</td><td>Text<p class="norm">Folge</p><div>
+    <table><tr><td><p class="tbl-norm">Wert</p></td></tr></table></div></td></tr></table>`;
+  for (const body of [oj, cons]) {
+    const [u] = parseEurLex(`<html><body>${body}</body></html>`, { DOMParser }).units;
+    const text = u.blocks.flatMap(b => [b.l, b.t]).join(' ').replace(/\s+/g, ' ').trim();
+    assert.equal(text, body === oj ? 'A : Beispiel Text Wert' : 'A : Beispiel 1. Text Folge Wert');
+    assert.match(u.blocks.at(-1).html, /Wert/);
+  }
+});
+
+test('Fortsetzung der Entsprechungstabelle unter dem Pluraltitel bleibt im selben Anhang', () => {
+  for (const [id, title] of [['anx_ES', 'ANNEXES'], ['anx_S', 'ANNEXES'], ['', 'ANHÄNGE']]) {
+    const html = `<html><body>
+      <div class="eli-container" id="anx_XIII"><p class="oj-doc-ti">ANNEX XIII</p>
+        <table class="oj-table"><tr><td>Artikel</td></tr></table></div>
+      <div class="eli-container" ${id ? `id="${id}"` : ''}><p class="oj-doc-ti">${title}</p>
+        <table class="oj-table"><tr><td>Beispiel</td></tr></table></div>
+      <div class="eli-container" id="anx_XIV"><p class="oj-doc-ti">ANNEX XIV</p></div>
+      </body></html>`;
+    const { units } = parseEurLex(html, { DOMParser });
+    assert.deepEqual(units.map(u => u.id), ['anx_XIII', 'anx_XIV']);
+    assert.deepEqual(units[0].blocks.map(b => b.t), ['Artikel', title, 'Beispiel']);
+    assert.equal(sourceText(html, { DOMParser }), `ANNEX XIII Artikel ${title} Beispiel ANNEX XIV`);
+  }
 });

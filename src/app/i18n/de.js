@@ -1,6 +1,10 @@
 // Oberflächentexte Deutsch (Schweizer Hochdeutsch, kein ß). Gleiche Schlüssel wie fr.js (Test prüft das).
 // Pluralformen: { one, other }. Platzhalter: {name}. In guide.*: [[schlüssel]] setzt den Namen eines Bedienelements ein.
+import personal from './de-personal.js';
+import suche from './de-suche.js';
+
 export default {
+  personal, suche,
   app: {
     subtitle: 'Änderungen am Schengener Grenzkodex',
     fixtures: 'Beispieldaten: Dieser Build enthält Testdaten, nicht den Text des SGK.',
@@ -342,7 +346,7 @@ export default {
   },
   project: {
     title: 'Projektdatei',
-    note: 'Sichert hochgeladene Fassungen, Sammelkorb und Einstellungen in einer JSON-Datei, etwa für einen anderen Rechner.',
+    note: 'Sichert die persönliche Bibliothek, hochgeladene Fassungen, Sammelkorb und Einstellungen in einer JSON-Datei, etwa für einen anderen Rechner.',
     export: 'Projektdatei exportieren', import: 'Projektdatei importieren', exported: 'Projektdatei exportiert.',
     imported: 'Importiert: {what}.',
     nIncluded: { one: '{n} Fassung bereits im Tool enthalten, nicht übernommen', other: '{n} Fassungen bereits im Tool enthalten, nicht übernommen' },
@@ -395,7 +399,7 @@ export default {
     zweck: {
       text: [
         'Der SGK-Navigator zeigt, wie sich der Schengener Grenzkodex (Verordnung (EU) 2016/399) seit 2016 verändert hat: welcher Akt welche Bestimmung geändert hat, wie der Wortlaut vorher und nachher lautete und ab wann eine Änderung anwendbar ist.',
-        'Das Werkzeug läuft als einzelne Datei im Browser, ohne Installation. Auf das Netz greift es nur in zwei Fällen zu: Die Prüfung auf neue Fassungen fragt auf Knopfdruck das Amt für Veröffentlichungen der EU ab; die Antwort wird als Skript geladen (JSONP), weil der Endpunkt keinen direkten Abruf erlaubt. Die Suche nach einer neuen Version des Tools fragt, falls eingerichtet, höchstens einmal pro Tag die Angabe der neuesten Version ab, ohne Daten aus dem Tool zu übertragen; abschaltbar unter [[nav.info]].',
+        'Das Werkzeug läuft als einzelne Datei im Browser, ohne Installation. Auf das Netz greift es nur in zwei Fällen zu: Die Suche nach Rechtsakten und die Prüfung auf neue Fassungen fragen auf Knopfdruck das Amt für Veröffentlichungen der EU ab; die Antwort wird als Skript geladen (JSONP), weil der Endpunkt keinen direkten Abruf erlaubt. Die Suche nach einer neuen Version des Tools fragt, falls eingerichtet, höchstens einmal pro Tag die Angabe der neuesten Version ab, ohne Daten aus dem Tool zu übertragen; abschaltbar unter [[nav.info]].',
         'Es ist keine amtliche Veröffentlichung und keine Rechtsdatenbank. Massgebend bleibt das Amtsblatt der EU.',
       ],
     },

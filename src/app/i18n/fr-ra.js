@@ -198,9 +198,20 @@ export default {
       uebersicht: {
         after: 'La [[ov.rs.title]] montre tous les renvois de l’acte selon sa structure : des arcs relient les unités qui renvoient l’une à l’autre, les lignes en dessous montrent les renvois vers les autres actes de la bibliothèque et vers les actes externes. Cliquer sur une unité, ou l’atteindre avec les touches fléchées et la choisir avec Entrée, pour mettre ses renvois en évidence ; [[ov.rs.table]] présente les mêmes chiffres sous forme de tableau, [[refs.graph.exportPng]] enregistre le diagramme comme image.',
       },
+      bibliothek: {
+        title: 'Ajouter d’autres règlements de l’UE',
+        steps: [
+          'Sous [[personal.add]], saisir le numéro du règlement (p. ex. 810/2009), le numéro CELEX ou un lien EUR-Lex. [[suche.submit]] transmet uniquement les numéros CELEX.',
+          'Choisir les langues. Sous [[suche.manual]], ouvrir les versions et les enregistrer comme pages web (HTML uniquement). Avec un droit d’écriture sur GitHub, [[suche.package]] permet d’obtenir toutes les versions disponibles dans un ZIP.',
+          'Importer les fichiers HTML d’un règlement ou un ZIP reçu avec [[personal.choose]]. Le navigateur vérifie la suite des mots et signale les limites. Choisir [[personal.open]] pour lire le texte.',
+          'Ajouter d’autres versions et langues de la même manière. Sous [[nav.aktualisieren]], vérifier les nouvelles versions ou sauvegarder toute la bibliothèque dans un fichier de projet.',
+          'Sous [[personal.mine]], choisir [[personal.export]] pour partager les fichiers sources d’un acte ou [[personal.remove]] pour le retirer localement.',
+        ],
+        after: 'La chronologie couvre uniquement les versions importées. L’applicabilité reste à vérifier. Dans un autre navigateur, les liens vers les actes personnels fonctionnent après importation.',
+      },
       werke: {
         title: 'Choisir l’acte juridique (CFS, EES, ETIAS, VIS, IO)',
-        intro: 'Le module Actes juridiques contient cinq règlements. Toutes les vues travaillent avec l’acte choisi.',
+        intro: 'Cinq règlements sont intégrés. [[personal.add]] permet d’en ajouter d’autres. Toutes les vues travaillent avec l’acte choisi.',
         steps: [
           'Dans la barre [[ra.work.label]] sous l’en-tête, cliquer sur l’acte. Un lien vers le module contient l’acte (paramètre w); les liens sans indication ouvrent le CFS.',
           'Pour le CFS, il existe un état par acte modificatif et l’applicabilité est vérifiée (mention [[ra.work.fullTag]]).',

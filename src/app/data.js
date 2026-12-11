@@ -166,7 +166,7 @@ export class Data {
     const kind = /^0/.test(celex) ? 'consolidated' : /R\(\d+\)$/.test(celex) ? 'corrigendum' : celex === this.work.celex ? 'base' : 'amendment';
     return {
       celex, kind, number: guessNumber(celex), topic: null, title: null, synthetic: true,
-      published: (stage && stage.date) || null, application: { status: 'applicable', date: (stage && stage.date) || null },
+      published: (stage && stage.date) || null, application: this.work.personal ? { status: 'unknown', date: null } : { status: 'applicable', date: (stage && stage.date) || null },
       langs: stage && stage.langs && stage.langs.length < this.langs.length ? stage.langs : null,
     };
   }
@@ -182,7 +182,16 @@ export class Data {
   stage(id) { return this.stageById.get(id) || null; }
   get latest() { return this.stages[this.stages.length - 1]; }
   stageIndex(id) { return this.stages.findIndex((s) => s.id === id); }
-  prevStage(id) { const i = this.stageIndex(id); return i > 0 ? this.stages[i - 1] : null; }
+  // Eingebettete Werke enthalten auch Stände, die nur einzelne Sprachfassungen ändern.
+  // Bei persönlichen Werken bezeichnen die Sprachen dagegen die tatsächlich vorhandenen Dateien.
+  stageLangs(id) { return this.work.personal ? this.stage(id)?.langs || [] : this.langs; }
+  hasLanguage(id, lang) { return this.stageLangs(id).includes(lang); }
+  prevStage(id, lang) {
+    for (let i = this.stageIndex(id) - 1; i >= 0; i--) {
+      if (!lang || this.hasLanguage(this.stages[i].id, lang)) return this.stages[i];
+    }
+    return null;
+  }
   stageAct(id) { const s = this.stage(id); return s ? this.act(s.act) : null; }
   stageDate(id) {
     const s = this.stage(id);
@@ -320,7 +329,7 @@ export class Data {
   loc(obj) {
     if (!obj) return '';
     if (typeof obj === 'string') return obj;
-    return obj[uiLang()] || obj.de || obj.en || '';
+    return obj[uiLang()] || obj.de || obj.en || obj.fr || '';
   }
   /** Status der Anwendbarkeit eines Akts per heute. */
   status(celex, at = this.today) {
@@ -376,6 +385,7 @@ export class Data {
     return { id, type: (u && u.type) || (t && t.type) || (String(id).startsWith('anx') ? 'annex' : 'article'), num: (u && u.num) || (t && t.num) || id };
   }
   version(unitId, lang, stageId) {
+    if (!this.hasLanguage(stageId, lang)) return null;
     return this.memo(`v|${unitId}|${lang}|${stageId}`, () => {
       try { return core.getVersion(this.ds, unitId, lang, stageId); } catch (e) { this.coreError('getVersion', e); return fb.getVersion(this.ds, unitId, lang, stageId); }
     });
@@ -391,7 +401,7 @@ export class Data {
     return [...list].sort((a, b) => this.stageIndex(a.stage) - this.stageIndex(b.stage));
   }
   /** Akte, die die Einheit nach dem Basistext geändert haben (Reihenfolge der Stände). */
-  unitActs(unitId, lang = 'de') {
+  unitActs(unitId, lang = this.langs[0]) {
     return this.memo(`ua|${unitId}|${lang}`, () => {
       // Akte der Stände, in denen sich die Einheit ändert, und Herkunft der Blöcke (o)
       const vs = this.versions(unitId, lang);
@@ -461,6 +471,7 @@ export class Data {
   }
   /** Verweisnetz eines Stands und einer Sprache (Erweiterung 5). */
   refIndex(lang, stageId) {
+    if (!this.hasLanguage(stageId, lang)) return { out: {}, in: {}, external: {}, stats: {} };
     return this.memo(`ri|${lang}|${stageId}`, () => {
       try { return buildRefIndex(this.ds, lang, stageId, { worksIndex: ctx.worksIndex }); }
       catch (e) { this.coreError('buildRefIndex', e); return { out: {}, in: {}, external: {}, stats: {} }; }

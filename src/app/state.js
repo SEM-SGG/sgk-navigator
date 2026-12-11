@@ -5,7 +5,7 @@ import { uiLang, setUiLang, UI_LANGS } from './lib/i18n.js';
 
 export const DEFAULTS = {
   view: 'uebersicht',
-  w: 'sgk',     // Werk der Bibliothek (Modul Rechtsakte): sgk | ees | etias | vis | iop
+  w: 'sgk',     // Werk der Bibliothek (Modul Rechtsakte): sgk | ees | etias | vis | iop | eu<CELEX>
   u: null,      // Einheit
   k: null,      // Blockschlüssel
   s: null,      // Stand (Lesen)

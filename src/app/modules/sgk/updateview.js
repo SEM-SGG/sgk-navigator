@@ -232,7 +232,7 @@ function Project() {
       <input ref=${inp} type="file" accept=".json,application/json" class="sr" id="project-input" onChange=${async (e) => {
         const f = e.target.files[0]; e.target.value = '';
         if (!f) return;
-        try { const r = await importProject(f); setMsg({ ok: true, t: t('project.imported', { what: [t('project.nVersions', { n: r.uploads }), t('project.nCards', { n: r.cards }), r.included ? t('project.nIncluded', { n: r.included }) : null].filter(Boolean).join(', ') }) }); }
+        try { const r = await importProject(f); setMsg({ ok: true, t: t('project.imported', { what: [t('project.nVersions', { n: r.uploads }), t('project.nCards', { n: r.cards }), r.personal ? t('personal.imported', { n: r.personal }) : null, r.included ? t('project.nIncluded', { n: r.included }) : null].filter(Boolean).join(', ') }) }); }
         catch (err) { setMsg({ ok: false, t: err.message }); }
       }} />
     </div>
@@ -245,7 +245,7 @@ export function UpdateView({ data }) {
     <header class="unit-head page-head"><p class="unit-label">${t('nav.aktualisieren')}</p><h1 class="unit-title">${t('update.title')}: ${data.work.short ? data.work.short[uiLang()] || data.work.short.de : data.work.celex}</h1><${HelpLink} sec="aktualisieren" /></header>
     <${AllSection} />
     <${Check} data=${data} />
-    <${Upload} data=${data} />
+    ${data.wk?.personal ? html`<section class="up-sec"><a class="btn btn-tertiary" href="#/bibliothek">${t('personal.add')}</a> ${t('personal.instructions')}</section>` : html`<${Upload} data=${data} />`}
     <${Project} />
   </main></div>`;
 }

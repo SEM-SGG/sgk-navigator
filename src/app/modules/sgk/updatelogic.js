@@ -31,6 +31,11 @@ export function statusOf(data, item, kind, uploads = []) {
     const up = uploads.filter((u) => u.celex === item.celex);
     // verfügbare Sprachfassungen (item.langs aus der Prüfung; fehlt die Angabe, gelten alle Sprachen des Werks)
     const avail = Array.isArray(item.langs) ? data.langs.filter((l) => item.langs.includes(l)) : data.langs;
+    if (st.length && data.wk?.personal) {
+      const missing = avail.filter(l => !st.some(s => s.langs.includes(l)));
+      const label = t('update.st.inData', { stages: st.map(s => s.id).join(', ') });
+      return { known: true, label: label + (missing.length ? ', ' + t('update.st.missing', { langs: missing.join(', ').toUpperCase() }) : ''), missing };
+    }
     if (st.length && !up.length) return { known: true, label: t('update.st.inData', { stages: st.map((s) => s.id).join(', ') }), missing: [] };
     if (!st.length && !up.length && !avail.length) return { known: true, irrelevant: true, label: t('update.st.noLangs', { langs: data.langs.map((l) => l.toUpperCase()).join(', ') }), missing: [] };
     if (up.length) {

@@ -1,0 +1,11 @@
+.lib-view .row-tools { flex-wrap: wrap; margin: var(--space-sm) 0; }
+.lib-view :is(h3, p, li, label) { overflow-wrap: anywhere; }
+.lib-view #erlass-query { max-width: 100%; flex: 1 1 18rem; min-width: 0; }
+.lib-view summary { cursor: pointer; color: var(--primary); }
+.lib-view .notice { margin-top: var(--space-md); }
+.lib-entry { border-top: 1px solid var(--hairline); padding: var(--space-md) 0; }
+.lib-entry h3 { font-size: 16px; line-height: 1.4; margin: 0; }
+.lib-entry details { margin: var(--space-sm) 0 var(--space-md); font-size: 14px; }
+.workbar .workbar-many { flex: 1 1 30rem; min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
+#btn-library { align-self: center; }
+.lib-status { padding: var(--space-xs) var(--page-x); font-size: 14px; background: var(--surface-1); }
