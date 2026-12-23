@@ -2,7 +2,8 @@
 //   1. Rohdaten von EUR-Lex bzw. Cellar laden (scripts/fetch-raw-sgk.mjs; die weiteren Rechtsakte lädt build-work.mjs selbst)
 //   2. Prüfberichte des bisherigen Stands erzeugen (Vergleichswerte; dafür den bisherigen SGK-Stand neu bauen)
 //   3. SGK: neue Fassung als weiteren Stand in data/sgk-fassungen.json eintragen (Akt aus der Liste der Änderungsakte)
-//   4. Daten bauen: scripts/build-data.mjs (SGK), scripts/build-work.mjs all (EES, ETIAS, VIS, IO)
+//   4. Daten bauen: scripts/build-data.mjs (SGK), scripts/build-work.mjs all (EES, ETIAS, VIS, IO), Formularbilder und ihre
+//      Transkription (scripts/forms/extract-images.mjs, scripts/forms/build.mjs)
 //   5. Prüfberichte erzeugen: scripts/validate.mjs, scripts/validate-works.mjs
 //   6. Version (Datum) und CHANGELOG.md, Version in der Produktdokumentation
 //   7. Zusammenfassung nach <out>/einbau.json für scripts/fassungen-pr.mjs
@@ -20,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { changelogEntries, changelogSection, insertChangelog, latestVersion, nextVersion, fmtDateDe, todayZurich } from './release/changelog.mjs';
 import { DOC_FILE, setDocVersion } from './release/dokumentation.mjs';
 import { compareVersions, parseVersion } from '../src/app/lib/updatecheck.js';
-import { sgkActOf, sgkNote, nextStageId, stageChanges, changedOldStages, judgeValidation, changelogLines, commitSubject, LANGS } from './fassungen/einbau-lib.mjs';
+import { sgkActOf, sgkNote, nextStageId, stageChanges, changedOldStages, judgeValidation, changelogLines, commitSubject, LANGS, DERIVED_BUILDS } from './fassungen/einbau-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const P = (f) => join(ROOT, f);
@@ -65,7 +66,7 @@ export async function main(argv = process.argv.slice(2)) {
   const before = { changelog: read('CHANGELOG.md'), doc: read(DOC_FILE), works: readJson('scripts/out/works/validation-works.json'), data: datasets(), sgk: null };
   const e = {
     today, versionBefore: latestVersion(before.changelog), version: null, cons: befund.cons || [], issue: befund.issue || null,
-    issueHasInfo: !!befund.issueHasInfo, fingerprint: befund.fingerprint, rebuild: !!opt.rebuild, subject: null, changelog: null,
+    issueHasInfo: !!befund.issueHasInfo, issueIncomplete: !!befund.issueIncomplete, fingerprint: befund.fingerprint, rebuild: !!opt.rebuild, subject: null, changelog: null,
     works: [], fachangaben: [], foreign: null, validation: null, step: null, error: null, durations: {},
     started: new Date().toISOString(), fetched: null,
   };
@@ -131,6 +132,11 @@ export async function main(argv = process.argv.slice(2)) {
       run('node', ['scripts/build-data.mjs']);
       run('node', ['scripts/build-work.mjs', 'all']);
       run('node', ['scripts/forms/extract-images.mjs']);
+      // Ein neues Formularbild braucht eine Transkription (doppelt gelesen, data/FORMS_NOTES.md); die kann das Skript nicht
+      // liefern. Der Einbau läuft dann weiter, damit der Entwurf die Prüfberichte zeigt; der Kern-Test hält ihn als Entwurf.
+      try { for (const [cmd, args] of DERIVED_BUILDS) run(cmd, args); } catch (err) {
+        e.fachangaben.push({ kind: 'check', title: 'Formularbilder', text: `\`data/forms.json\` liess sich nicht neu bauen (${err.message}). Der häufigste Grund: Die neue Fassung enthält ein Formularbild, das noch nicht als Text erfasst ist. Das Protokoll des Laufs nennt das Bild. Ein Agent erfasst es nach \`data/FORMS_NOTES.md\`.` });
+      }
       // Herkunft der in diesem Lauf geladenen Dateien (scripts/lib-fetch.mjs: EUR-Lex, sonst Cellar)
       const log = readJson('scripts/out/fetch-log.json') || [];
       e.fetched = {};

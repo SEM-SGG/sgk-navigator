@@ -43,6 +43,13 @@ Diese Befehle laufen vor jedem Pull Request, in dieser Reihenfolge, im Wurzelver
 | `node build.mjs --version <x> --out dist/SGK-Navigator.html` | `dist/SGK-Navigator.html: … MB \| Daten: data/ …`, ohne `WARNUNG` |
 | `node scripts/build-site.mjs --version <x> --file dist/SGK-Navigator.html --out dist/site` | `Download-Seite dist/site: Version <x> …, Produktdokumentation dokumentation.html` |
 | `npm run test:app:ci` | `105 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
+| `node scripts/fassungen/probe-fassung.mjs --test` | jede Testgruppe bestanden, Exit-Code 0 |
+
+Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erfundene neue Fassung an und lässt dort dieselben Tests laufen (Job «Tests mit künstlicher neuer Fassung»). Er nimmt das Chromium von Playwright; mit Google Chrome setzt du `SGK_CHROME=/usr/bin/google-chrome` davor. Schlägt nur er fehl, erwartet ein Test den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten. Schreibe Erwartungen deshalb so:
+
+- Genaue Zahlen und Texte gelten für einen festen Stand: im Datensatz über `festerStand()`, in der Oberfläche über die Testvariante `FEST` (beide in `test/fester-stand.mjs`) oder über die Adresse (`&s=s08`).
+- Was für den jüngsten Stand gelten soll (Anzahl Stände, Datum der Fassung), leitet der Test aus den Daten ab.
+- Erfundene Fassungen und Akte, die als neu gelten sollen, tragen Daten aus dem Jahr 2099.
 
 Die Oberflächentests erwarten Google Chrome unter `/usr/bin/google-chrome` oder das Chromium von Playwright (`npx playwright install chromium` und `SGK_CHROME=bundled`). Fehlt beides, schreibe das im Pull Request unter «Testing»; der Lauf «CI» führt sie aus.
 
@@ -57,7 +64,7 @@ npm run test:core
 
 Erwartet: `fail 0`, `skipped 0`. `git status` zeigt danach keine Änderung an `data/dataset.json` und `data/works/`, ausser du hast die Daten absichtlich neu gebaut. Ist `eur-lex.europa.eu` oder `publications.europa.eu` aus deiner Umgebung nicht erreichbar, schreibe das im Pull Request.
 
-Nach dem Eröffnen wartest du den Lauf «CI / Tests und Build» im Pull Request ab und behebst, was rot ist.
+Nach dem Eröffnen wartest du die Läufe «CI / Tests und Build» und «CI / Tests mit künstlicher neuer Fassung» im Pull Request ab und behebst, was rot ist.
 
 ## Abläufe
 
@@ -76,7 +83,7 @@ Hintergrund: Der Workflow «Fassungen» (`.github/workflows/fassungen.yml`) prü
 3. Sonst legst du einen Zweig ab `origin/main` an, zum Beispiel `agent/fassungen-2026-12-07`.
 4. Lade den Befund (`befund.json` steht nicht im Artefakt; erzeuge ihn mit `node scripts/check-fassungen.mjs --dry-run --out befund.json`) und führe `npm ci` und `node scripts/apply-fassungen.mjs --befund befund.json --out <ordner>` aus. Das Skript lädt die Rohdaten, baut alle Datensätze, erzeugt die Prüfberichte, legt die Version und den Abschnitt in `CHANGELOG.md` an und setzt die Version in der Produktdokumentation. Das Ergebnis steht in `<ordner>/einbau.json`.
 5. Scheitert ein Schritt, eine Prüfung (`validation.passed` ist `false`) oder meldet `foreign` eine inhaltliche Änderung an einem bestehenden Stand, suche die Ursache im Code: Parser `src/core/parser.js`, Datenmodell `src/core/model.js`, Bau `scripts/build-data.mjs` (SGK, Stände ab s08 aus `data/sgk-fassungen.json`), `scripts/build-work.mjs` (weitere Rechtsakte), Prüfskripte `scripts/validate.mjs` und `scripts/validate-works.mjs`. Behebe sie dort und belege die Korrektur mit einem Test in `test/core/` oder `test/app/`. Setze vor einem zweiten Lauf `CHANGELOG.md`, `docs/sgk-navigator-dokumentation.html`, `data/` und `scripts/out/works/` auf den Stand von `origin/main` zurück (`git checkout origin/main -- <dateien>`), sonst steigt die Version zweimal.
-6. Schlagen Tests fehl, die eine feste Zahl von Ständen oder die bisher jüngste Fassung erwarten (zum Beispiel `02016R0399-20251012` in `test/app/`), passe sie an die neue Fassung an und begründe jede Anpassung im Pull Request. Schwäche keine Prüfung ab.
+6. Schlagen Tests fehl, die eine feste Zahl von Ständen oder die bisher jüngste Fassung erwarten, binde die Erwartung an einen festen Stand oder leite sie aus den Daten ab (Abschnitt «Prüfbefehle») und begründe jede Anpassung im Pull Request. Schwäche keine Prüfung ab. Meldet der Einbau unter `fachangaben` «Formularbilder», enthält die Fassung ein neues Formularbild: Erfasse seinen Text nach `data/FORMS_NOTES.md` und führe `node scripts/forms/build.mjs` aus.
 7. Lies `data/VALIDATION.md` und `data/VALIDATION_WORKS.md`. Jede gestiegene Zahl braucht dort eine Begründung.
 8. Führe die Prüfbefehle aus, dazu die Datentests mit Rohdaten.
 9. Committe die Dateien aus `COMMIT_FILES` in `scripts/fassungen-pr.mjs`, dazu deine Korrekturen und Tests. `raw/` ist von Git ausgeschlossen.

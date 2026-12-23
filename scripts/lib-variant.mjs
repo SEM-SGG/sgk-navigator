@@ -1,4 +1,4 @@
-// Testvarianten der Datensätze: einen Stand entfernen (gemeinsam für build.mjs und test/app/equiv.test.mjs).
+// Testvarianten der Datensätze: Stände entfernen (gemeinsam für build.mjs, test/fester-stand.mjs und test/app/equiv.test.mjs).
 // Der Datensatz wird verändert und zurückgegeben (Aufrufer übergibt bei Bedarf eine Kopie).
 
 /** Jüngster Stand eines Datensatzes (nach order). */
@@ -21,6 +21,23 @@ export function dropStage(ds, st) {
   for (const t of ds.toc) {
     if (t.to === st.id) t.to = null;
     if (t.heading) for (const l of Object.keys(t.heading)) t.heading[l] = t.heading[l].filter((h) => h.from !== st.id);
+  }
+  return ds;
+}
+
+/**
+ * Entfernt alle Stände nach dem Stand stageId (nach order): der Datensatz, wie er mit diesem Stand als jüngstem war.
+ * acts (Liste der Akte, wird ebenfalls verändert): Akte, die nur entfernte Stände bilden, entfallen mit.
+ */
+export function dropLaterStages(ds, stageId, acts = null) {
+  const keep = ds.stages.find((s) => s.id === stageId);
+  if (!keep) throw new Error(`Stand ${stageId} fehlt im Datensatz`);
+  const later = ds.stages.filter((s) => s.order > keep.order).sort((a, b) => b.order - a.order);
+  for (const st of later) dropStage(ds, st);
+  if (acts) {
+    const actsOf = (l) => new Set(l.flatMap((s) => s.acts || [s.act]));
+    const gone = actsOf(later), still = actsOf(ds.stages);
+    for (let i = acts.length - 1; i >= 0; i--) if (gone.has(acts[i].celex) && !still.has(acts[i].celex)) acts.splice(i, 1);
   }
   return ds;
 }

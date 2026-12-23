@@ -53,7 +53,9 @@ test('findChange: exakter Schlüssel, Vorfahre, ganze Einheit', () => {
 });
 
 test('Eigenschaft: Datum nach allen Anwendungsdaten ohne hängige Akte = bisheriges Ergebnis (alle Einheiten, drei Sprachen)', () => {
-  const date = '2026-11-12';
+  // nach allen Daten in acts.json (veröffentlicht, anwendbar, abweichende Anwendung), auch nach denen künftiger Akte
+  const date = acts.flatMap((a) => [a.published, a.adopted, a.application && a.application.date, ...((a.application && a.application.details) || []).map((d) => d.date)])
+    .filter(Boolean).reduce((m, d) => (d > m ? d : m), '2026-11-12');
   let n = 0;
   for (const lang of LANGS) for (const u of units) {
     const old = composeAt(ds, u, lang, (c) => actApplicableAt(acts, c, date));

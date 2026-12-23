@@ -6,6 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getVersion, composeAt, blockHistory, changesOfStage, addSnapshot } from '../../src/core/model.js';
 import { buildAll, parseRaw, LANGS, rawPath } from '../../scripts/build-data.mjs';
+import { festerStand } from '../fester-stand.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dsFile = resolve(here, '../../data/dataset.json');
@@ -56,7 +57,7 @@ test('addSnapshot: Datensatz ohne 20251012 bauen, 20251012 per addSnapshot ergae
   for (const lang of LANGS) {
     addSnapshot(without, parseRaw('02016R0399-20251012', lang), { actCelex: '32024R1717R(01)', date: '2025-10-12', actOrder: order });
   }
-  const ref = fullDataset();
+  const ref = festerStand('sgk', structuredClone(fullDataset())); // spätere Fassungen bleiben ausser Betracht
   const s08 = without.stages.find((s) => s.act === '32024R1717R(01)');
   assert.ok(s08, 'neuer Stand angelegt');
   assert.deepEqual(s08.langs, ['de'], 'nur DE betroffen');

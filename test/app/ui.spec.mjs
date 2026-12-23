@@ -188,17 +188,18 @@ for (const width of [1024, 1280, 1440, 1920]) {
         }
       }
     }
-    // zusätzlicher Stand (wie nach einem Upload): Standleiste mit 10 Einträgen, mit und ohne Panel
-    await page.evaluate(() => {
+    // zusätzlicher Stand (wie nach einem Upload): Standleiste mit einem Eintrag mehr als in den Daten, mit und ohne Panel
+    const stages = await page.evaluate(() => {
       const d = window.__sgk.data();
       const last = d.stages[d.stages.length - 1];
-      const extra = { ...last, id: 's09', order: last.order + 1, act: '02016R0399-20261002', source: { kind: 'uploaded', celex: '02016R0399-20261002' }, langs: ['de', 'fr', 'en'] };
-      d.stages.push(extra); d.stageById.set('s09', extra);
-      if (!d.acts.has(extra.act)) { const a = d.synthAct(extra.act, { date: '2026-10-02' }); d.acts.set(a.celex, a); d.colors.set(a.celex, '#882255'); }
+      const extra = { ...last, id: 's' + String(d.stages.length).padStart(2, '0'), order: last.order + 1, act: '02016R0399-20991002', source: { kind: 'uploaded', celex: '02016R0399-20991002' }, langs: ['de', 'fr', 'en'] };
+      d.stages.push(extra); d.stageById.set(extra.id, extra);
+      if (!d.acts.has(extra.act)) { const a = d.synthAct(extra.act, { date: '2099-10-02' }); d.acts.set(a.celex, a); d.colors.set(a.celex, '#882255'); }
+      return d.stages.length;
     });
     for (const ui of ['de', 'fr']) for (const h of ['#/lesen?u=art_8', '#/lesen?u=art_8&k=p3.a.i', '#/lesen?u=anx_V&k=*']) {
       await nav(page, withUi(h, ui, 'fr'));
-      expect(await page.locator('.stagebar .stg').count()).toBe(10);
+      expect(await page.locator('.stagebar .stg').count()).toBe(stages);
       for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} +Upload ${h}: ${i}`);
     }
     expect(all, all.slice(0, 30).join('\n')).toEqual([]);
@@ -282,6 +283,26 @@ test('Anleitung DE und FR: Abschnitte, Sprungmarken, Kontext-Hilfe, Bezeichnunge
     await expect(page.locator('#g-' + sec)).toBeInViewport();
   }
   await page.screenshot({ path: join(SHOTS, '1440-fr-anleitung-kontext.png') });
+  expect(log.errors).toEqual([]);
+});
+
+test('Anleitung, Legende: langer Status mit künftigem Anwendungsdatum bleibt in seiner Spalte (DE und FR)', async ({ page }) => {
+  const log = await open(page, '#/uebersicht?ui=de');
+  // Die Daten enthalten zurzeit keinen Akt mit künftigem Datum: einen anwendbaren Änderungsakt umstellen
+  await page.evaluate(() => {
+    const d = window.__sgk.data();
+    const a = d.actList.find((x) => x.kind === 'amendment' && d.status(x.celex).kind === 'applicable');
+    a.application = { ...a.application, status: 'applicable', date: '2099-09-30' };
+  });
+  for (const [ui, text] of [['de', '30. September 2099'], ['fr', '30 septembre 2099']]) for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await nav(page, `#/anleitung?sec=legende&ui=${ui}`);
+    const dt = page.locator('.g-defs dt', { hasText: text });
+    await expect(dt).toHaveCount(1);
+    const box = await dt.evaluate((e) => ({ need: e.scrollWidth, have: e.clientWidth }));
+    expect(box.need, `${ui} ${width} px: ${box.need} > ${box.have}`).toBeLessThanOrEqual(box.have);
+    for (const i of await page.evaluate(layoutCheck)) expect(i, `${ui} ${width} px`).toBe('');
+  }
   expect(log.errors).toEqual([]);
 });
 

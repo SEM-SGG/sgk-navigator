@@ -2,6 +2,8 @@
 # scripts/check-dokumentation.mjs), Einheitstests, Build, Oberflächentests (Playwright, Chromium headless).
 # Nicht in dieser Auswahl: Tests mit Netz (@netz) und Tests mit Dateien ausserhalb des Repos (@daten: raw/, raw-neg/,
 # test/app/fixtures-live/); sie laufen lokal mit `npm run test:app` (siehe MAINTAINING.md).
+# Der zweite Job hängt in einer Kopie jedem Rechtsakt eine künstliche neue Fassung an und lässt dieselben Tests laufen
+# (scripts/fassungen/probe-fassung.mjs). Er zeigt, ob der Workflow «Fassungen» die nächste echte Fassung einbauen kann.
 name: CI
 
 on:
@@ -85,5 +87,43 @@ jobs:
             test-results/
             test/app/test-results/
             test/app/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  neue-fassung:
+    name: Tests mit künstlicher neuer Fassung
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OFFLINE: '1'
+      SGK_CHROME: bundled
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Chromium für Playwright und pdftotext installieren
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install --yes --no-install-recommends poppler-utils
+
+      - name: Künstliche Fassung anlegen und alle Tests ausführen
+        run: node scripts/fassungen/probe-fassung.mjs --test --out "$RUNNER_TEMP/probe"
+
+      - name: Ergebnisse sichern (nur bei Fehlern)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-neue-fassung
+          path: |
+            ${{ runner.temp }}/probe/ergebnis/
+            ${{ runner.temp }}/probe/repo/test-results/
+            ${{ runner.temp }}/probe/repo/test/app/test-results/
           if-no-files-found: ignore
           retention-days: 7
