@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { fmtDate } from '../../src/app/lib/format.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'test/app/out/site');
@@ -15,6 +16,9 @@ const SHOTS = process.env.SGK_SHOTS_SITE || join(ROOT, 'test/app/screenshots/sit
 const AXE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
 const DL = 'https://github.com/SEM-SGG/sgk-navigator/releases/download/v2026.11.18/SGK-Navigator.html';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain', '.svg': 'image/svg+xml' };
+
+// jüngste Fassung des SGK in den Daten, z. B. «12. Oktober 2025»
+const SGK_DATE = fmtDate(JSON.parse(readFileSync(join(ROOT, 'data/dataset.json'), 'utf8')).stages.sort((a, b) => a.order - b.order).at(-1).date, 'de');
 
 let server, base;
 test.beforeAll(async () => {
@@ -72,7 +76,7 @@ test('Download-Seite DE: Inhalt, Schaltfläche aufs Release-Asset, Version, drei
   await expect(de).toContainText('Sektion Grundlagen Grenze (SGG), Staatssekretariat für Migration SEM');
   await expect(de).toContainText('Erste Version im Repo der Sektion Grundlagen Grenze.');
   await expect(de.locator('.facts li')).toHaveCount(5);
-  await expect(de.locator('.facts')).toContainText('Schengener Grenzkodex (Verordnung (EU) 2016/399): Fassung vom 12. Oktober 2025');
+  await expect(de.locator('.facts')).toContainText('Schengener Grenzkodex (Verordnung (EU) 2016/399): Fassung vom ' + SGK_DATE);
   // Produktdokumentation unter dokumentation.html, Kontakt ohne GitHub-Konto
   await expect(page.locator('#docs-de')).toHaveAttribute('href', 'dokumentation.html');
   const doc = await page.request.get(base + 'dokumentation.html');

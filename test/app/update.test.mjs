@@ -131,6 +131,7 @@ test('Zuordnung CELEX -> Werk der Bibliothek', () => {
 });
 
 // ------------------------------------------------------------------ Statuslogik für die EES-VO
+// Neue Einträge tragen Daten aus dem Jahr 2099: «neu» heisst jünger als der jüngste erfasste Akt, und die Daten wachsen weiter.
 function mockData(id) {
   const ds = read(`data/works/${id}.dataset.json`);
   const acts = read(`data/works/${id}.acts.json`);
@@ -147,14 +148,14 @@ test('Status gegen die Daten der EES-VO (nicht SGK), inklusive Uploads dieses We
   const s1 = statusOf(d, { celex: '02017R2226-20260612', date: '2026-06-12' }, 'cons', []);
   assert.equal(s1.known, true);
   assert.match(s1.label, /im Datensatz \(Stand s04\)/);
-  const s2 = statusOf(d, { celex: '02017R2226-20270115', date: '2027-01-15' }, 'cons', []);
+  const s2 = statusOf(d, { celex: '02017R2226-20990115', date: '2099-01-15' }, 'cons', []);
   assert.equal(s2.known, false);
   assert.deepEqual(s2.missing, ['de', 'fr', 'en']);
   // SGK-Fassung desselben Datums ist für die EES-VO nicht «im Datensatz»
   assert.equal(statusOf(d, { celex: '02016R0399-20260612' }, 'cons', []).known, false);
   // Upload der neuen Fassung (DE): bekannt, aber unvollständig
-  const up = [{ work: 'ees', celex: '02017R2226-20270115', lang: 'de' }];
-  const s3 = statusOf(d, { celex: '02017R2226-20270115' }, 'cons', up);
+  const up = [{ work: 'ees', celex: '02017R2226-20990115', lang: 'de' }];
+  const s3 = statusOf(d, { celex: '02017R2226-20990115' }, 'cons', up);
   assert.equal(s3.known, true);
   assert.ok(isPartial(s3));
   assert.match(s3.label, /hochgeladen.*fehlt: FR, EN/);
@@ -162,12 +163,12 @@ test('Status gegen die Daten der EES-VO (nicht SGK), inklusive Uploads dieses We
   assert.match(statusOf(d, { celex: '32024R1356', kind: 'amendment', date: '2024-05-22' }, 'act').label, /Stand s04/);
   assert.equal(stageOfActIn(d, '32017R2226R(01)'), 's01');
   assert.match(statusOf(d, { celex: '32017R2226R(01)', kind: 'corrigendum', date: '2018-10-15', langs: ['de'] }, 'act').label, /Stand s01/);
-  const sNew = statusOf(d, { celex: '32026R0101', kind: 'amendment', date: '2026-10-01' }, 'act');
+  const sNew = statusOf(d, { celex: '32099R0101', kind: 'amendment', date: '2099-01-01' }, 'act');
   assert.equal(sNew.known, false);
   assert.equal(sNew.label, 'neu');
   const sOld = statusOf(d, { celex: '32015R0001', kind: 'amendment', date: '2015-01-01' }, 'act');
   assert.equal(sOld.unlisted, true);
-  const sMt = statusOf(d, { celex: '32017R2226R(09)', kind: 'corrigendum', date: '2026-10-01', langs: [], langs3: ['MLT'] }, 'act');
+  const sMt = statusOf(d, { celex: '32017R2226R(09)', kind: 'corrigendum', date: '2099-01-01', langs: [], langs3: ['MLT'] }, 'act');
   assert.equal(sMt.irrelevant, true);
   assert.match(sMt.label, /betrifft nur MLT/);
   // Sprachfassungen aus der Prüfung: nur ES vorhanden -> nicht ladbar; nur DE -> neu, nur DE verlinkt
@@ -175,24 +176,24 @@ test('Status gegen die Daten der EES-VO (nicht SGK), inklusive Uploads dieses We
   assert.equal(sEs.known, true);
   assert.equal(sEs.irrelevant, true);
   assert.equal(sEs.label, 'nicht in DE, FR, EN verfügbar');
-  const sDe = statusOf(d, { celex: '02017R2226-20270201', date: '2027-02-01', langs3: ['DEU'], langs: ['de'] }, 'cons', []);
+  const sDe = statusOf(d, { celex: '02017R2226-20990201', date: '2099-02-01', langs3: ['DEU'], langs: ['de'] }, 'cons', []);
   assert.equal(sDe.known, false);
   assert.deepEqual(sDe.missing, ['de']);
   assert.equal(sDe.label, 'neu, nur DE');
   assert.equal(countAttention(rowsForWork({ consolidated: [{ celex: '02017R2226-20231231', date: '2023-12-31', langs3: [], langs: [] }], acts: [] }, d, [])), 0);
   // Zeilen der gemeinsamen Tabelle
   const res = {
-    consolidated: [{ celex: '02017R2226-20260612', date: '2026-06-12' }, { celex: '02017R2226-20270115', date: '2027-01-15' }],
-    acts: [{ celex: '32024R1356', kind: 'amendment', date: '2024-05-22' }, { celex: '32026R0101', kind: 'amendment', date: '2026-10-01' }],
+    consolidated: [{ celex: '02017R2226-20260612', date: '2026-06-12' }, { celex: '02017R2226-20990115', date: '2099-01-15' }],
+    acts: [{ celex: '32024R1356', kind: 'amendment', date: '2024-05-22' }, { celex: '32099R0101', kind: 'amendment', date: '2099-01-01' }],
   };
   const rows = rowsForWork(res, d, []);
-  assert.deepEqual(rows.map((r) => r.celex), ['02017R2226-20270115', '32026R0101', '02017R2226-20260612', '32024R1356']);
+  assert.deepEqual(rows.map((r) => r.celex), ['02017R2226-20990115', '32099R0101', '02017R2226-20260612', '32024R1356']);
   assert.equal(countAttention(rows), 2);
   assert.deepEqual(rows[0].langs, ['de', 'fr', 'en']);
   const rowsUp = rowsForWork(res, d, up);
   assert.deepEqual(rowsUp[0].langs, ['fr', 'en'], 'nur fehlende Sprachen verlinkt');
   assert.equal(countAttention(rowsUp), 2, 'unvollständig zählt weiter');
-  const full = ['de', 'fr', 'en'].map((lang) => ({ work: 'ees', celex: '02017R2226-20270115', lang }));
+  const full = ['de', 'fr', 'en'].map((lang) => ({ work: 'ees', celex: '02017R2226-20990115', lang }));
   assert.equal(countAttention(rowsForWork(res, d, full)), 1);
 });
 

@@ -23,6 +23,13 @@ export function planPr(existing, fp) {
 }
 export const BRANCH = 'fassungen/einbau';
 
+/**
+ * Daten, die aus den Datensätzen abgeleitet sind und nach jedem Bau neu entstehen: data/forms.json (Transkription der
+ * Formularbilder, führt je Bild die Stände). Aufruf im Wurzelverzeichnis, ohne Netz. Die Dateien stehen in COMMIT_FILES
+ * (scripts/fassungen-pr.mjs); scripts/fassungen/probe-fassung.mjs prüft das.
+ */
+export const DERIVED_BUILDS = [['node', ['scripts/forms/build.mjs']]];
+
 /** Nächster Stand nach dem letzten: s08 -> s09 */
 export const nextStageId = (ids) => 's' + String(Math.max(-1, ...ids.map((x) => Number(String(x).slice(1)) || 0)) + 1).padStart(2, '0');
 
@@ -263,7 +270,7 @@ export function prText(e, tests, ctx = {}) {
     '',
     'Ist der Pull Request ein Entwurf, führe ihn nicht zusammen. Das Vorgehen steht in `MAINTAINING.md`, Abschnitt «Neue Fassung einbauen».',
   );
-  const ref = e.issue && !ctx.probelauf ? (e.issueHasInfo ? `\nBezug: #${e.issue} (das Issue bleibt offen, weil es auch Akte und Vorschläge zur Information nennt)\n` : `\nCloses #${e.issue}\n`) : '';
+  const ref = e.issue && !ctx.probelauf ? (e.issueHasInfo || e.issueIncomplete ? `\nBezug: #${e.issue} (das Issue bleibt offen, weil ${e.issueHasInfo ? 'es auch Akte und Vorschläge zur Information nennt' : 'die Prüfung nicht alle Rechtsakte erreicht hat'})\n` : `\nCloses #${e.issue}\n`) : '';
   let body = L.join('\n') + '\n';
   if (body.length + ref.length > MAX_BODY) body = body.slice(0, MAX_BODY - ref.length - 200) + '\n\n… Text gekürzt, weil GitHub die Länge begrenzt. Der volle Text liegt im Artefakt «einbau» des Laufs (`pr.md`).\n';
   return { title, body: body + ref, failed, reasons, status };

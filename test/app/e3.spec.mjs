@@ -170,7 +170,7 @@ test('A: Aktualisieren je Werk: SPARQL-Abfrage mit der CELEX der EES-VO (gemockt
     const q = decodeURIComponent(new URL(route.request().url()).searchParams.get('query') || '');
     queries.push(q);
     let rows = [];
-    if (q.includes('STRSTARTS')) rows = [{ celex: '02017R2226-20260612', date: '2026-06-12' }, { celex: '02017R2226-20261101', date: '2026-11-01' }];
+    if (q.includes('STRSTARTS')) rows = [{ celex: '02017R2226-20260612', date: '2026-06-12' }, { celex: '02017R2226-20991101', date: '2099-11-01' }];
     else if (!q.includes('GROUP_CONCAT')) rows = [{ celex: '32024R1356', rel: 'http://publications.europa.eu/ontology/cdm#resource_legal_amends_resource_legal', date: '2024-05-14', title: 'Verordnung (EU) 2024/1356' }];
     await fulfillSparql(route, rows.map(binding));
   });
@@ -179,7 +179,7 @@ test('A: Aktualisieren je Werk: SPARQL-Abfrage mit der CELEX der EES-VO (gemockt
   await expect(page.locator('#tbl-cons tbody tr')).toHaveCount(2);
   expect(queries.some((q) => q.includes('"02017R2226"'))).toBe(true);
   expect(queries.some((q) => q.includes('32017R2226'))).toBe(true);
-  await expect(page.locator('#tbl-cons tr.is-new')).toContainText('02017R2226-20261101');
+  await expect(page.locator('#tbl-cons tr.is-new')).toContainText('02017R2226-20991101');
   await expect(page.locator('#tbl-cons tr', { hasText: '02017R2226-20260612' })).toContainText('s04');
   await nav(page, '#/aktualisieren?w=sgk', 300);
   await expect(page.locator('#tbl-cons')).toHaveCount(0);
@@ -199,12 +199,13 @@ test('B: Verweise im Text (intern, anderes Werk, extern), Schalter, Bereich «Ve
   if (want.get('k')) expect(hashParam(page, 'k')).toBe(want.get('k'));
   // anderes Werk der Bibliothek, passender Stand (Datum des SGK-Stands)
   await nav(page, '#/lesen?u=art_8&l=de&k=', 300);
+  const sgkDate = await page.evaluate(() => { const d = window.__sgk.data(); return d.stageDate(d.latest.id); });
   const lib = text.locator('a.ref-lib', { hasText: '2017/2226' }).first();
   await expect(lib).toBeVisible();
   await lib.click();
   await expect(page).toHaveURL(/w=ees/);
-  const st = await page.evaluate(() => { const s = new URLSearchParams(location.hash.split('?')[1]).get('s'); const d = window.__sgk.work('ees'); return { s, date: d.stageDate(s) }; });
-  expect(st.date <= '2025-10-12').toBe(true);
+  const st = await page.evaluate(() => { const s = new URLSearchParams(location.hash.split('?')[1]).get('s'); const d = window.__sgk.work('ees'); return { s, dates: d.stages.map((x) => [x.id, x.date]) }; });
+  expect(st.s).toBe(st.dates.filter(([, date]) => date <= sgkDate).at(-1)[0]);
   await expect(page.locator('.workbar-tab[data-work="ees"]')).toHaveAttribute('aria-selected', 'true');
   // extern: neuer Tab auf EUR-Lex, gekennzeichnet
   await nav(page, '#/lesen?w=sgk&u=art_6a&l=de', 300);

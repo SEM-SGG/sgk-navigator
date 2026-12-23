@@ -4,9 +4,10 @@ import { test, expect } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, statSync } from 'node:fs';
+import { FEST } from '../fester-stand.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
+const APP = 'file://' + join(ROOT, FEST); // fester Datenstand: Die Zahlen unten gelten nicht für spätere Fassungen
 const AXE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
 
 async function open(page, hash) {

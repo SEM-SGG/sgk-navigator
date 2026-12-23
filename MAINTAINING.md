@@ -114,7 +114,7 @@ Das Issue «Neue Fassungen auf EUR-Lex» nennt unter «Zur Information» neue Ä
 3. Wähle **Commit changes…**, dann **Create a new branch for this commit and start a pull request** und **Propose changes**, danach **Create pull request**.
 4. Sobald der Lauf «CI» grün ist, führe den Pull Request zusammen (**Merge pull request**, **Confirm merge**).
 
-Die nächste Prüfung schliesst das Issue, wenn nichts mehr offen ist. Im Navigator erscheinen die Einträge ab der nächsten Version als «zur Kenntnis genommen». Konsolidierte Fassungen lassen sich so nicht abstellen; sie baut der Workflow selbst ein.
+Die nächste Prüfung schliesst das Issue, wenn nichts mehr offen ist. Konnte sie einen Rechtsakt nicht abfragen, bleibt das Issue offen und beginnt mit «Prüfung unvollständig» (Abschnitt «Zeitgesteuerter Lauf»). Im Navigator erscheinen die Einträge ab der nächsten Version als «zur Kenntnis genommen». Konsolidierte Fassungen lassen sich so nicht abstellen; sie baut der Workflow selbst ein.
 
 Soll ein Akt im Navigator in der Liste der Akte erscheinen (mit Anwendbarkeit für die Schweiz), gib einem Agenten den Auftrag aus [`AGENTS.md`](AGENTS.md), Ablauf «Akt erfassen».
 
@@ -132,6 +132,7 @@ Ein rotes Kreuz bei einem Pull Request oder Lauf heisst: Eine Prüfung ist fehlg
 | `docs/sgk-navigator-dokumentation.html: Die Versionsangabe passt nicht …` | Die Produktdokumentation nennt eine andere Version | Die Meldung nennt jede betroffene Zeile. Gib einem Agenten den Auftrag aus Abschnitt «Neue Version veröffentlichen», Schritt 6 |
 | `CHANGELOG.md hat keinen Abschnitt «## … (Datum)»` | Release von Hand mit einer Version ohne Abschnitt | Abschnitt im Changelog ergänzen oder das Feld für die Version leer lassen |
 | Fehler im Schritt «Auf GitHub Pages veröffentlichen» | Download-Seite ist nicht eingerichtet | Abschnitt «Einmalige Einrichtung» |
+| «CI / Tests mit künstlicher neuer Fassung» ist rot, «CI / Tests und Build» ist grün | Ein Test erwartet den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten | Einem Agenten den Pull Request zur Korrektur geben (`AGENTS.md`, Abschnitt «Prüfbefehle») |
 | Ein Test schlägt fehl (`✘`, `not ok`) | Die Änderung hat ein Verhalten verändert | Änderung zurücknehmen oder berichtigen; bei Unklarheit ein Issue eröffnen und einem Agenten den Auftrag «Behebe den Fehler aus Issue #…» (`AGENTS.md`) geben |
 | Lauf «Fassungen» rot, Pull Request ist ein Entwurf | Einbau, Prüfung oder Test gescheitert | Abschnitt «Wenn der Pull Request ein Entwurf ist» |
 | Lauf «Fassungen» rot im Schritt «Mit EUR-Lex vergleichen und Issue nachführen»: `Kein Rechtsakt konnte geprüft werden` | Der Endpunkt des Amts für Veröffentlichungen war nicht erreichbar | Später über **Run workflow** neu starten oder die nächste Woche abwarten |
@@ -184,6 +185,8 @@ Der Workflow «Fassungen» startet von selbst am Montagmorgen. GitHub führt ihn
 
 **Wenn der Lauf ausbleibt:** GitHub startet zeitgesteuerte Läufe oft mehrere Stunden zu spät, an manchen Tagen auch gar nicht. Warte bis Dienstagmorgen. Fehlt der Lauf dann noch, starte ihn von Hand: **Actions** → Workflow «Fassungen» wählen → rechts **Run workflow** → Branch `main` lassen, Schalter **Probelauf** aus lassen → **Run workflow**. Ein Lauf von Hand eröffnet keine doppelten Issues oder Pull Requests: Er aktualisiert das offene Issue «Neue Fassungen auf EUR-Lex» oder schliesst es, wenn nichts mehr offen ist. Einen offenen Pull Request des Workflows mit demselben Befund lässt er stehen; nach einem Fehler oder mit neuem Befund baut er ihn neu, statt einen zweiten zu eröffnen.
 
+**Wenn die Prüfung unvollständig ist:** Antwortet das Amt für Veröffentlichungen für einen Rechtsakt nicht, beginnt das Issue «Neue Fassungen auf EUR-Lex» mit «Prüfung unvollständig» und nennt den Rechtsakt und den Fehler. Das Issue bleibt dann offen, und früher gemeldete Einträge dieses Rechtsakts bleiben darin stehen. Ist kein Issue offen und bei den übrigen Rechtsakten nichts neu, steht der Ausfall nur in der Zusammenfassung des Laufs. Du musst nichts tun: Die nächste Prüfung am Montag versucht es erneut. Willst du nicht warten, starte den Lauf von Hand wie oben.
+
 **Wenn GitHub den Workflow abgeschaltet hat:** Bei öffentlichen Repositories schaltet GitHub zeitgesteuerte Workflows nach 60 Tagen ohne Aktivität im Repository ab. Zeigt **Actions** einen entsprechenden Hinweis, wähle den Workflow «Fassungen» und klicke **Enable workflow**. Wer das tut, erhält ab dann die Fehlermails.
 
 **Probelauf:** Mit **Run workflow** und dem Schalter **Probelauf: nichts eröffnen und nichts ändern (kein Issue, kein Pull Request)** prüfst du den Ablauf, ohne etwas zu ändern: kein Issue, kein Push, kein Pull Request. Mit dem zusätzlichen Schalter **Nur im Probelauf: Rohdaten laden und alles neu bauen und testen, auch ohne neue Fassung** lädt der Lauf auch ohne neue Fassung alle Rohdaten von EUR-Lex und Cellar, baut alles und lässt alle Tests laufen. Den Text, den der Pull Request hätte, findest du in der Zusammenfassung des Laufs und im Artefakt «einbau» (`pr.md`). Ein Artefakt ist eine ZIP-Datei mit Ergebnissen des Laufs; du lädst sie auf der Seite des Laufs unten unter **Artifacts** herunter.
@@ -218,7 +221,7 @@ Diesen Weg geht ein Agent oder eine Person mit Node.js auf ihrem Gerät. Einmali
 
 1. Rohdaten laden: `node scripts/fetch-raw-sgk.mjs` (SGK; Quelle EUR-Lex, sonst Cellar). Die weiteren Rechtsakte lädt der nächste Schritt selbst.
 2. Weitere Rechtsakte (EES, ETIAS, VIS, IO): `node scripts/build-work.mjs all` fragt alle konsolidierten Fassungen ab, lädt fehlende Dateien nach `raw/` und baut `data/works/…`; `node scripts/validate-works.mjs` schreibt den Bericht `data/VALIDATION_WORKS.md`.
-3. SGK: Eine neue Fassung kommt als weiterer Eintrag in `data/sgk-fassungen.json` dazu (Stand, CELEX, Datum, Akt, Herkunftsangabe DE, FR, EN). `node scripts/fetch-raw-sgk.mjs` lädt sie, `node scripts/build-data.mjs` baut `data/dataset.json`, `node scripts/validate.mjs` schreibt `data/VALIDATION.md`. Der Akt braucht einen Eintrag in `data/acts.json` mit Anwendbarkeit (Fachangabe).
+3. SGK: Eine neue Fassung kommt als weiterer Eintrag in `data/sgk-fassungen.json` dazu (Stand, CELEX, Datum, Akt, Herkunftsangabe DE, FR, EN). `node scripts/fetch-raw-sgk.mjs` lädt sie, `node scripts/build-data.mjs` baut `data/dataset.json`, `node scripts/validate.mjs` schreibt `data/VALIDATION.md`, `node scripts/forms/build.mjs` (nach `node scripts/forms/extract-images.mjs`) führt die Stände in `data/forms.json` nach. Der Akt braucht einen Eintrag in `data/acts.json` mit Anwendbarkeit (Fachangabe).
 4. Für die Datentests: `node scripts/forms/extract-images.mjs`, danach `npm run test:core` (mit `raw/` ohne übersprungene Tests).
 5. Neue Version im Changelog anlegen, `node scripts/check-dokumentation.mjs --fix`, Pull Request eröffnen.
 

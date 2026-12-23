@@ -10,6 +10,7 @@ import { build } from 'esbuild';
 import { egoGraph } from '../../src/app/ui/refsgraph-model.js';
 import { structureModel, levelOf, strongest } from '../../src/app/ui/refsstructure-model.js';
 import { resolveCelex, stageAt } from '../../src/core/library.js';
+import { STAND, festerStand } from '../fester-stand.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const plugin = { name: 'sgk-core', setup(b) { b.onResolve({ filter: /^sgk-core\/(model|parser)$/ }, (a) => ({ path: join(ROOT, 'src/core', a.path.endsWith('model') ? 'model.js' : 'parser.js') })); } };
@@ -23,14 +24,15 @@ setLibraryContext({ worksIndex: index });
 const read = (f) => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
 const datas = {};
 for (const w of index) {
-  const ds = read(w.id === 'sgk' ? 'data/dataset.json' : 'data/works/' + w.dataset);
+  // fester Stand: Die Zahlen unten gelten für SGK s08 und die Stände der weiteren Werke dazu, nicht für spätere Fassungen
+  const ds = festerStand(w.id, read(w.id === 'sgk' ? 'data/dataset.json' : 'data/works/' + w.dataset));
   const acts = read(w.id === 'sgk' ? 'data/acts.json' : 'data/works/' + w.acts);
   datas[w.id] = new Data({ dataset: ds, acts, work: w });
 }
 // SGK wie in der App (build.mjs): Erwägungsgründe als Einheit rct an erster Stelle
 const sgkW = index.find((w) => w.id === 'sgk');
 const rct = read('data/works/' + sgkW.recitals);
-const dsR = read('data/dataset.json');
+const dsR = festerStand('sgk', read('data/dataset.json'));
 const sgkApp = new Data({ dataset: { ...dsR, units: { [rct.unit.id]: rct.unit, ...dsR.units }, toc: [rct.toc, ...dsR.toc] }, acts: read('data/acts.json'), work: sgkW });
 
 /** Bibliothek wie in der App (refsgraph.js libFor) */
@@ -40,12 +42,12 @@ const libFor = (d, stageId, all = datas) => ({
   source: (id) => ({ data: all[id], stageId: stageAt(all[id].ds, d.stageDate(stageId)) || all[id].latest.id }),
 });
 const sgk = datas.sgk;
-const S = sgk.latest.id;
+const S = STAND.sgk;
 const model = structureModel(sgk, 'de', S, { lib: libFor(sgk, S), ui: 'de' });
 const iOf = (m, id) => m.units.findIndex((u) => u.id === id);
 
 test('Gegenprobe Art. 8 SGK (s08, DE): eingehend 14 Einheiten / 62 Fundstellen aus dem SGK, ausgehend 22 Ziele / 41 Fundstellen', () => {
-  assert.equal(S, 's08');
+  assert.equal(sgk.latest.id, 's08');
   const i = iOf(model, 'art_8');
   const p = model.per[i];
   assert.deepEqual(p.inOwn, { units: 14, refs: 62 });

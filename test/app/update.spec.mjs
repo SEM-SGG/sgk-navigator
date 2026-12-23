@@ -42,7 +42,7 @@ async function mockEndpoint(page, { fail = [], delay = 150 } = {}) {
     if (q.includes('STRSTARTS')) {
       rows = {
         '2016R0399': [{ celex: '02016R0399-20251012', date: '2025-10-12' }],
-        '2017R2226': [{ celex: '02017R2226-20260612', date: '2026-06-12' }, { celex: '02017R2226-20261101', date: '2026-11-01' }],
+        '2017R2226': [{ celex: '02017R2226-20260612', date: '2026-06-12' }, { celex: '02017R2226-20991101', date: '2099-11-01' }],
         '2018R1240': [{ celex: '02018R1240-20231231', date: '2023-12-31' }, { celex: '02018R1240-20260612', date: '2026-06-12' }],
         '2019R0817': [{ celex: '02019R0817-20260612', date: '2026-06-12' }],
       }[work] || [];
@@ -52,8 +52,8 @@ async function mockEndpoint(page, { fail = [], delay = 150 } = {}) {
     } else if (!q.includes('GROUP_CONCAT')) {
       rows = {
         '2016R0399': [{ celex: '32017R2225', rel: AMENDS, date: '2017-11-30', title: 'Verordnung (EU) 2017/2225' }],
-        '2017R2226': [{ celex: '32024R1356', rel: AMENDS, date: '2024-05-14', title: 'Verordnung (EU) 2024/1356' }, { celex: '52026PC0999', rel: PROPOSES, date: '2026-10-20', title: 'Vorschlag zur Änderung' }],
-        '2019R0817': [{ celex: '52026PC0998', rel: PROPOSES, date: '2026-10-27', title: 'Vorschlag IO' }],
+        '2017R2226': [{ celex: '32024R1356', rel: AMENDS, date: '2024-05-14', title: 'Verordnung (EU) 2024/1356' }, { celex: '52099PC0999', rel: PROPOSES, date: '2099-10-20', title: 'Vorschlag zur Änderung' }],
+        '2019R0817': [{ celex: '52099PC0998', rel: PROPOSES, date: '2099-10-27', title: 'Vorschlag IO' }],
       }[work] || [];
     }
     await fulfillSparql(route, rows.map(binding));
@@ -88,19 +88,19 @@ test('Alle Rechtsakte prüfen (gemockt, JSONP): Fortschritt, Tabelle, Fehler ein
   await expect(tbl.locator('thead th')).toHaveText(['Rechtsakt', 'Art', 'CELEX', 'Datum', 'Status', 'Herunterladen']);
   // SGK: nichts Neues; EES: neue Fassung und neuer Vorschlag; ETIAS: neue Fassung; VIS: Fehler; IO: Vorschlag
   await expect(tbl.locator('tr[data-work="sgk"]')).toHaveText(/SGK\s*keine neuen Fassungen oder Akte/);
-  const eesNew = tbl.locator('tr[data-work="ees"][data-celex="02017R2226-20261101"]');
+  const eesNew = tbl.locator('tr[data-work="ees"][data-celex="02017R2226-20991101"]');
   await expect(eesNew).toHaveClass(/is-new/);
   await expect(eesNew).toContainText('Konsolidierte Fassung');
-  await expect(eesNew).toContainText('1. November 2026');
+  await expect(eesNew).toContainText('1. November 2099');
   await expect(eesNew.locator('.tag')).toHaveText('neu');
   await expect(eesNew.locator('a')).toHaveCount(3);
-  await expect(eesNew.locator('a').nth(1)).toHaveAttribute('href', 'https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:02017R2226-20261101');
+  await expect(eesNew.locator('a').nth(1)).toHaveAttribute('href', 'https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:02017R2226-20991101');
   await expect(eesNew.locator('a').first()).toHaveAttribute('target', '_blank');
-  await expect(tbl.locator('tr[data-work="ees"][data-celex="52026PC0999"]')).toContainText('Vorschlag');
+  await expect(tbl.locator('tr[data-work="ees"][data-celex="52099PC0999"]')).toContainText('Vorschlag');
   await expect(tbl.locator('tr[data-work="ees"][data-celex="02017R2226-20260612"]')).toHaveCount(0); // bekannt, ausgeblendet
   await expect(tbl.locator('tr[data-work="etias"][data-celex="02018R1240-20260612"]')).toHaveCount(0);
   await expect(tbl.locator('tr[data-work="etias"]')).toHaveText(/ETIAS-VO\s*keine neuen Fassungen oder Akte/); // 20231231 nur ES
-  await expect(tbl.locator('tr[data-work="iop"][data-celex="52026PC0998"]')).toHaveClass(/is-new/);
+  await expect(tbl.locator('tr[data-work="iop"][data-celex="52099PC0998"]')).toHaveClass(/is-new/);
   const vis = tbl.locator('tr[data-work="vis"]');
   await expect(vis).toHaveCount(1);
   await expect(vis).toHaveClass(/is-error/);
@@ -120,7 +120,7 @@ test('Alle Rechtsakte prüfen (gemockt, JSONP): Fortschritt, Tabelle, Fehler ein
   // Werk-Tab EES zeigt dasselbe Ergebnis ohne neue Abfrage
   const before = stats.calls;
   await page.evaluate(() => { location.hash = '#/aktualisieren?w=ees'; });
-  await expect(page.locator('#tbl-cons tr.is-new')).toContainText('02017R2226-20261101');
+  await expect(page.locator('#tbl-cons tr.is-new')).toContainText('02017R2226-20991101');
   await expect(page.locator('#chk-h')).toHaveText('EES-VO auf neue Fassungen prüfen');
   await page.evaluate(() => { location.hash = '#/aktualisieren?w=vis'; });
   await expect(page.locator('#tbl-cons')).toHaveCount(0);

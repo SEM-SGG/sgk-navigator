@@ -1,5 +1,6 @@
 // Baut dist/sgk-navigator.html: eine selbsttragende Datei (JS, CSS, Schriften, Icons, Daten inline).
 // Aufruf: node build.mjs [--fixtures] [--out <pfad>] [--drop-stage <id>|last-consolidated] [--drop-work-stage <id>:last[,…]]
+//         [--until-stage <werk>:<stand>[,…]] (Testvarianten; test/app/global-setup.mjs)
 //         [--update-source none|default|github-release:<owner>/<repo>[/<asset>]|manifest:<https-URL>[+github-release:…]] (sonst SGK_UPDATE_SOURCE, sonst
 //         src/app/config/update-source.js) [--version JJJJ.MM.TT[-n]] (sonst SGK_VERSION, sonst Builddatum Europe/Zurich, -n aus SGK_BUILD_N)
 import { build } from 'esbuild';
@@ -7,7 +8,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'no
 import { gzipSync } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lastStage, lastConsolidatedStage, dropStage } from './scripts/lib-variant.mjs';
+import { lastStage, lastConsolidatedStage, dropStage, dropLaterStages } from './scripts/lib-variant.mjs';
 import { DEFAULT_UPDATE_SOURCE } from './src/app/config/update-source.js';
 import { sourceInfo, versionOfBuild, parseVersion } from './src/app/lib/updatecheck.js';
 import { readKenntnis } from './scripts/fassungen/kenntnis.mjs';
@@ -62,6 +63,17 @@ if (DROPW) {
     dropStage(x.dataset, st);
     console.log(`Testvariante: Werk ${wid}, Stand ${st.id} (${st.source.celex}) entfernt.`);
   }
+}
+// Testvariante mit festem Datenstand: spätere Stände der genannten Werke entfernen, z. B. --until-stage sgk:s08,ees:s04
+const UNTIL = opt('--until-stage', null);
+if (UNTIL) {
+  for (const spec of UNTIL.split(',')) {
+    const [wid, sid] = spec.split(':');
+    const x = wid === 'sgk' ? { dataset, acts } : works.find((y) => y.w.id === wid);
+    if (!x) throw new Error('Werk nicht gefunden: ' + wid);
+    dropLaterStages(x.dataset, sid, x.acts);
+  }
+  console.log(`Testvariante: fester Datenstand ${UNTIL}.`);
 }
 // Zusatzdaten Etappe 3 (nur SGK): Abweichungen, Begründung, Formulare als Text
 const extra = (f) => (!useFix && existsSync(p('data', f)) ? readJson(p('data', f)) : null);
@@ -194,7 +206,7 @@ const favicon = 'data:image/svg+xml;base64,' + readFileSync(p('src/app/assets/fa
 const gz = (obj) => gzipSync(Buffer.from(JSON.stringify(obj)), { level: 9 }).toString('base64');
 // Akte und Vorschläge «zur Kenntnis genommen» (data/zur-kenntnis.txt): zählen in «Aktualisieren» nicht als neu
 const acknowledged = !useFix && existsSync(p('data/zur-kenntnis.txt')) ? readKenntnis(readFileSync(p('data/zur-kenntnis.txt'), 'utf8')).map((x) => x.celex) : [];
-const meta = { version: VERSION, acknowledged, built: new Date().toISOString(), fixtures: useFix, status, sources: { dataset: dsFile.replace(ROOT + '/', ''), acts: actsFile.replace(ROOT + '/', ''), assets: existsSync(assetsFile) ? assetsFile.replace(ROOT + '/', '') : null }, dropped: DROP || null };
+const meta = { version: VERSION, acknowledged, built: new Date().toISOString(), fixtures: useFix, status, sources: { dataset: dsFile.replace(ROOT + '/', ''), acts: actsFile.replace(ROOT + '/', ''), assets: existsSync(assetsFile) ? assetsFile.replace(ROOT + '/', '') : null }, dropped: DROP || UNTIL || null };
 // script-src: zusätzlich genau der SPARQL-Endpunkt (Pfad, nicht der ganze Ursprung) für die Prüfung auf neue Fassungen
 // per JSONP (src/app/lib/sparql.js); der Endpunkt sendet keine CORS-Freigabe, fetch() aus file:// ist blockiert.
 // connect-src: zusätzlich die Ursprünge der Versionsangabe, nur wenn eine Quelle eingerichtet ist (Manifest auf GitHub Pages,

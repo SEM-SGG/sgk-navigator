@@ -271,16 +271,16 @@ test('Ablauf 6: Sicht anwendbares Recht per Datum (berechnet) und alle beschloss
 // ------------------------------------------------------------------ 7 Aktualisieren: SPARQL (gemockt und echt), Upload, Projektdatei
 const binding = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { type: 'literal', value: v }]));
 test('Ablauf 7a: auf neue Fassungen prüfen (SPARQL gemockt)', async ({ page }) => {
-  let calls = 0;
+  let calls = 0; // Neue Einträge aus dem Jahr 2099: Sie bleiben neu, auch wenn die Daten wachsen
   await page.route('https://publications.europa.eu/**', async (route) => {
     calls++;
     const q = decodeURIComponent(new URL(route.request().url()).searchParams.get('query') || '');
     let rows = [];
-    if (q.includes('STRSTARTS')) rows = [{ celex: '02016R0399-20240710', date: '2024-07-10' }, { celex: '02016R0399-20261002', date: '2026-10-02' }];
+    if (q.includes('STRSTARTS')) rows = [{ celex: '02016R0399-20240710', date: '2024-07-10' }, { celex: '02016R0399-20991002', date: '2099-10-02' }];
     else if (q.includes('GROUP_CONCAT')) rows = [{ celex: '32016R0399R(08)', langs: 'MLT' }];
     else rows = [
       { celex: '32017R2225', rel: 'http://publications.europa.eu/ontology/cdm#resource_legal_amends_resource_legal', date: '2017-11-30', title: 'Verordnung (EU) 2017/2225' },
-      { celex: '32026R9999', rel: 'http://publications.europa.eu/ontology/cdm#resource_legal_amends_resource_legal', date: '2026-10-20', title: 'Verordnung (EU) 2026/9999 zur Änderung' },
+      { celex: '32099R9999', rel: 'http://publications.europa.eu/ontology/cdm#resource_legal_amends_resource_legal', date: '2099-10-20', title: 'Verordnung (EU) 2099/9999 zur Änderung' },
       { celex: '32016R0399R(08)', rel: 'http://publications.europa.eu/ontology/cdm#resource_legal_corrects_resource_legal', date: '2026-10-02' },
     ];
     await fulfillSparql(route, rows.map(binding));
@@ -291,9 +291,9 @@ test('Ablauf 7a: auf neue Fassungen prüfen (SPARQL gemockt)', async ({ page }) 
   await expect(page.locator('#tbl-cons tbody tr')).toHaveCount(2);
   const newCons = page.locator('#tbl-cons tr.is-new');
   await expect(newCons).toHaveCount(1);
-  await expect(newCons).toContainText('02016R0399-20261002');
-  await expect(newCons.locator('a').first()).toHaveAttribute('href', 'https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:02016R0399-20261002');
-  await expect(page.locator('#tbl-acts tr.is-new')).toContainText('32026R9999');
+  await expect(newCons).toContainText('02016R0399-20991002');
+  await expect(newCons.locator('a').first()).toHaveAttribute('href', 'https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:02016R0399-20991002');
+  await expect(page.locator('#tbl-acts tr.is-new')).toContainText('32099R9999');
   await expect(page.locator('#tbl-acts tr', { hasText: '32016R0399R(08)' })).toContainText('MLT');
   expect(calls).toBe(4); // konsolidierte Fassungen, deren Sprachen, Akte, Sprachen der Berichtigungen
 });
