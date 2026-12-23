@@ -2,6 +2,14 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.23 (23. Dezember 2026)
+
+- Anleitung, Abschnitt «Legende der Kennzeichnungen»: Lange Angaben zur Anwendbarkeit, zum Beispiel «beschlossen, anwendbar ab 30. September 2027», ragen nicht mehr über ihre Spalte hinaus, sondern brechen auf zwei Zeilen um.
+
+### Français
+
+- Mode d’emploi, section « Légende des marques » : les mentions longues sur l’applicabilité, p. ex. « adopté, applicable à partir du 1er décembre 2027 », ne dépassent plus de leur colonne, mais passent à la ligne.
+
 ## 2026.11.28 (28. November 2026)
 
 - Der SGK-Navigator, die Download-Seite und die Produktdokumentation zeigen im Browser-Tab ein eigenes Symbol: ein blaues Quadrat mit «SGK».
