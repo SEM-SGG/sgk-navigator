@@ -286,6 +286,26 @@ test('Anleitung DE und FR: Abschnitte, Sprungmarken, Kontext-Hilfe, Bezeichnunge
   expect(log.errors).toEqual([]);
 });
 
+test('Anleitung, Legende: langer Status mit künftigem Anwendungsdatum bleibt in seiner Spalte (DE und FR)', async ({ page }) => {
+  const log = await open(page, '#/uebersicht?ui=de');
+  // Die Daten enthalten zurzeit keinen Akt mit künftigem Datum: einen anwendbaren Änderungsakt umstellen
+  await page.evaluate(() => {
+    const d = window.__sgk.data();
+    const a = d.actList.find((x) => x.kind === 'amendment' && d.status(x.celex).kind === 'applicable');
+    a.application = { ...a.application, status: 'applicable', date: '2099-09-30' };
+  });
+  for (const [ui, text] of [['de', '30. September 2099'], ['fr', '30 septembre 2099']]) for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await nav(page, `#/anleitung?sec=legende&ui=${ui}`);
+    const dt = page.locator('.g-defs dt', { hasText: text });
+    await expect(dt).toHaveCount(1);
+    const box = await dt.evaluate((e) => ({ need: e.scrollWidth, have: e.clientWidth }));
+    expect(box.need, `${ui} ${width} px: ${box.need} > ${box.have}`).toBeLessThanOrEqual(box.have);
+    for (const i of await page.evaluate(layoutCheck)) expect(i, `${ui} ${width} px`).toBe('');
+  }
+  expect(log.errors).toEqual([]);
+});
+
 // ------------------------------------------------------------------ Export in FR
 test('Export einer Karte in FR: Dateiname, Titel, Legende und Quellenzeile französisch', async ({ page }) => {
   const log = await open(page, '#/lesen?u=art_8&k=p3.a.i&l=de&ui=fr');
