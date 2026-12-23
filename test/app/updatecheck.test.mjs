@@ -8,6 +8,7 @@ import { planStored, hadEffect, stageOfFassung } from '../../src/app/lib/storedp
 import { DEFAULT_UPDATE_SOURCE, PROJECT } from '../../src/app/config/update-source.js';
 import de from '../../src/app/i18n/de.js';
 import fr from '../../src/app/i18n/fr.js';
+import { festerStand } from '../fester-stand.mjs';
 
 // ------------------------------------------------------------------ Versionen
 test('Version: Schema JJJJ.MM.TT[-n], «v» erlaubt, numerischer Vergleich, unlesbar nie neuer', () => {
@@ -156,9 +157,10 @@ test('Texte Version: kein ß, keine Ausrufezeichen, FR mit geschützten Leerzeic
 });
 
 // ------------------------------------------------------------------ gespeicherte Uploads
-const ds = JSON.parse(readFileSync(new URL('../../data/dataset.json', import.meta.url)));
-const ees = JSON.parse(readFileSync(new URL('../../data/works/ees.dataset.json', import.meta.url)));
-const etias = JSON.parse(readFileSync(new URL('../../data/works/etias.dataset.json', import.meta.url)));
+// fester Stand: «versuchen» (tryLang) gibt es nur beim jüngsten Stand; massgebend ist hier SGK s08 als jüngster
+const ds = festerStand('sgk', JSON.parse(readFileSync(new URL('../../data/dataset.json', import.meta.url))));
+const ees = festerStand('ees', JSON.parse(readFileSync(new URL('../../data/works/ees.dataset.json', import.meta.url))));
+const etias = festerStand('etias', JSON.parse(readFileSync(new URL('../../data/works/etias.dataset.json', import.meta.url))));
 
 test('Gespeicherte Uploads: Fassung und Sprache enthalten -> überspringen; Sprache fehlt -> versuchen bzw. blockiert; sonst anwenden', () => {
   // SGK s08 (02016R0399-20251012) führt in stage.langs nur DE (nur DE geändert)

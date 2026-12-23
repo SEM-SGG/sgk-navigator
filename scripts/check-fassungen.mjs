@@ -5,6 +5,8 @@
 // Ergebnis: Issue «Neue Fassungen auf EUR-Lex» mit zwei Teilen: neue konsolidierte Fassungen (Handlungsbedarf; der Workflow
 // baut sie danach ein) und neue Akte und Vorschläge (Information; zur Kenntnis nehmen über data/zur-kenntnis.txt).
 // Ist nichts mehr offen, schliesst das Skript das Issue. Ein offenes Issue wird aktualisiert, nie doppelt eröffnet.
+// Scheitert die Abfrage für einen Rechtsakt, ist die Prüfung unvollständig: Das Issue bleibt dann offen, nennt den Ausfall und
+// behält die früher gemeldeten Einträge dieses Rechtsakts.
 //
 // Aufruf:
 //   node scripts/check-fassungen.mjs --dry-run              nur ausgeben, nichts auf GitHub ändern (Probelauf)
@@ -18,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { loadWorks, fetchQuery, checkAll, issueBody, keysOfBody, befundOf, loadKenntnis, MARKER } from './fassungen/lib.mjs';
+import { loadWorks, fetchQuery, checkAll, issueBody, keysOfBody, befundOf, keptItems, loadKenntnis, MARKER } from './fassungen/lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -45,14 +47,17 @@ for (const e of kenntnis.errors) console.log(`::warning title=data/zur-kenntnis.
 // baut der nächste Lauf den Pull Request neu.
 const sgkCons = results.some((r) => r.id === 'sgk' && r.rows.some((x) => x.type === 'cons'));
 const extra = sgkCons ? createHash('sha256').update(readFileSync(new URL('../data/acts.json', import.meta.url))).digest('hex').slice(0, 16) : '';
-const befund = { ...befundOf(results, extra), today: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date()), commit: process.env.GITHUB_SHA || null, issue: null, issueHasInfo: false };
+const befund = { ...befundOf(results, extra), today: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date()), commit: process.env.GITHUB_SHA || null, issue: null, issueHasInfo: false, issueIncomplete: false };
 const found = results.some((r) => r.rows.length);
-const issue = issueBody(results, { repoUrl, commit: process.env.GITHUB_SHA, acknowledgedCount: kenntnis.items.length, kenntnisErrors: kenntnis.errors });
-befund.issueHasInfo = befund.info.length > 0;
-
 const failed = results.filter((r) => r.error);
+const issueFor = (kept = []) => issueBody(results, { repoUrl, commit: process.env.GITHUB_SHA, acknowledgedCount: kenntnis.items.length, kenntnisErrors: kenntnis.errors, kept });
+befund.issueHasInfo = befund.info.length > 0;
+befund.issueIncomplete = failed.length > 0;
+const failedText = failed.map((r) => `${r.abbr} (${r.error})`).join(', ');
+
 const save = () => { if (opt('--out', null)) writeFileSync(opt('--out'), JSON.stringify(befund, null, 1)); };
-summary(found ? `## Befund\n\nNeue konsolidierte Fassungen: ${befund.cons.length}. Neue Akte und Vorschläge (Information): ${befund.info.length}.\n` : `## Keine neuen Fassungen\n\nGeprüft: ${results.filter((r) => !r.error).map((r) => r.abbr).join(', ') || 'keines'}.\n`);
+summary(found ? `## Befund\n\nNeue konsolidierte Fassungen: ${befund.cons.length}. Neue Akte und Vorschläge (Information): ${befund.info.length}.\n` : `## Keine neuen Fassungen${failed.length ? ' bei den geprüften Rechtsakten' : ''}\n\nGeprüft: ${results.filter((r) => !r.error).map((r) => r.abbr).join(', ') || 'keines'}.\n`);
+if (failed.length) summary(`**Prüfung unvollständig.** Nicht geprüft: ${failedText}.\n`);
 
 if (failed.length === results.length) {
   save();
@@ -61,7 +66,9 @@ if (failed.length === results.length) {
 }
 if (DRY) {
   save();
+  const issue = issueFor();
   if (found) console.log(`\n--- Probelauf: dieses Issue würde eröffnet bzw. aktualisiert ---\n\nTitel: ${issue.title}\n\n${issue.body}`);
+  else if (failed.length) console.log(`Prüfung unvollständig, sonst nichts Neues: kein neues Issue (ein offenes Issue bliebe offen). Nicht geprüft: ${failedText}.`);
   else console.log('Nichts Neues: kein Issue (ein offenes Issue würde geschlossen).');
   process.exit(0);
 }
@@ -73,7 +80,17 @@ const file = (name, text) => { const f = join(dir, name); writeFileSync(f, text)
 try {
   const open = JSON.parse(gh(['issue', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,body']));
   const mine = open.find((x) => (x.body || '').includes(`<!-- ${MARKER} `));
-  if (!found) {
+  const before = mine ? keysOfBody(mine.body) || [] : [];
+  const issue = issueFor(keptItems(before, results, works));
+  if (!found && failed.length) {
+    // unvollständige Prüfung: nie schliessen, auch nicht, wenn die geprüften Rechtsakte nichts Neues zeigen
+    if (mine) {
+      gh(['issue', 'edit', String(mine.number), '--title', issue.title, '--body-file', file('body.md', issue.body)]);
+      befund.issue = mine.number;
+      console.log(`Prüfung unvollständig: Issue #${mine.number} bleibt offen und nennt den Ausfall. Nicht geprüft: ${failedText}.`);
+      summary(`Issue #${mine.number} bleibt offen.`);
+    } else console.log(`Prüfung unvollständig, sonst nichts Neues: kein Issue. Nicht geprüft: ${failedText}.`);
+  } else if (!found) {
     if (mine) {
       gh(['issue', 'comment', String(mine.number), '--body-file', file('done.md', 'Die Prüfung findet nichts mehr, was fehlt: Alle konsolidierten Fassungen sind in den Daten, alle neuen Akte und Vorschläge erfasst oder zur Kenntnis genommen. Das Issue wird geschlossen. Die nächste Prüfung eröffnet bei Bedarf ein neues.')]);
       gh(['issue', 'close', String(mine.number)]);
@@ -86,7 +103,6 @@ try {
     console.log('Issue eröffnet: ' + url);
     summary(`Issue eröffnet: ${url}`);
   } else {
-    const before = keysOfBody(mine.body) || [];
     gh(['issue', 'edit', String(mine.number), '--title', issue.title, '--body-file', file('body.md', issue.body)]);
     const added = issue.keys.filter((k) => !before.includes(k));
     if (added.length) gh(['issue', 'comment', String(mine.number), '--body-file', file('comment.md', `Neu seit der letzten Prüfung: ${added.map((k) => '`' + k.replace(':', ' ') + '`').join(', ')}. Die Tabellen oben sind aktualisiert.`)]);

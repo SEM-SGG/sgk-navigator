@@ -3,14 +3,23 @@
 // (scripts/fassungen/einbau-lib.mjs), Changelog und Version der Produktdokumentation (scripts/release/).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { loadWorks, checkAll, issueBody, keysOfBody, itemKeys, fetchQuery, befundOf, MARKER, TITLE } from '../../scripts/fassungen/lib.mjs';
+import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { loadWorks, checkAll, issueBody, keysOfBody, itemKeys, fetchQuery, befundOf, keptItems, MARKER, TITLE } from '../../scripts/fassungen/lib.mjs';
 import { parseKenntnis } from '../../scripts/fassungen/kenntnis.mjs';
-import { sgkActOf, sgkNote, nextStageId, planPr, prText, judgeValidation, changelogLines, commitSubject, stageChanges, changedOldStages, testCounts, FP_MARK, STATUS_MARK } from '../../scripts/fassungen/einbau-lib.mjs';
+import { sgkActOf, sgkNote, nextStageId, planPr, prText, judgeValidation, changelogLines, commitSubject, stageChanges, changedOldStages, testCounts, DERIVED_BUILDS, FP_MARK, STATUS_MARK } from '../../scripts/fassungen/einbau-lib.mjs';
+import { COMMIT_FILES } from '../../scripts/fassungen-pr.mjs';
+import { addProbeStage, probeAct } from '../../scripts/fassungen/probe-fassung.mjs';
+import { dropLaterStages } from '../../scripts/lib-variant.mjs';
+import { STAND, festerStand } from '../fester-stand.mjs';
 import { checkChangelog, changelogSection, insertChangelog, nextVersion, plainNotes, latestVersion } from '../../scripts/release/changelog.mjs';
 import { checkDocVersion, setDocVersion, docVersionMessage, DOC_FILE } from '../../scripts/release/dokumentation.mjs';
 import { statusOf, setAcknowledged } from '../../src/app/modules/sgk/updatelogic.js';
 
+const read = (f) => JSON.parse(readFileSync(new URL('../../' + f, import.meta.url), 'utf8'));
 const lit = (v) => ({ type: 'literal', value: v });
 /** Ersatz des Endpunkts: antwortet je nach Abfrage (konsolidierte Fassungen, Sprachen, Akte). */
 function fakeQuery(answers) {
@@ -92,6 +101,75 @@ test('Issue: Handlungsbedarf (Fassungen) getrennt von Information (Akte), Marker
   assert.equal(onlyInfo.hasFindings, false, 'Akte allein lösen keinen Einbau aus');
 });
 
+/**
+ * Führt scripts/check-fassungen.mjs mit gemocktem Endpunkt und gemocktem gh aus. failBase: Basisakte, deren Abfrage mit
+ * HTTP 503 scheitert; cons: neue Fassungen je Basisakt; issue: Text des offenen Issues oder null.
+ * Ergebnis: Exit-Code, Ausgabe, gh-Aufrufe [{ args, body }], Befund.
+ */
+function runCheck({ failBase = [], cons = {}, issue = null }) {
+  const dir = mkdtempSync(join(tmpdir(), 'sgk-check-'));
+  const f = (name, text, mode) => { const p = join(dir, name); writeFileSync(p, text, { mode }); return p; };
+  f('issues.json', JSON.stringify(issue === null ? [] : [{ number: 77, title: TITLE, body: issue }]));
+  f('gh', `#!/usr/bin/env node
+const fs = require('fs'), a = process.argv.slice(2), i = a.indexOf('--body-file');
+fs.appendFileSync(${JSON.stringify(join(dir, 'gh.jsonl'))}, JSON.stringify({ args: a, body: i < 0 ? null : fs.readFileSync(a[i + 1], 'utf8') }) + '\\n');
+if (a[1] === 'list') process.stdout.write(fs.readFileSync(${JSON.stringify(join(dir, 'issues.json'))}, 'utf8'));
+if (a[1] === 'create') console.log('https://github.com/x/y/issues/78');
+`, 0o755);
+  const mock = f('fetch.mjs', `const FAIL = ${JSON.stringify(failBase)}, CONS = ${JSON.stringify(cons)};
+const wait = globalThis.setTimeout; globalThis.setTimeout = (fn, ms, ...a) => wait(fn, ms >= 5000 && ms < 60000 ? 1 : ms, ...a);
+const lit = (value) => ({ type: 'literal', value });
+globalThis.fetch = async (u) => {
+  const q = new URL(u).searchParams.get('query');
+  if (FAIL.some((c) => q.includes(c.slice(1)))) return { ok: false, status: 503 };
+  const base = (/resource_legal_id_celex "([^"]+)"/.exec(q) || [])[1];
+  const bindings = /act_consolidated_based_on_resource_legal/.test(q) ? (CONS[base] || []).map(([c, d]) => ({ celex: lit(c), date: lit(d) }))
+    : /VALUES \\?celex/.test(q) ? [...q.matchAll(/"([^"]+)"\\^\\^xsd:string/g)].map((m) => ({ celex: lit(m[1]), langs: lit('DEU,FRA,ENG') })) : [];
+  return { ok: true, status: 200, json: async () => ({ results: { bindings } }) };
+};
+`);
+  const env = { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: 'x/y', GITHUB_STEP_SUMMARY: join(dir, 'summary.md') };
+  const r = spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../../scripts/check-fassungen.mjs', import.meta.url)), '--out', join(dir, 'befund.json')], { env, encoding: 'utf8' });
+  const lines = (n) => (existsSync(join(dir, n)) ? readFileSync(join(dir, n), 'utf8') : '');
+  return { status: r.status, out: r.stdout + r.stderr, gh: lines('gh.jsonl').split('\n').filter(Boolean).map((l) => JSON.parse(l)), summary: lines('summary.md'), befund: JSON.parse(lines('befund.json')) };
+}
+const VIS_OPEN = 'vis:02008R0767-20991201';
+const issueWith = (...items) => `<!-- ${MARKER} ${JSON.stringify({ items })} -->\nText`;
+const cmds = (r) => r.gh.map((x) => x.args.slice(0, 2).join(' '));
+
+test('Unvollständige Prüfung: Issue bleibt offen, nennt den Ausfall und behält die offenen Einträge des nicht geprüften Rechtsakts', () => {
+  const r = runCheck({ failBase: ['32008R0767'], issue: issueWith(VIS_OPEN, 'vis:02008R0767-20260612') });
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(cmds(r), ['issue list', 'issue edit'], 'weder Schliessen noch Kommentar');
+  const body = r.gh[1].body;
+  assert.match(body, /\*\*Prüfung unvollständig\.\*\* Nicht geprüft \(Fehler bei der Abfrage\): VIS-VO \(HTTP 503\)/);
+  assert.match(body, /weiterhin offen: \[`02008R0767-20991201`\]\(https:\/\/eur-lex\.europa\.eu\/[^)]+\) \(VIS-VO, konsolidierte Fassung\)\./);
+  assert.doesNotMatch(body, /Alle konsolidierten Fassungen sind in den Daten/);
+  assert.deepEqual(keysOfBody(body), [VIS_OPEN], 'inzwischen eingebaute Fassung (20260612) fällt weg');
+  assert.match(r.summary, /Nicht geprüft: VIS-VO \(HTTP 503\)/);
+  assert.deepEqual([r.befund.issue, r.befund.issueIncomplete, r.befund.hasFindings], [77, true, false]);
+  assert.match(r.out, /Issue #77 bleibt offen/);
+});
+
+test('Unvollständige Prüfung mit neuer Fassung eines anderen Rechtsakts: Eintrag des nicht geprüften bleibt, kein «neu» in der Folgewoche', () => {
+  const cons = { '32017R2226': [['02017R2226-20991201', '2099-12-01']] };
+  const r = runCheck({ failBase: ['32008R0767'], cons, issue: issueWith(VIS_OPEN) });
+  assert.deepEqual(cmds(r), ['issue list', 'issue edit', 'issue comment']);
+  assert.deepEqual(keysOfBody(r.gh[1].body), ['ees:02017R2226-20991201', VIS_OPEN]);
+  assert.match(r.gh[2].body, /`ees 02017R2226-20991201`/);
+  assert.doesNotMatch(r.gh[2].body, /vis/);
+  assert.deepEqual([r.befund.cons.map((x) => x.celex), r.befund.issueIncomplete], [['02017R2226-20991201'], true]);
+});
+
+test('Vollständige Prüfung ohne Befund schliesst das Issue; ohne Issue geschieht nichts, auch bei unvollständiger Prüfung', () => {
+  const r = runCheck({ issue: issueWith(VIS_OPEN) });
+  assert.deepEqual(cmds(r), ['issue list', 'issue comment', 'issue close']);
+  assert.match(r.gh[1].body, /Alle konsolidierten Fassungen sind in den Daten/);
+  assert.equal(r.befund.issueIncomplete, false);
+  assert.deepEqual(cmds(runCheck({ failBase: ['32008R0767'] })), ['issue list']);
+  assert.deepEqual(keptItems([VIS_OPEN], [{ id: 'vis', abbr: 'VIS-VO', rows: [], error: null }], works), [], 'geprüfter Rechtsakt: nichts zu behalten');
+});
+
 test('Zur Kenntnis genommen: Datei lesen, Akt gilt in Prüfung und Werkzeug als bekannt, Fassungen nicht abstellbar', async () => {
   const k = parseKenntnis('# Kommentar\n\n52099PC0001  Vorschlag – gesehen\n32099R0001\nfalsch\n02016R0399-20991231 Fassung\n');
   assert.deepEqual(k.items.map((x) => [x.celex, x.note]), [['52099PC0001', 'Vorschlag – gesehen'], ['32099R0001', '']]);
@@ -170,7 +248,11 @@ test('Pull Request: Zustände ok, Fachangaben, Fehler; Fingerabdruck; kein doppe
   assert.equal(f.failed, false);
   assert.match(f.body, /Nicht zusammenführen, bevor die Fachangaben ergänzt sind/);
   assert.match(f.body, /## Von dir zu liefern[\s\S]*```\nErfasse den Akt 32026R0001/);
-  assert.match(f.body, /Bezug: #5/);
+  assert.match(f.body, /Bezug: #5 \(das Issue bleibt offen, weil es auch Akte und Vorschläge zur Information nennt\)/);
+  const inc = prText({ ...e, issueIncomplete: true }, tests);
+  assert.equal(inc.status, 'ok');
+  assert.match(inc.body, /Bezug: #5 \(das Issue bleibt offen, weil die Prüfung nicht alle Rechtsakte erreicht hat\)/);
+  assert.doesNotMatch(inc.body, /Closes/);
   const c = prText({ ...e, fachangaben: [{ kind: 'check', title: 'Mehrere neue Akte', text: 'prüfen' }] }, tests);
   assert.equal(c.status, 'ok', 'ein Prüfhinweis macht keinen Entwurf');
   assert.match(c.body, /## Besonders zu prüfen/);
@@ -233,6 +315,32 @@ test('Produktdokumentation: Versionsangaben finden, prüfen, setzen; Meldung mit
   const doc = readFileSync(new URL('../../' + DOC_FILE, import.meta.url), 'utf8');
   const repo = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
   assert.equal(checkDocVersion(doc, latestVersion(repo)).ok, true, 'Produktdokumentation nennt die Version aus CHANGELOG.md');
+});
+
+test('Probe mit künstlicher Fassung: ein Stand je Rechtsakt; ohne ihn (fester Stand) wieder die bisherigen Daten', () => {
+  for (const w of read('data/works/index.json')) {
+    const ds = read(w.id === 'sgk' ? 'data/dataset.json' : 'data/works/' + w.dataset), acts = read(w.id === 'sgk' ? 'data/acts.json' : 'data/works/' + w.acts);
+    const before = JSON.stringify([ds, acts]), last = ds.stages.at(-1);
+    const { stage, changes } = addProbeStage(ds, { date: '2099-12-01', act: '32099R9001', amended: [w.id === 'sgk' ? 'art_8' : 'art_6'] });
+    acts.push(probeAct(stage, changes, acts, { sgk: w.id === 'sgk' }));
+    assert.equal(stage.id, 's' + String(Number(last.id.slice(1)) + 1).padStart(2, '0'), w.id);
+    assert.deepEqual(changes.map((c) => c.action), ['amended', 'inserted'], w.id);
+    assert.notEqual(JSON.stringify([ds, acts]), before);
+    dropLaterStages(ds, last.id, acts);
+    assert.equal(JSON.stringify([ds, acts]), before, w.id);
+  }
+});
+
+test('Fester Stand der Tests: in den Daten vorhanden, höchstens so jung wie der jüngste Stand', () => {
+  for (const w of read('data/works/index.json')) {
+    const ds = festerStand(w.id, read(w.id === 'sgk' ? 'data/dataset.json' : 'data/works/' + w.dataset));
+    assert.equal(ds.stages.at(-1).id, STAND[w.id], w.id);
+  }
+});
+
+test('Einbau: abgeleitete Daten gelangen in den Pull Request', () => {
+  assert.ok(COMMIT_FILES.includes('data/forms.json'));
+  for (const [cmd, args] of DERIVED_BUILDS) assert.ok(cmd === 'node' && existsSync(new URL('../../' + args[0], import.meta.url)), args[0]);
 });
 
 test('fetchQuery: JSON-Ergebnis, Wiederholung nach Fehler, Fehler nach drei Versuchen', async () => {

@@ -20,7 +20,7 @@ import { planPr, prText, testCounts, BRANCH } from './fassungen/einbau-lib.mjs';
 
 export const BOT = { name: 'github-actions[bot]', email: '41898282+github-actions[bot]@users.noreply.github.com' };
 /** Dateien, die der Einbau ändert. Nur sie gehen in den Commit. */
-export const COMMIT_FILES = ['data/dataset.json', 'data/assets.json', 'data/sgk-fassungen.json', 'data/works', 'data/VALIDATION.md', 'data/VALIDATION_WORKS.md', 'scripts/out/works', 'CHANGELOG.md', 'docs/sgk-navigator-dokumentation.html'];
+export const COMMIT_FILES = ['data/dataset.json', 'data/assets.json', 'data/forms.json', 'data/sgk-fassungen.json', 'data/works', 'data/VALIDATION.md', 'data/VALIDATION_WORKS.md', 'scripts/out/works', 'CHANGELOG.md', 'docs/sgk-navigator-dokumentation.html'];
 
 export const TESTS = [
   { id: 'release-info', label: 'Version und Changelog', cmd: 'node', args: ['scripts/release-info.mjs'] },
@@ -29,7 +29,7 @@ export const TESTS = [
   { id: 'unit', label: 'Anwendung, Einheitstests (test:app:unit)', cmd: 'npm', args: ['run', 'test:app:unit'] },
   { id: 'neg', label: 'Modul Verhandlung (test:neg)', cmd: 'npm', args: ['run', 'test:neg'] },
   { id: 'build', label: 'Navigator und Download-Seite bauen', cmd: 'bash', args: ['-c', 'v="$(node scripts/release-info.mjs --version)" && node build.mjs --version "$v" --out dist/SGK-Navigator.html && node scripts/build-site.mjs --version "$v" --file dist/SGK-Navigator.html --out dist/site'] },
-  { id: 'browser', label: 'Oberflächentests (test:app:ci)', cmd: 'npm', args: ['run', 'test:app:ci'], env: { OFFLINE: '1', SGK_CHROME: 'bundled' } },
+  { id: 'browser', label: 'Oberflächentests (test:app:ci)', cmd: 'npm', args: ['run', 'test:app:ci'], env: { OFFLINE: '1', SGK_CHROME: process.env.SGK_CHROME || 'bundled' } },
 ];
 
 function sh(cmd, args, { input, allowFail = false, env: extra } = {}) {

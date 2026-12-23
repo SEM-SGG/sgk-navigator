@@ -128,7 +128,7 @@ node scripts/check-dokumentation.mjs [--fix]   # Version in der Produktdokumenta
 ```
 
 Build-Optionen (Kopf von `build.mjs`): `--update-source none|default|manifest:<URL>[+github-release:<owner>/<repo>]|github-release:<owner>/<repo>`,
-`--version JJJJ.MM.TT[-n]`, `--out <pfad>`, Testvarianten `--drop-stage`, `--drop-work-stage`.
+`--version JJJJ.MM.TT[-n]`, `--out <pfad>`, Testvarianten `--drop-stage`, `--drop-work-stage`, `--until-stage`.
 
 ### Tests
 
@@ -136,7 +136,11 @@ Build-Optionen (Kopf von `build.mjs`): `--update-source none|default|manifest:<U
 npm run test:unit        # Kern, Anwendung (Node), Modul Verhandlung
 npm run test:app:ci      # Oberflächentests wie in der CI (ohne Netz, ohne Dateien ausserhalb des Repos)
 npm run test:app         # alle Oberflächentests, auch @netz (Live-Abfragen) und @daten (raw/, raw-neg/, test/app/fixtures-live/)
+node scripts/fassungen/probe-fassung.mjs --test   # dieselben Tests in einer Kopie mit einer künstlichen neuen Fassung je Rechtsakt
 ```
+
+Der letzte Befehl läuft auch in der CI. Er zeigt, ob ein Test den heutigen Datenstand erwartet und damit den nächsten automatischen
+Einbau aufhalten würde. Genaue Zahlen gehören deshalb zu einem festen Stand (`test/fester-stand.mjs`).
 
 Ohne `/usr/bin/google-chrome`: `npx playwright install chromium` und `SGK_CHROME=bundled` setzen. Tests, die Dateien aus `raw/`,
 `raw-neg/` oder `test/app/fixtures-live/` brauchen, überspringen sich ohne diese Dateien.
@@ -154,8 +158,9 @@ und `dokumentation.html` auf GitHub Pages bereit. Die gebaute Datei wird nie ins
 
 Der Workflow «Fassungen» (`.github/workflows/fassungen.yml`) läuft jeden Montag früh und auf Knopfdruck. Er fragt für alle
 fünf Rechtsakte beim SPARQL-Endpunkt des Amts für Veröffentlichungen nach neuen konsolidierten Fassungen und Akten (dieselben
-Abfragen und dieselbe Logik wie «Aktualisieren» im Tool) und führt das Issue «Neue Fassungen auf EUR-Lex». Neue konsolidierte
-Fassungen baut er mit `scripts/apply-fassungen.mjs` ein und eröffnet mit `scripts/fassungen-pr.mjs` einen Pull Request mit
+Abfragen und dieselbe Logik wie «Aktualisieren» im Tool) und führt das Issue «Neue Fassungen auf EUR-Lex». Scheitert die Abfrage
+für einen Rechtsakt, bleibt ein offenes Issue offen und nennt den Ausfall. Neue konsolidierte Fassungen baut er mit
+`scripts/apply-fassungen.mjs` ein und eröffnet mit `scripts/fassungen-pr.mjs` einen Pull Request mit
 Befund, geänderten Bestimmungen je Sprache, Prüfberichten und Tests. Neue Akte und Vorschläge erscheinen zur Information; was in
 `data/zur-kenntnis.txt` steht, gilt als zur Kenntnis genommen. Lokal ohne Wirkung:
 `node scripts/check-fassungen.mjs --dry-run --out befund.json` (hinter einem Proxy mit `NODE_USE_ENV_PROXY=1`), danach

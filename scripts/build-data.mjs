@@ -94,7 +94,7 @@ export function snapshotStages(opts = {}) {
   ];
 }
 
-// Erzeugt den Datensatz im Speicher. without: CELEX einer Fassung, die ausgelassen wird (Test addSnapshot)
+// Erzeugt den Datensatz im Speicher. without: CELEX einer Fassung, die samt den späteren Fassungen ausgelassen wird (Test addSnapshot)
 export function buildAll({ snapshotsOnly = false, without = null } = {}) {
   const log = [];
   const assets = {};
@@ -117,7 +117,7 @@ export function buildAll({ snapshotsOnly = false, without = null } = {}) {
   const ds = buildDataset(input, null, { work: WORK, generated: '2026-11-11', assets, log, guides, patches });
   // Konsolidierte Fassungen ab s08 als weitere Stände per addSnapshot (gleicher Weg wie Upload im Browser), aus data/sgk-fassungen.json
   for (const f of fassungen) {
-    if (without === f.celex) continue;
+    if (without === f.celex) break;
     const order = [...ds.stages.map((s) => s.act), f.act];
     for (const lang of LANGS) {
       addSnapshot(ds, parseRaw(f.celex, lang), { actCelex: f.act, date: f.date, stageId: f.id, assets, log, note: f.note, actOrder: order });

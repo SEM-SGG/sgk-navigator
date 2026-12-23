@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { egoGraph, shortActLabel, inScope } from '../../src/app/ui/refsgraph-model.js';
 import { resolveCelex, stageAt } from '../../src/core/library.js';
+import { STAND, festerStand } from '../fester-stand.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const plugin = { name: 'sgk-core', setup(b) { b.onResolve({ filter: /^sgk-core\/(model|parser)$/ }, (a) => ({ path: join(ROOT, 'src/core', a.path.endsWith('model') ? 'model.js' : 'parser.js') })); } };
@@ -21,7 +22,8 @@ const index = JSON.parse(readFileSync(join(ROOT, 'data/works/index.json'), 'utf8
 setLibraryContext({ worksIndex: index });
 const datas = {};
 for (const w of index) {
-  const ds = JSON.parse(readFileSync(join(ROOT, w.id === 'sgk' ? 'data/dataset.json' : 'data/works/' + w.dataset), 'utf8'));
+  // fester Stand: Die Zahlen unten gelten für SGK s08 und die Stände der weiteren Werke dazu, nicht für spätere Fassungen
+  const ds = festerStand(w.id, JSON.parse(readFileSync(join(ROOT, w.id === 'sgk' ? 'data/dataset.json' : 'data/works/' + w.dataset), 'utf8')));
   const acts = JSON.parse(readFileSync(join(ROOT, w.id === 'sgk' ? 'data/acts.json' : 'data/works/' + w.acts), 'utf8'));
   datas[w.id] = new Data({ dataset: ds, acts, work: w });
 }
@@ -32,11 +34,11 @@ const libFor = (d, stageId, cross = true) => ({
   ...(cross ? { source: (id) => ({ data: datas[id], stageId: stageAt(datas[id].ds, d.stageDate(stageId)) || datas[id].latest.id }) } : {}),
 });
 const sgk = datas.sgk;
-const S = sgk.latest.id;
+const S = STAND.sgk;
 const g8 = (key, opts = {}) => egoGraph(sgk, 'de', S, 'art_8', key, { lib: libFor(sgk, S), ui: 'de', ...opts });
 const rowsOf = (g) => g.outgoing.groups.map((x) => [x.label || 'ext', x.rows.map((r) => r.label + ':' + r.n + (r.missing ? '!' : ''))]);
 
-test('Stand s08 ist der jüngste SGK-Stand', () => assert.equal(S, 's08'));
+test('Fester Stand s08 ist der jüngste SGK-Stand der Testdaten', () => assert.equal(sgk.latest.id, S));
 
 test('Art. 8 SGK, ganzer Artikel: eingehend 14 Einheiten / 62 Fundstellen aus dem SGK, dazu 2 aus der Bibliothek', () => {
   const g = g8(null);

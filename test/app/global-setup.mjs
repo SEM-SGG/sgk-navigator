@@ -5,12 +5,15 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FEST, UNTIL_STAGE } from '../fester-stand.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export default function () {
   if (process.env.SKIP_BUILD) return;
   const run = (args) => console.log(execFileSync('node', ['build.mjs', ...args], { cwd: root, encoding: 'utf8' }).trim());
   const off = ['--update-source', 'none'];
   run([...off]);
+  // fester Datenstand für Tests mit genauen Zahlen (test/fester-stand.mjs)
+  run(['--until-stage', UNTIL_STAGE, '--out', FEST, ...off]);
   run(['--drop-stage', 'last-consolidated', '--out', 'test/app/out/sgk-navigator-upload.html', ...off]);
   run(['--drop-work-stage', 'ees:last', '--out', 'test/app/out/sgk-navigator-upload-ees.html', ...off]);
   // gemeinsame Ablage zweier Werke (test/app/update.spec.mjs) und doppelte Stände (test/app/stored.spec.mjs): ohne letzte

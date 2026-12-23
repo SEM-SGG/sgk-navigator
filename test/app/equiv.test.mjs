@@ -13,6 +13,7 @@ import { uploadAll, diffAll } from './equiv/run.mjs';
 import { loadWork, targetStage, haveFixtures, LANGS } from './equiv/lib.mjs';
 import { EXPLAINED_META, KNOWN_CENTRAL, isKnown } from './equiv/expected.mjs';
 import { rekey } from '../../src/core/model.js';
+import { festerStand } from '../fester-stand.mjs';
 
 const WORKS = ['sgk', 'ees', 'etias', 'vis', 'iop'];
 const celexOf = (id) => targetStage(id, loadWork(id).dataset).source.celex;
@@ -77,12 +78,13 @@ test('rekey: exactFirst ordnet unveränderte Blöcke zuerst zu; ohne Option unve
   assert.deepEqual(ex, ['p2', 'p2a', 'p2a.b', 'p2a.c', 'p3', 'p3.b', 'p3.c']);
 });
 
-test('Gespeicherter Upload SGK 02016R0399-20251012 FR in der vollständigen Version: Sprache nicht in stage.langs, Einarbeiten ändert nichts -> enthalten', { skip: !haveFixtures(celexOf('sgk')) }, async () => {
+test('Gespeicherter Upload SGK 02016R0399-20251012 FR in der vollständigen Version: Sprache nicht in stage.langs, Einarbeiten ändert nichts -> enthalten', { skip: !haveFixtures('02016R0399-20251012') }, async () => {
   const D = await import('../../src/app/data.js');
   const { planStored, hadEffect } = await import('../../src/app/lib/storedplan.js');
   const { fixtureFile, worksIndex } = await import('./equiv/lib.mjs');
   const { readFileSync } = await import('node:fs');
   const full = loadWork('sgk');
+  festerStand('sgk', full.dataset); // tryLang gibt es nur beim jüngsten Stand
   for (const lang of ['fr', 'en', 'de']) {
     const plan = planStored(full.dataset, { celex: '02016R0399-20251012', lang });
     assert.equal(plan.action, lang === 'de' ? 'contained' : 'tryLang');
