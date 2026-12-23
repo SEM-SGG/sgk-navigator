@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { buildPackage } from '../../scripts/erlasspaket.mjs';
+import { buildPackage, packageReport } from '../../scripts/erlasspaket.mjs';
 
 function output(t) {
   const root = mkdtempSync(join(tmpdir(), 'sgk-paket-test-'));
@@ -61,4 +61,42 @@ test('Erlasspaket verlangt eine lesbare Amtsblattfassung und überschreibt keine
   assert.throws(() => buildPackage(base, 'en', out, { list: () => [cons], fetch }), /Keine lesbare Amtsblattfassung/);
   assert.deepEqual(readdirSync(out), []);
   assert.throws(() => buildPackage(base, 'de', out, { list: () => [], fetch }), { code: 'EEXIST' });
+});
+
+test('Bericht: Eine Datei mit Bild gilt nicht als Abweichung im Wortlaut', t => {
+  const image = '<p class="oj-normal"><img alt="" src="data:image/png;base64,iVBORw0KGgo="/></p>';
+  const withImage = (dir, id) => {
+    const file = join(dir, 'quelle.html');
+    writeFileSync(file, id === base ? oj.replace('</div>', image + '</div>') : later);
+    return { status: 'geladen', file, src: 'eur-lex' };
+  };
+  const m = buildPackage(base, 'de', output(t), { list: () => [cons], fetch: withImage });
+  assert.deepEqual(m.sources.map(s => s.check.images), [true, false]);
+  const [text, images] = packageReport(m).split('### Bilder');
+  assert.match(text, /2 HTML-Dateien/);
+  assert.match(text, /### Wortlaut\n\nKeine Abweichungen/);
+  assert.doesNotMatch(text, /Fehlende Fassungen/);
+  assert.match(images, new RegExp(`- ${base}: DE\n`));
+  assert.doesNotMatch(images, new RegExp(cons));
+});
+
+test('Bericht: Abweichungen, Bilder und fehlende Fassungen stehen getrennt', () => {
+  const source = (celex, lang, check) => ({ celex, lang, check: { srcTokens: 9, missing: 0, extra: 0, images: false, ...check } });
+  const report = packageReport({
+    celex: base,
+    sources: [source(base, 'de', { images: true }), source(base, 'fr', { images: true }), source(cons, 'de', { missing: 2, extra: 1 }), source(cons, 'fr')],
+    missing: [{ celex: cons, lang: 'en', reason: 'nicht ladbar' }],
+  });
+  const [, gaps, text, images] = report.split('### ');
+  assert.match(gaps, new RegExp(`^Fehlende Fassungen\n\n- Fehlt im Paket: ${cons} EN\\.\n`));
+  assert.match(text, /^Wortlaut\n/);
+  assert.match(text, new RegExp(`- ${cons} DE: fehlende Wörter 2, zusätzliche Wörter 1\\.`));
+  assert.doesNotMatch(text, new RegExp(`Keine Abweichungen|${base}|${cons} FR`));
+  assert.match(images, new RegExp(`^Bilder\n[^]*- ${base}: DE, FR\n$`));
+  assert.doesNotMatch(images, new RegExp(cons));
+
+  const clean = packageReport({ celex: base, sources: [source(base, 'de')], missing: [] });
+  assert.match(clean, /enthält 1 HTML-Datei\./);
+  assert.match(clean, /Keine Abweichungen/);
+  assert.doesNotMatch(clean, /### Bilder|### Fehlende/);
 });
