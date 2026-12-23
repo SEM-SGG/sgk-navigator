@@ -139,6 +139,32 @@ const REL = {
 };
 const ISO3 = { DEU: 'de', FRA: 'fr', ENG: 'en' };
 
+/** Bestimmt zuerst den Basisakt, damit eine unbekannte Nummer und eine Verordnung ohne Fassungen unterscheidbar sind. */
+export async function searchRegulation(celex, opts = {}) {
+  if (!/^3\d{4}R\d{4}$/.test(celex)) throw new Error(t('suche.invalid'));
+  const q = opts.query || run;
+  const rows = await q(`PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT DISTINCT ?date ?lang ?title WHERE {
+  ?w cdm:resource_legal_id_celex "${celex}"^^xsd:string .
+  OPTIONAL { ?w cdm:work_date_document ?date }
+  OPTIONAL {
+    VALUES ?lu { ${Object.keys(ISO3).map(LANG_URI).join(' ')} }
+    ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language ?lu .
+    BIND(STRAFTER(STR(?lu), "language/") AS ?lang)
+    OPTIONAL { ?e cdm:expression_title ?title }
+  }
+}`);
+  if (!rows.length) return null;
+  const titles = {};
+  for (const row of rows) {
+    const lang = ISO3[row.lang?.value];
+    if (lang) titles[lang] = row.title?.value || '';
+  }
+  const base = { celex, date: rows[0].date?.value.slice(0, 10), titles, langs: Object.keys(titles) };
+  return { base, ...await checkUpdates(celex, opts) };
+}
+
 /**
  * Prüft einen Rechtsakt (CELEX des Basisakts): konsolidierte Fassungen und zugehörige Akte.
  * opts.query (nur ausserhalb des Browsers, z. B. scripts/check-fassungen.mjs): eigene Abfragefunktion (SPARQL-Text ->

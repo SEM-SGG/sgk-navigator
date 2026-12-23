@@ -80,6 +80,21 @@ function tableRows(tbl) {
   return rows;
 }
 
+// Layouttabellen können die Bezeichnung auf mehrere Spalten verteilen, z. B. «9.» und «a)».
+function rowLabel(cells) {
+  return cells.slice(0, -1).map(td => cleanSpace(td.textContent).trim()).filter(Boolean).join(' ');
+}
+
+// Im Visakodex setzt sich die Entsprechungstabelle des Anhangs XIII unter
+// einem Pluraltitel fort. Der eigene Container hat auf Deutsch keine ID.
+function* ojAnnexes(doc) {
+  for (const el of doc.querySelectorAll('.eli-container')) {
+    const first = el.firstElementChild;
+    const continuation = first?.matches('p.oj-doc-ti') && /^(ANHÄNGE|ANNEXES)$/i.test(first.textContent.trim());
+    if (el.id.startsWith('anx_') || (!el.id && continuation)) yield { el, continuation };
+  }
+}
+
 // Marker-Link: <a title="32017R2225: REPLACED">▼M3</a>
 function readMarker(a) {
   const title = a.getAttribute('title') || '';
@@ -339,7 +354,10 @@ function readModifiers(doc, fmt) {
       const tds = tr.querySelectorAll('td');
       if (tds[1]) title = cleanSpace(tds[1].textContent).trim();
     }
-    mods.push({ marker: mk.label, celex: mk.celex, title });
+    // Die letzte Spalte der Änderungsakte enthält das Datum der Amtsblattveröffentlichung.
+    const date = tr?.querySelectorAll('td')[4]?.textContent.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    const published = date && [date[3], date[2].padStart(2, '0'), date[1].padStart(2, '0')].join('-');
+    mods.push({ marker: mk.label, celex: mk.celex, title, ...(published ? { published } : {}) });
   }
   return mods;
 }
@@ -448,9 +466,9 @@ class Walker {
   walkOJ() {
     const enc = this.doc.querySelector('#enc_1') || this.doc.querySelector('.eli-subdivision[id^="enc"]');
     if (enc) this.ojBlock(enc, null);
-    for (const anx of this.doc.querySelectorAll('.eli-container[id^="anx_"]')) {
-      this.unit = null;
-      this.ojBlock(anx, null);
+    for (const { el, continuation } of ojAnnexes(this.doc)) {
+      if (!continuation || this.unit?.type !== 'annex') this.unit = null;
+      this.ojBlock(el, null);
     }
   }
 
@@ -465,6 +483,12 @@ class Walker {
     if (t === 'hr') return;
     if (t === 'p') {
       if (hasClass(c, 'oj-note')) return;
+      // Anhänge können eigene Kapitel und Artikel enthalten (z. B. Visakodex, Anhang XI).
+      // Ihre Nummern gehören zum Anhang und dürfen die des Haupttexts nicht überschreiben.
+      if (this.unit?.type === 'annex' && c.matches('.oj-ti-section-1, .oj-ti-section-2, .oj-ti-art, .oj-sti-art')) {
+        this.heading(c, sink);
+        return;
+      }
       if (hasClass(c, 'oj-ti-section-1')) {
         const label = cleanSpace(c.textContent).trim();
         // Ueberschrift folgt in der naechsten eli-title
@@ -527,12 +551,7 @@ class Walker {
       const tds = Array.from(tr.children).filter((x) => tag(x) === 'td');
       if (tds.length < 2) { tds.forEach((td) => this.ojBlockMixed(td, sink)); continue; }
       const content = tds[tds.length - 1];
-      let label = '';
-      for (let i = tds.length - 2; i >= 0; i--) {
-        const lt = cleanSpace(tds[i].textContent).trim();
-        if (lt) { label = lt; break; }
-      }
-      // Fussnotenzeichen im Label entfernen
+      const label = rowLabel(tds);
       const li = mkNode('li', this, { label: label || null });
       if (!this.push(sink, li)) continue;
       this.ojBlockMixed(content, li.children, li);
@@ -609,6 +628,10 @@ class Walker {
     if (t === 'p' && c.querySelector('a[id^="textofimagelink"]') && cleanSpace(c.textContent).trim().length < 40) return;
     if (t === 'p') {
       if (hasClass(c, 'footnote')) return;
+      if (this.unit?.type === 'annex' && c.matches('.title-division-1, .title-division-2, .title-article-norm, .stitle-article-norm')) {
+        this.heading(c, sink);
+        return;
+      }
       if (hasClass(c, 'title-division-1')) {
         const label = cleanSpace(c.textContent).trim();
         // Ueberschrift: naechstes p.title-division-2 (ggf. in eli-title)
@@ -681,19 +704,20 @@ class Walker {
   }
 
   isLayoutTable(tbl) {
-    if (tbl.querySelector('p.tbl-norm, p.tbl-hdr, th')) return false;
     const rows = tableRows(tbl);
     if (rows.length !== 1) return false;
     const tds = Array.from(rows[0].children).filter((x) => tag(x) === 'td');
     if (tds.length < 2 || tds.length > 3) return false;
-    const label = cleanSpace(tds[tds.length - 2].textContent).trim();
+    // Eine echte Datentabelle kann innerhalb der letzten Zelle einer Layouttabelle stehen.
+    for (const el of tbl.querySelectorAll('p.tbl-norm, p.tbl-hdr, th')) if (el.closest('table') === tbl) return false;
+    const label = rowLabel(tds);
     return label.length <= 14;
   }
 
   consLayoutTable(tbl, sink) {
     const tr = tableRows(tbl)[0];
     const tds = Array.from(tr.children).filter((x) => tag(x) === 'td');
-    const label = cleanSpace(tds[tds.length - 2].textContent).trim();
+    const label = rowLabel(tds);
     const li = mkNode('li', this, { label: label || null });
     if (!this.push(sink, li)) return;
     this.consContent(tds[tds.length - 1], li);
@@ -714,7 +738,7 @@ class Walker {
       if ((t === 'div' && /\.tif$/i.test(n.getAttribute('id') || '')) || (t === 'p' && n.querySelector('a[id^="textofimagelink"]'))) { flush(); this.consEl(n, li.children); continue; }
       if ((t === 'p' || (t === 'div' && isInlineOnly(n) && !hasClass(n, 'grid-container'))) && !hasClass(n, 'modref') && !hasClass(n, 'arrow') && !/^title-/.test(n.getAttribute('class') || '')) {
         flush();
-        if (!li._filled) this.para(n, li.children, li); else this.para(n, li.children, null);
+        if (!li._filled && !li.children.length) this.para(n, li.children, li); else this.para(n, li.children, null);
         continue;
       }
       if (t === 'span' || t === 'a' || t === 'i' || t === 'b' || t === 'sup' || t === 'br') { run.push(n); continue; }
@@ -759,9 +783,14 @@ class Walker {
   noParag(div, sink) {
     // Neues Format: <div class="norm"><span class="no-parag">(1)</span><div class="norm inline-element">…</div></div>
     const sp = childByClass(div, 'no-parag', 'span');
-    const label = cleanSpace(sp.textContent).trim();
+    const { html, inlineMarkers } = this.inline(sp);
+    const label = htmlToText(html);
     const inl = childByClass(div, 'inline-element') || div;
     const node = mkNode('li', this, { label, inlineLabel: true });
+    if (inlineMarkers.length) {
+      node.origin = node.inlineOrigin = inlineMarkers[0].celex;
+      node.action = inlineMarkers[0].action;
+    }
     if (!this.push(sink, node)) return;
     node.paraLabel = true;
     this.consContent(inl, node);
@@ -869,7 +898,10 @@ class Walker {
   table(tbl, sink) {
     const n = mkNode('table', this);
     n.html = cleanTable(tbl, this);
-    n.text = cleanSpace(Array.from(tbl.querySelectorAll('td, th')).map((td) => htmlToText(this.inline(td).html)).join(' ')).trim();
+    // Verschachtelte Tabellen nur einmal und in Lesereihenfolge erfassen.
+    n.text = tbl.querySelector('table')
+      ? htmlToText(n.html.replace(/<\/(td|th|p)>/g, ' '))
+      : cleanSpace(Array.from(tbl.querySelectorAll('td, th')).map((td) => htmlToText(this.inline(td).html)).join(' ')).trim();
     n.fns = [];
     this.push(sink, n);
   }
@@ -888,9 +920,18 @@ function cleanTable(tbl, w) {
       }
       out.push(`<${t}${attrs}>`);
       if (t === 'td' || t === 'th') {
-        const ps = elementChildren(el).filter((x) => tag(x) === 'p');
-        if (ps.length) out.push(ps.map((p) => '<p>' + w.inline(p).html + '</p>').join(''));
-        else out.push(w.inline(el).html);
+        const children = elementChildren(el);
+        if (children.some(x => tag(x) === 'table')) {
+          for (const child of el.childNodes) {
+            if (tag(child) === 'table') visit(child);
+            else if (tag(child) === 'p') out.push('<p>' + w.inline(child).html + '</p>');
+            else out.push(w.inline(null, { nodes: [child] }).html);
+          }
+        } else {
+          const ps = children.filter((x) => tag(x) === 'p');
+          if (ps.length) out.push(ps.map((p) => '<p>' + w.inline(p).html + '</p>').join(''));
+          else out.push(w.inline(el).html);
+        }
       } else elementChildren(el).forEach(visit);
       out.push(`</${t}>`);
       return;
@@ -1431,7 +1472,7 @@ export function sourceText(html, { DOMParser, imageText = true } = {}) {
   if (fmt === 'oj') {
     const enc = doc.querySelector('#enc_1');
     if (enc) parts.push(textOf(enc));
-    for (const anx of doc.querySelectorAll('.eli-container[id^="anx_"]')) parts.push(textOf(anx));
+    for (const { el } of ojAnnexes(doc)) parts.push(textOf(el));
   } else {
     // ab erster Division/erstem Artikel bis Ende, ohne Schlussformel
     const all = Array.from(doc.body.querySelectorAll('p.title-division-1, p.title-article-norm, p.title-annex-1'));

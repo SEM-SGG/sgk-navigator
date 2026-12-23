@@ -10,7 +10,11 @@ function fixPunct(v) {
   return v;
 }
 
+import personal from './fr-personal.js';
+import suche from './fr-suche.js';
+
 export default fixPunct({
+  personal, suche,
   app: {
     subtitle: 'Modifications du code frontières Schengen',
     fixtures: 'Données d’exemple : cette version contient des données de test, pas le texte du CFS.',
@@ -354,7 +358,7 @@ export default fixPunct({
   },
   project: {
     title: 'Fichier de projet',
-    note: 'Enregistre les versions importées, le panier et les réglages dans un fichier JSON, par exemple pour un autre ordinateur.',
+    note: 'Enregistre la bibliothèque personnelle, les versions importées, le panier et les réglages dans un fichier JSON, par exemple pour un autre ordinateur.',
     export: 'Exporter le fichier de projet', import: 'Importer un fichier de projet', exported: 'Fichier de projet exporté.',
     imported: 'Importé : {what}.',
     nIncluded: { one: '{n} version déjà intégrée à l’outil, non reprise', other: '{n} versions déjà intégrées à l’outil, non reprises' },
@@ -407,7 +411,7 @@ export default fixPunct({
     zweck: {
       text: [
         'Le SGK-Navigator montre comment le code frontières Schengen (règlement (UE) 2016/399) a évolué depuis 2016 : quel acte a modifié quelle disposition, quel était le libellé avant et après, et à partir de quand une modification est applicable.',
-        'L’outil fonctionne comme un fichier unique dans le navigateur, sans installation. Il n’accède au réseau que dans deux cas : la recherche de nouvelles versions consolidées interroge, sur demande, l’Office des publications de l’UE ; la réponse est chargée sous forme de script (JSONP), car le point d’accès ne permet pas d’appel direct. La recherche d’une nouvelle version de l’outil demande, si elle est configurée, au plus une fois par jour l’indication de la dernière version, sans transmettre de données de l’outil ; désactivable sous [[nav.info]].',
+        'L’outil fonctionne comme un fichier unique dans le navigateur, sans installation. Il n’accède au réseau que dans deux cas : la recherche d’actes et le contrôle des versions consolidées interrogent, sur demande, l’Office des publications de l’UE ; la réponse est chargée sous forme de script (JSONP), car le point d’accès ne permet pas d’appel direct. La recherche d’une nouvelle version de l’outil demande, si elle est configurée, au plus une fois par jour l’indication de la dernière version, sans transmettre de données de l’outil ; désactivable sous [[nav.info]].',
         'Il ne s’agit ni d’une publication officielle ni d’une base de données juridique. Seul le Journal officiel de l’UE fait foi.',
       ],
     },

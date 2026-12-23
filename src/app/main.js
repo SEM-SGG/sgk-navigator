@@ -12,6 +12,7 @@ import { cardTitle, cardSubtitle, formatLabel } from './ui/card.js';
 import { sgkModule } from './modules/sgk/index.js';
 import { negModule } from './modules/neg/index.js';
 import { registerStrings, setUiLang, initialUiLang, useUiLang, t, withUiLang, uiLang, keysOf, UI_LANGS } from './lib/i18n.js';
+import { loadPersonal, personalWorks } from './personal.js';
 import de from './i18n/de.js';
 import fr from './i18n/fr.js';
 import deRa from './i18n/de-ra.js';
@@ -185,14 +186,22 @@ function App() {
   // Sammelkorb schliesst beim Modulwechsel
   useEffect(() => { if (mod.id !== 'sgk' && panelStore.get().basket) panelStore.set({ basket: false }); }, [mod.id]);
   if (!data) return html`<p class="loading">${t('common.loading')}</p>`;
+  const missing = mod.id === 'sgk' && /^eu3\d{4}R\d{4}$/.test(route.w) && route.w !== wid && view.id !== 'bibliothek';
   const V = view.component;
+  const active = data.wk?.personal && mod.id === 'sgk' && view.id !== 'bibliothek';
+  const entry = active && personalWorks().find(item => item.work.id === wid);
+  const current = active && !data.langs.includes(route.l) ? { ...route, l: data.langs[0] } : route;
   return html`<div class=${'app mod-' + mod.id} data-ui=${ui}>
     <${ModBar} mod=${mod} data=${sgk} />
     <${Header} route=${route} mod=${mod} />
     ${data.meta.fixtures && mod.id === 'sgk' ? html`<div class="fixture-bar" role="note">${t('app.fixtures')}</div>` : null}
     ${mod.Bar ? html`<${mod.Bar} route=${route} />` : null}
     <${UpdateNotice} />
-    <${V} data=${data} route=${route} key=${mod.id + '|' + (mod.id === 'sgk' ? wid : '')} />
+    ${active && html`<div class="lib-status"><a href="#/bibliothek" onClick=${e => { e.preventDefault(); go({ view: 'bibliothek' }); }}>${t(entry?.warnings.length ? 'personal.limited' : 'personal.title')}</a> · ${t('personal.status')}</div>`}
+    ${missing ? html`<main class="wide view" id="main">
+      <p role="alert">${t('personal.absent', { celex: route.w.slice(2) })}</p>
+      <a class="btn btn-primary" href="#/bibliothek">${t('personal.add')}</a>
+    </main>` : html`<${V} data=${data} route=${current} key=${mod.id + '|' + (mod.id === 'sgk' ? wid : '')} />`}
     <${Basket} data=${sgk} />
     ${mod.Host ? html`<${mod.Host} />` : null}
     <${Toasts} />
@@ -209,6 +218,7 @@ async function boot() {
     setLibraryMeta(bundle.meta);
     setAcknowledged(bundle.meta.acknowledged);
     setLibraryContext({ worksIndex: works(), derogations: () => sgkExtras().derogations, formOf: formFor });
+    await loadPersonal();
     const sgkBundle = { ...bundle, work: workById('sgk') };
     setBase(sgkBundle);
     dataStore.set(new Data(sgkBundle));

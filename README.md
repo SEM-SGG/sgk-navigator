@@ -29,6 +29,18 @@ Für den Download ist kein GitHub-Konto nötig. Der Link führt immer zur neuest
 
 Die **[Produktdokumentation](https://sem-sgg.github.io/sgk-navigator/dokumentation.html)** beschreibt den SGK-Navigator in Deutsch, Französisch und Italienisch: Funktionen, Bedienung, Netzzugriffe und Datenregel. Sie liegt auf der Download-Seite und erscheint mit jeder Release neu. Ihre Quelle ist `docs/sgk-navigator-dokumentation.html`.
 
+### Persönliche Bibliothek
+
+Wähle **Rechtsakt hinzufügen** und suche eine EU-Verordnung über ihre Nummer, die CELEX-Nummer oder einen EUR-Lex-Link.
+Für den Visakodex funktioniert beispielsweise `810/2009`. Speichere die gewünschten Fassungen auf EUR-Lex als Webseite
+(nur HTML) und lege sie gemeinsam im Navigator ab. Ein von der Sektion vorbereitetes [Erlasspaket](MAINTAINING.md#erlasspaket-erstellen)
+kannst du als ZIP direkt einlesen. Beides geht ohne GitHub-Konto. Die Suche übermittelt auf Knopfdruck nur CELEX-Nummern
+an das Amt für Veröffentlichungen der EU.
+
+**Paket speichern** enthält die eingelesenen HTML-Dateien einer Verordnung. Sichere die persönliche Bibliothek über
+**Aktualisieren** als Projektdatei. Der Vergleich umfasst die eingelesenen Fassungen. Der Navigator prüft die Wortfolge
+gegen die Dateien. Ob diese vollständig und echt sind und wann Änderungen anwendbar sind, prüft er damit nicht.
+
 ### Datenstand
 
 Der Datenstand je Rechtsakt steht im Tool unter «Info» und auf der [Download-Seite](https://sem-sgg.github.io/sgk-navigator/).
@@ -71,7 +83,7 @@ Für den SGK-Navigator heisst das: Die Rechtstexte sind öffentlich. Eigene Inha
 Notizen im Modul Verhandlung, die dort eingelesenen Rückmeldungen zur Konsultation (Word-Dateien), hochgeladene Fassungen und
 der Sammelkorb – liest und speichert der Navigator nur im Speicher deines Browsers; sie fallen unter Punkt 1. Die Suche nach
 neuen Versionen ruft nur die Versionsangabe `version.json` auf GitHub Pages ab, ersatzweise die Angabe zur neuesten Release
-bei `api.github.com`; dabei überträgt sie keine Inhalte aus dem Navigator. «Aktualisieren» sendet nur CELEX-Nummern der
+bei `api.github.com`; dabei überträgt sie keine Inhalte aus dem Navigator. «Aktualisieren» und die Suche unter «Rechtsakt hinzufügen» senden nur CELEX-Nummern der
 Rechtsakte an den Abfragedienst (SPARQL-Endpunkt) des Amts für Veröffentlichungen der EU. Exportierte Projektdateien, Word-
 und PDF-Dateien mit dem Vermerk INTERN oder höher gibst du nur in der Arbeitsumgebung des Bundes weiter (Punkt 4). Issues und
 Pull Requests sind öffentlich (Punkt 2); besonders schützenswerte Personendaten und Falldaten zu Personen aus Verfahren gehören
@@ -82,7 +94,7 @@ auch dann nicht hinein, wenn sie keinen Klassifizierungsvermerk tragen (Punkt 3)
 Le SGK-Navigator suit les modifications du code frontières Schengen et d’autres règlements relatifs aux frontières et aux visas
 (EES, ETIAS, VIS, interopérabilité). Il s’agit d’un seul fichier HTML qui s’ouvre dans Chrome ou Edge, sans installation.
 [Page de téléchargement](https://sem-sgg.github.io/sgk-navigator/) · [Télécharger directement](https://github.com/SEM-SGG/sgk-navigator/releases/latest/download/SGK-Navigator.html)
-(aucun compte GitHub nécessaire). Ouvrir les nouvelles versions dans le même navigateur afin de conserver les données. Pas une
+(aucun compte GitHub nécessaire). Ouvrir les nouvelles versions dans le même navigateur afin de conserver les données. « Ajouter un acte » permet d’importer d’autres règlements depuis EUR-Lex ou un paquet ZIP. Pas une
 publication officielle : seul le Journal officiel de l’Union européenne fait foi. Contact : Section Base Frontières,
 Secrétariat d’État aux migrations SEM, [sektion-grenze@sem.admin.ch](mailto:sektion-grenze@sem.admin.ch).
 [Documentation du produit](https://sem-sgg.github.io/sgk-navigator/dokumentation.html) (allemand, français, italien).

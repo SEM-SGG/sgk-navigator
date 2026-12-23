@@ -35,8 +35,8 @@ export function InfoView({ data }) {
     <section class="info-sec" aria-labelledby="ds-h">
       <h2 id="ds-h">${t('info.data.title')}</h2>
       <dl class="facts">
-        <dt>${t('info.data.work')}</dt><dd>${data.work.title ? data.work.title[l] || data.work.title.de : data.work.celex}</dd>
-        <dt>${t('info.data.ids')}</dt><dd>${data.work.celex}, <a href=${data.work.eli} target="_blank" rel="noopener noreferrer">${data.work.eli}</a></dd>
+        <dt>${t('info.data.work')}</dt><dd>${data.work.title?.[l] || data.work.short?.[l] || data.work.title?.de || data.work.celex}</dd>
+        <dt>${t('info.data.ids')}</dt><dd>${data.work.celex}${data.work.eli && html`, <a href=${data.work.eli} target="_blank" rel="noopener noreferrer">${data.work.eli}</a>`}</dd>
         <dt>${t('info.data.generated')}</dt><dd>${fmtDate(data.ds.generated)}${m.status ? ` (${t('info.data.status', { status: t('ov.status.' + (m.status === 'final' ? 'final' : 'prelim')) })})` : ''}</dd>
         <dt>${t('info.data.built')}</dt><dd>${m.built ? fmtDate(localIso(new Date(m.built))) : ''}</dd>
         <dt>${t('info.data.source')}</dt><dd>${m.fixtures ? t('info.data.sourceFixtures') : t('info.data.sourceReal')}</dd>
@@ -64,11 +64,11 @@ export function InfoView({ data }) {
     <section class="info-sec" aria-labelledby="ac-h">
       <h2 id="ac-h">${t('info.acts.title')}</h2>
       ${!data.full ? html`<p class="small muted info-lead">${t('ra.work.consTip')}</p>` : null}
-      <div class="tbl-scroll"><table class="tbl-data"><thead><tr><th>${t('info.col.act')}</th><th>${t('info.col.kind')}</th><th>${t('info.col.adopted')}</th><th>${t('info.col.applicability')}</th><th>${t('info.col.basis')}</th></tr></thead><tbody>
+      <div class="tbl-scroll"><table class="tbl-data"><thead><tr><th>${t('info.col.act')}</th><th>${t('info.col.kind')}</th><th>${t(data.wk?.personal ? 'personal.publication' : 'info.col.adopted')}</th><th>${t('info.col.applicability')}</th><th>${t('info.col.basis')}</th></tr></thead><tbody>
         ${data.actList.map((a) => html`<tr>
           <td><${ActChip} data=${data} celex=${a.celex} number /><br /><span class="mono small">${a.celex}</span></td>
           <td>${kindLabel(a.kind)}${a.langs ? html`<br /><span class="small">${t('info.onlyLangs', { langs: a.langs.map((x) => x.toUpperCase()).join(', ') })}</span>` : null}</td>
-          <td class="nw">${fmtDate(a.adopted || a.published)}</td>
+          <td class="nw">${fmtDate(data.wk?.personal ? a.published : a.adopted || a.published)}</td>
           <td>${a.application && a.application.status === 'unknown' ? html`<span class="tag tag-src">${t('info.unknownApp')}</span>` : html`<${StatusTag} data=${data} celex=${a.celex} />`}${data.full && a.application && a.application.note ? html`<p class="small">${data.loc(a.application.note)}</p>` : null}${a.confidence === 'check' && data.full ? html`<p class="small warn-text">${t('info.toCheck')} ${a.checkNote || ''}</p>` : null}</td>
           <td class="small">${a.application && a.application.basis ? data.loc(a.application.basis) : ''}</td></tr>`)}
       </tbody></table></div>

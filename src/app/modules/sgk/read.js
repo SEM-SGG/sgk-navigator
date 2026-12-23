@@ -22,7 +22,8 @@ export function currentStage(data, route) {
   if (data.preview) return data.preview.runs[0].stage;
   if (route.m === 'alle') return data.latest.id;
   if (route.m === 'datum' && !data.full) return stageAt(data.ds, route.d || data.today) || data.stages[0].id;
-  return route.s && data.stage(route.s) ? route.s : data.latest.id;
+  if (route.s && data.stage(route.s)) return route.s;
+  return data.stages.findLast((s) => data.hasLanguage(s.id, route.l))?.id || data.latest.id;
 }
 /** Lesemodus: stand | datum | alle | vorschau (pv im Hash schaltet die Vorschau ein) */
 /** Schalter «Begründung in Exportkarten» (nur Werke mit Begründung) */
@@ -31,9 +32,17 @@ export function RatExportToggle({ data }) {
   if (data.workId !== 'sgk') return null;
   return html`<label class="check check-sm"><input type="checkbox" id="chk-ratexport" checked=${!!st.ratExport} onChange=${(e) => { settingsStore.set({ ...st, ratExport: e.target.checked }); persistSettings(); }} />${t('rat.exportToggle')}</label>`;
 }
-export const readMode = (data, route) => (route.pv && parsePv(route.pv) ? 'vorschau' : route.m === 'vorschau' ? 'vorschau' : route.m === 'alle' && !data.full ? 'stand' : route.m);
+export function readMode(data, route) {
+  if (route.m === 'vorschau' || (route.pv && parsePv(route.pv))) return data.hasLanguage(data.latest.id, 'en') ? 'vorschau' : 'stand';
+  return route.m === 'alle' && !data.full ? 'stand' : route.m;
+}
 export function currentUnit(data, route) {
-  return route.u && data.unit(route.u) ? route.u : data.unitOrder[0];
+  if (route.u && data.unit(route.u)) return route.u;
+  if (data.work.personal) {
+    const stage = currentStage(data, route);
+    return data.unitOrder.find((id) => data.exists(id, route.l, stage)) || data.unitOrder[0];
+  }
+  return data.unitOrder[0];
 }
 /** Zitat in der Zitierweise der Oberflächensprache */
 export const uiCite = (data, unitId, key, withAbbr = true) => cite(data.unitMeta(unitId), key || null, uiLang(), withAbbr ? data.abbr : null);
@@ -56,7 +65,7 @@ function TocUnit({ data, entry, route, stageId, lang, activeUnit }) {
   const acts = data.unitActs(entry.id, lang);
   const cur = entry.id === activeUnit;
   const ti = data.unitTitle(entry.id, lang, stageId);
-  const status = !v ? t('read.toc.notYet') : v.repealed ? t('read.toc.repealed') : '';
+  const status = !data.hasLanguage(stageId, lang) ? t('update.st.noLangs', { langs: lang.toUpperCase() }) : !v ? t('read.toc.notYet') : v.repealed ? t('read.toc.repealed') : '';
   return html`<li class=${'toc-unit' + (cur ? ' is-current' : '') + (alive ? '' : ' is-dead') + (meta.type === 'annex' ? ' is-annex' : '')}>
     <a href=${`#/lesen?u=${entry.id}`} aria-current=${cur ? 'page' : undefined}
       onClick=${(e) => { e.preventDefault(); go({ view: 'lesen', u: entry.id, k: null }); }}>
@@ -281,7 +290,8 @@ function ActLegend({ data, version }) {
 
 export function Read({ data: base, route }) {
   const mode = readMode(base, route);
-  const pv = usePreviewData(base, route);
+  const canPreview = base.hasLanguage(base.latest.id, 'en');
+  const pv = usePreviewData(base, canPreview ? route : {});
   const data = mode === 'vorschau' && pv.pd ? pv.pd : base;
   const lang = route.l;
   useEffect(() => { if (mode === 'vorschau' && route.pv && route.l !== 'en') go({ l: 'en' }, { replace: true }); }, [mode, route.pv, route.l]);
@@ -299,7 +309,7 @@ export function Read({ data: base, route }) {
   else version = data.version(unitId, lang, stageId);
   const setMode = (m) => go({ m, red: m === 'datum' ? '0' : m === 'vorschau' ? '1' : route.red, pv: m === 'vorschau' ? route.pv : null, pv2: null, ...(m === 'vorschau' ? { l: 'en' } : {}) }, { replace: true });
   const refIdx = settings.refs !== false && !redline && !data.preview ? data.refIndex(lang, computed ? data.latest.id : stageId).out : null;
-  const prevStage = data.prevStage(stageId);
+  const prevStage = data.prevStage(stageId, lang);
   const prev = redline && prevStage ? data.version(unitId, lang, prevStage.id) : null;
   const changedHere = data.versions(unitId, lang).some((v) => v.stage === stageId);
   const lastChange = [...data.versions(unitId, lang)].filter((v) => data.stageIndex(v.stage) <= data.stageIndex(stageId)).pop();
@@ -333,7 +343,7 @@ export function Read({ data: base, route }) {
               ...(base.full ? [{ value: 'alle', label: t('read.mode.alle') }] : []),
             ]} />
           </div>
-          <button type="button" class=${'btn btn-secondary pv-toggle' + (mode === 'vorschau' ? ' is-on' : '')} id="btn-preview" aria-pressed=${mode === 'vorschau' ? 'true' : 'false'} title=${t('preview.modeTip')} onClick=${() => setMode(mode === 'vorschau' ? 'stand' : 'vorschau')}><${Icon} name="eye" />${t('preview.mode')}</button>
+          <button type="button" class=${'btn btn-secondary pv-toggle' + (mode === 'vorschau' ? ' is-on' : '')} id="btn-preview" disabled=${!canPreview} aria-pressed=${mode === 'vorschau' ? 'true' : 'false'} title=${canPreview ? t('preview.modeTip') : t('update.st.noLangs', { langs: 'EN' })} onClick=${() => setMode(mode === 'vorschau' ? 'stand' : 'vorschau')}><${Icon} name="eye" />${t('preview.mode')}</button>
           ${mode === 'datum' ? html`<label class="tool-group"><span class="tool-label">${t('read.date')}</span><input type="date" id="read-date" value=${date} onChange=${(e) => go({ d: e.target.value || null }, { replace: true })} /></label>` : null}
           <span class="spacer"></span>
           <div class="tool-cluster"><${LegalLangSwitch} data=${data} route=${route} /><${HelpLink} sec="lesen" /></div>
@@ -365,7 +375,8 @@ export function Read({ data: base, route }) {
             </${Notice}>` : null}
           ${redline && !changedHere ? html`<${Notice} kind="info">${t('read.notice.notChanged')} ${lastChange && lastChange.stage !== data.stages[0].id ? html`${t('read.notice.lastChange')} <button type="button" class="link" onClick=${() => go({ s: lastChange.stage }, { replace: true })}>${data.stageLabel(lastChange.stage)}</button>.` : t('read.notice.unchangedSinceBase')}</${Notice}>` : null}
         </div>
-        ${!version ? html`<${Empty} title=${t('read.empty.notYet')}>${data.versions(unitId, lang)[0] ? html`${t('read.empty.insertedWith')} <button type="button" class="link" onClick=${() => go({ s: data.versions(unitId, lang)[0].stage, m: 'stand' })}>${data.stageLabel(data.versions(unitId, lang)[0].stage)}</button>.` : null}</${Empty}>`
+        ${!data.hasLanguage(stageId, lang) ? html`<${Empty} title=${t('update.st.noLangs', { langs: lang.toUpperCase() })}>${t('stage.onlyLangsLong', { langs: st.langs.map((l) => l.toUpperCase()).join(', ') })}</${Empty}>`
+          : !version ? html`<${Empty} title=${t('read.empty.notYet')}>${data.versions(unitId, lang)[0] ? html`${t('read.empty.insertedWith')} <button type="button" class="link" onClick=${() => go({ s: data.versions(unitId, lang)[0].stage, m: 'stand' })}>${data.stageLabel(data.versions(unitId, lang)[0].stage)}</button>.` : null}</${Empty}>`
           : version.repealed ? html`<${Empty} title=${t('read.empty.repealed')}>${t('read.empty.repealedText', { stage: data.stageLabel(version.stage) })}</${Empty}>`
           : html`
             <div class="unit-bar">
@@ -410,7 +421,8 @@ export function KeySelect({ data, unitId, lang, value, onChange, id }) {
 }
 
 export function ChronikView({ data: base, route }) {
-  const pv = usePreviewData(base, route);
+  const canPreview = base.hasLanguage(base.latest.id, 'en');
+  const pv = usePreviewData(base, canPreview ? route : {});
   const data = pv.pd || base;
   const lang = route.l;
   const unitId = currentUnit(data, route);

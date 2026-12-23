@@ -1,4 +1,5 @@
 // Hochgeladene Fassungen: verarbeiten, persistieren, beim Start erneut anwenden; Projektdatei.
+import { personalWorks, importPersonal, personalError } from './personal.js';
 import { t, uiLang } from './lib/i18n.js';
 import { readHtmlFile } from './lib/decode.js';
 import { assignWork } from './modules/sgk/updatelogic.js';
@@ -87,6 +88,14 @@ export async function handleFiles(files, home = 'sgk') {
       if (!work) throw new Error(pre.celex ? t('upload.err.notLibrary', { celex: pre.celex, list: works().map((w) => workAbbr(w, uiLang())).join(', ') }) : t('upload.err.notLibraryUnknown'));
       entry.work = work;
       entry.moved = !!home && work !== home;
+      if (workById(work).personal) {
+        try {
+          const [{ added }] = await importPersonal([{ sources: [{ html: text }] }]);
+          entry.ok = true;
+          entry.msg = t('personal.added', { celex: pre.celex, n: added });
+        } catch (err) { entry.msg = personalError(err); }
+        continue;
+      }
       const data = workData(work);
       const { parsed, lang, celex, date } = parseUpload(text, data, uploadsStore.get().filter((u) => workOf(u) === work), { parsed: pre });
       const ds = applySnapshot(data.ds, parsed, { date, full: data.full });
@@ -122,7 +131,8 @@ export async function removeUpload(id) {
 export async function exportProject() {
   const uploads = [];
   for (const u of uploadsStore.get()) uploads.push({ meta: u, parsed: await kvGet('snap:' + u.id) });
-  const obj = { app: 'SGK-Navigator', format: 'sgk-projekt', version: 1, exported: new Date().toISOString(), work: baseBundle.dataset.work && baseBundle.dataset.work.celex, uploads, basket: basketStore.get(), settings: settingsStore.get() };
+  const personal = personalWorks().map(({ work, sources, missing }) => ({ celex: work.celex, sources, missing }));
+  const obj = { app: 'SGK-Navigator', format: 'sgk-projekt', version: personal.length ? 2 : 1, personal, exported: new Date().toISOString(), work: baseBundle.dataset.work && baseBundle.dataset.work.celex, uploads, basket: basketStore.get(), settings: settingsStore.get() };
   const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -138,13 +148,19 @@ export async function importProject(file) {
   let obj;
   try { obj = JSON.parse(await file.text()); } catch { throw new Error(t('project.err.noJson')); }
   if (!obj || obj.format !== 'sgk-projekt') throw new Error(t('project.err.notProject'));
-  if (obj.version > 1) throw new Error(t('project.err.newer'));
+  if (obj.version > 2) throw new Error(t('project.err.newer'));
+  if (obj.version === 2) {
+    if (!Array.isArray(obj.personal)) throw new Error(t('project.err.notProject'));
+    try { await importPersonal(obj.personal); }
+    catch (err) { throw new Error(personalError(err)); }
+  }
   const known = new Set(uploadsStore.get().map((u) => `${u.celex}|${u.lang}`)); // CELEX der Fassung enthält das Werk
   let added = 0, included = 0;
   for (const u of obj.uploads || []) {
     if (!u.meta || !u.parsed || known.has(`${u.meta.celex}|${u.meta.lang}`)) continue;
     // Fassung schon im eingebetteten Datensatz dieser Version des Tools: nicht anlegen
     const w = workOf(u.meta);
+    if (workById(w)?.personal || /^eu3/.test(w)) continue;
     const base = works().some((x) => x.id === w) ? baseOf(w) : null;
     const plan = base ? planStored(base, u.meta) : { action: 'apply' };
     if (plan.action === 'contained') { included++; known.add(`${u.meta.celex}|${u.meta.lang}`); continue; }
@@ -165,5 +181,5 @@ export async function importProject(file) {
   persistBasket();
   if (obj.settings) { settingsStore.set({ ...settingsStore.get(), ...obj.settings }); persistSettings(); }
   await applyStoredUploads();
-  return { uploads: added, cards: nb.length, included };
+  return { uploads: added, cards: nb.length, included, personal: obj.personal?.length || 0 };
 }

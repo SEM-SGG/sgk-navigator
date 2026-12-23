@@ -140,7 +140,7 @@ function Timeline({ data }) {
         const ap = toNum(a.application && a.application.date);
         const inData = data.stageOfAct.has(a.celex);
         const fu = firstUnit(a.celex);
-        const tip = [data.actName(a.celex), a.adopted || a.published ? (a.kind === 'proposal' ? t('ov.tl.presentedOn', { date: fmtDate(a.adopted || a.published) }) : t('chron.adoptedOn', { date: fmtDate(a.adopted || a.published) })) : '', st.label].filter(Boolean).join(' | ');
+        const tip = [data.actName(a.celex), a.adopted || a.published ? (a.kind === 'proposal' ? t('ov.tl.presentedOn', { date: fmtDate(a.adopted || a.published) }) : t(a.adopted ? 'chron.adoptedOn' : 'chron.publishedOn', { date: fmtDate(a.adopted || a.published) })) : '', st.label].filter(Boolean).join(' | ');
         const kindLine = `${kindLabel(a.kind)}${inData || a.kind === 'proposal' || a.kind === 'derogation' || a.kind === 'implementing' ? '' : ', ' + t('ov.tl.noStage')}`;
         const actCell = fu
           ? html`<button type="button" class="tl-act" title=${t('ov.tl.openTip', { name: data.actName(a.celex) })} onClick=${() => go({ view: 'lesen', u: fu, k: null, act: a.celex, ch: '0', q: null })}>
@@ -268,7 +268,7 @@ export function Overview({ data, route }) {
       <div class="ov-head">
         <p class="ov-eyebrow">${t('ov.eyebrow', { abbr: data.abbr[l] || data.abbr.de, num: workNum(data) })}</p>
         <h1>${data.work.short ? data.work.short[l] || data.work.short.de : ''}</h1>
-        <p class="ov-lead">${data.work.title ? data.work.title[l] || data.work.title.de : ''}</p>
+        <p class="ov-lead">${!data.wk?.personal && data.work.title ? data.work.title[l] || data.work.title.de : ''}</p>
         <p class="ov-meta">${t('ov.dataAsOf', { date: fmtDate(data.ds.generated) })}${data.meta.status ? ' | ' + t('ov.dataStatus', { status: t('ov.status.' + (data.meta.status === 'final' ? 'final' : 'prelim')) }) : ''}${data.meta.fixtures ? ' | ' + t('ov.fixtures') : ''} | <a href="#/info">${t('ov.methodLink')}</a> | <a href="#/anleitung">${t('nav.anleitung')}</a></p>
       </div>
       <div class="ov-actions btn-group">

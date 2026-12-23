@@ -4,7 +4,7 @@ Diese Anleitung richtet sich an die Person, die den SGK-Navigator pflegt. Ausser
 
 Was Programmcode oder Node.js verlangt, erledigt ein Agent (ein KI-Werkzeug wie Claude Code im Browser oder Codex mit angebundenem Repository). Du kopierst einen der Aufträge aus [`AGENTS.md`](AGENTS.md), Abschnitt «Abläufe», gibst ihn dem Agenten und prüfst danach seinen Pull Request (Änderungsvorschlag auf GitHub).
 
-Inhalt: [Wie alles zusammenhängt](#wie-alles-zusammenhängt) · [Neue Version veröffentlichen](#neue-version-veröffentlichen) · [Prüfen, ob die Veröffentlichung geklappt hat](#prüfen-ob-die-veröffentlichung-geklappt-hat) · [Neue Fassung einbauen](#neue-fassung-einbauen) · [Akte und Vorschläge zur Kenntnis nehmen](#akte-und-vorschläge-zur-kenntnis-nehmen) · [Wenn ein Lauf rot ist](#wenn-ein-lauf-rot-ist) · [Pull Requests von Dependabot](#pull-requests-von-dependabot) · [BETA-Kennzeichnung entfernen](#beta-kennzeichnung-entfernen) · [Zeitgesteuerter Lauf](#zeitgesteuerter-lauf-übergabe-verspätung-start-von-hand) · [Einmalige Einrichtung](#einmalige-einrichtung) · [Lokal arbeiten](#lokal-arbeiten)
+Inhalt: [Wie alles zusammenhängt](#wie-alles-zusammenhängt) · [Neue Version veröffentlichen](#neue-version-veröffentlichen) · [Prüfen, ob die Veröffentlichung geklappt hat](#prüfen-ob-die-veröffentlichung-geklappt-hat) · [Erlasspaket erstellen](#erlasspaket-erstellen) · [Neue Fassung einbauen](#neue-fassung-einbauen) · [Akte und Vorschläge zur Kenntnis nehmen](#akte-und-vorschläge-zur-kenntnis-nehmen) · [Wenn ein Lauf rot ist](#wenn-ein-lauf-rot-ist) · [Pull Requests von Dependabot](#pull-requests-von-dependabot) · [BETA-Kennzeichnung entfernen](#beta-kennzeichnung-entfernen) · [Zeitgesteuerter Lauf](#zeitgesteuerter-lauf-übergabe-verspätung-start-von-hand) · [Einmalige Einrichtung](#einmalige-einrichtung) · [Lokal arbeiten](#lokal-arbeiten)
 
 ## Wie alles zusammenhängt
 
@@ -44,6 +44,20 @@ Der Workflow «Release» startet danach von selbst, legt die Release `v2026.12.0
 2. Öffne **Releases**. Die neue Version steht zuoberst und trägt die Datei `SGK-Navigator.html`.
 3. Öffne die [Download-Seite](https://sem-sgg.github.io/sgk-navigator/). Sie nennt die neue Version und unter «Was ist neu» den Text aus dem Changelog.
 4. Öffne die [Produktdokumentation](https://sem-sgg.github.io/sgk-navigator/dokumentation.html). Die Kopfzeile nennt dieselbe Version.
+
+## Erlasspaket erstellen
+
+Mit Schreibrecht im Repository kannst du die öffentlichen Quellen für eine weitere EU-Verordnung gebündelt beziehen.
+Der Lauf ist öffentlich. Gib nur die CELEX-Nummer der Verordnung und die Sprachkürzel ein.
+
+1. Wähle im Navigator **Rechtsakt hinzufügen**. Suche zum Beispiel nach `810/2009` und wähle die Sprachen.
+2. Öffne **Paket auf GitHub erstellen** und folge dem gleichnamigen Link. Alternativ wähle auf GitHub **Actions** → **Erlasspaket**.
+3. Wähle **Run workflow** auf `main`. Übernimm die angezeigten Werte für **celex** (z. B. `32009R0810`) und **languages** (z. B. `de,fr,en`). Wähle nochmals **Run workflow**.
+4. Öffne den abgeschlossenen Lauf. Prüfe in der Zusammenfassung, ob Sprachfassungen fehlen. Lade unter **Artifacts** das ZIP herunter. GitHub verlangt dafür eine Anmeldung und bewahrt das Paket 14 Tage auf.
+5. Lies das ZIP unter **Rechtsakt hinzufügen** ein. Prüfe Titel, Sprachen und Stände. Gib bei Bedarf das ZIP an weitere Personen weiter. Sie können es ohne GitHub-Konto öffnen.
+
+Der Lauf verändert weder die eingebetteten Daten noch die Veröffentlichung. Ist der Lauf rot, öffne den fehlgeschlagenen Schritt.
+Prüfe die Nummer und bei einem Netzfehler starte den Lauf erneut. Melde Probleme beim Wortlautabgleich mit CELEX-Nummer und Sprache.
 
 ## Neue Fassung einbauen
 

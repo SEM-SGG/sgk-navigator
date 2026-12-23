@@ -26,7 +26,7 @@ export function rich(str) {
 }
 const list = (key) => { const v = tx(key); return Array.isArray(v) ? v : []; };
 
-const TASKS = ['werke', 'lesen', 'chronologie', 'verweise', 'vergleich', 'sprachvergleich', 'sichten', 'anwendbarkeit', 'begruendung', 'formulare', 'vorschau', 'export', 'textexport', 'aktualisieren', 'projekt', 'version', 'links', 'uebersicht'];
+const TASKS = ['werke', 'bibliothek', 'lesen', 'chronologie', 'verweise', 'vergleich', 'sprachvergleich', 'sichten', 'anwendbarkeit', 'begruendung', 'formulare', 'vorschau', 'export', 'textexport', 'aktualisieren', 'projekt', 'version', 'links', 'uebersicht'];
 const SECTIONS = ['zweck', 'grundbegriffe', 'aufgaben', 'legende', 'zitierweise', 'tastatur', 'grenzen'];
 
 function Steps({ id }) {

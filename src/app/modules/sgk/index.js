@@ -6,6 +6,7 @@ import { CompareView } from './compareview.js';
 import { UpdateView } from './updateview.js';
 import { InfoView } from './info.js';
 import { GuideView } from './guide.js';
+import { Bibliothek } from './bibliothek.js';
 import { WorkBar } from './workbar.js';
 
 export const sgkModule = {
@@ -18,6 +19,7 @@ export const sgkModule = {
     { id: 'vergleich', labelKey: 'nav.vergleich', component: CompareView },
     { id: 'aktualisieren', labelKey: 'nav.aktualisieren', component: UpdateView },
     { id: 'anleitung', labelKey: 'nav.anleitung', component: GuideView },
+    { id: 'bibliothek', labelKey: 'personal.title', component: Bibliothek, hidden: true },
     { id: 'info', labelKey: 'nav.info', component: InfoView },
   ],
   Bar: WorkBar,
