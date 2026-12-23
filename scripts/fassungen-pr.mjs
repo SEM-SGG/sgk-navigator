@@ -29,7 +29,7 @@ export const TESTS = [
   { id: 'unit', label: 'Anwendung, Einheitstests (test:app:unit)', cmd: 'npm', args: ['run', 'test:app:unit'] },
   { id: 'neg', label: 'Modul Verhandlung (test:neg)', cmd: 'npm', args: ['run', 'test:neg'] },
   { id: 'build', label: 'Navigator und Download-Seite bauen', cmd: 'bash', args: ['-c', 'v="$(node scripts/release-info.mjs --version)" && node build.mjs --version "$v" --out dist/SGK-Navigator.html && node scripts/build-site.mjs --version "$v" --file dist/SGK-Navigator.html --out dist/site'] },
-  { id: 'browser', label: 'Oberflächentests (test:app:ci)', cmd: 'npm', args: ['run', 'test:app:ci'], env: { OFFLINE: '1', SGK_CHROME: 'bundled' } },
+  { id: 'browser', label: 'Oberflächentests (test:app:ci)', cmd: 'npm', args: ['run', 'test:app:ci'], env: { OFFLINE: '1', SGK_CHROME: process.env.SGK_CHROME || 'bundled' } },
 ];
 
 function sh(cmd, args, { input, allowFail = false, env: extra } = {}) {

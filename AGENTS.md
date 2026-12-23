@@ -45,7 +45,7 @@ Diese Befehle laufen vor jedem Pull Request, in dieser Reihenfolge, im Wurzelver
 | `npm run test:app:ci` | `105 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
 | `node scripts/fassungen/probe-fassung.mjs --test` | jede Testgruppe bestanden, Exit-Code 0 |
 
-Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erfundene neue Fassung an und lässt dort dieselben Tests laufen (Job «Tests mit künstlicher neuer Fassung»). Schlägt nur er fehl, erwartet ein Test den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten. Schreibe Erwartungen deshalb so:
+Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erfundene neue Fassung an und lässt dort dieselben Tests laufen (Job «Tests mit künstlicher neuer Fassung»). Er nimmt das Chromium von Playwright; mit Google Chrome setzt du `SGK_CHROME=/usr/bin/google-chrome` davor. Schlägt nur er fehl, erwartet ein Test den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten. Schreibe Erwartungen deshalb so:
 
 - Genaue Zahlen und Texte gelten für einen festen Stand: im Datensatz über `festerStand()`, in der Oberfläche über die Testvariante `FEST` (beide in `test/fester-stand.mjs`) oder über die Adresse (`&s=s08`).
 - Was für den jüngsten Stand gelten soll (Anzahl Stände, Datum der Fassung), leitet der Test aus den Daten ab.
