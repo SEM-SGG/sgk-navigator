@@ -53,7 +53,7 @@ Der Lauf ist öffentlich. Gib nur die CELEX-Nummer der Verordnung und die Sprach
 1. Wähle im Navigator **Rechtsakt hinzufügen**. Suche zum Beispiel nach `810/2009` und wähle die Sprachen.
 2. Öffne **Paket auf GitHub erstellen** und folge dem gleichnamigen Link. Alternativ wähle auf GitHub **Actions** → **Erlasspaket**.
 3. Wähle **Run workflow** auf `main`. Übernimm die angezeigten Werte für **celex** (z. B. `32009R0810`) und **languages** (z. B. `de,fr,en`). Wähle nochmals **Run workflow**.
-4. Öffne den abgeschlossenen Lauf. Prüfe in der Zusammenfassung, ob Sprachfassungen fehlen. Lade unter **Artifacts** das ZIP herunter. GitHub verlangt dafür eine Anmeldung und bewahrt das Paket 14 Tage auf.
+4. Öffne den abgeschlossenen Lauf. Die Zusammenfassung nennt getrennt, welche Sprachfassungen fehlen, wo der eingelesene Wortlaut von der Quelle abweicht und welche Dateien Bilder enthalten. Vergleiche Dateien mit Abweichungen mit EUR-Lex. Bilder prüft der Ablauf nicht; sieh sie bei Bedarf im Original an. Lade unter **Artifacts** das ZIP herunter. GitHub verlangt dafür eine Anmeldung und bewahrt das Paket 14 Tage auf.
 5. Lies das ZIP unter **Rechtsakt hinzufügen** ein. Prüfe Titel, Sprachen und Stände. Gib bei Bedarf das ZIP an weitere Personen weiter. Sie können es ohne GitHub-Konto öffnen.
 
 Der Lauf verändert weder die eingebetteten Daten noch die Veröffentlichung. Ist der Lauf rot, öffne den fehlgeschlagenen Schritt.

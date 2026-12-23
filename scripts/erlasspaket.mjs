@@ -83,18 +83,42 @@ export function buildPackage(base, langs, out, { list = consolidatedVersions, fe
   return manifest;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { celex, sources, missing } = buildPackage(process.argv[2], process.argv[3], process.argv[4]);
+/** Bericht für die Zusammenfassung des Laufs: fehlende Fassungen, Abweichungen im Wortlaut und Bilder getrennt. */
+export function packageReport({ celex, sources, missing }) {
+  const files = (n) => (n === 1 ? '1 HTML-Datei' : `${n} HTML-Dateien`);
   const report = [
     `## Erlasspaket ${celex}`, '',
-    `Das Paket enthält ${sources.length} HTML-Dateien. Lade das ZIP unter **Artifacts** herunter und öffne es direkt im SGK-Navigator.`, '',
+    `Das Paket enthält ${files(sources.length)}. Lade das ZIP unter **Artifacts** herunter und öffne es direkt im SGK-Navigator.`, '',
   ];
-  for (const m of missing) report.push(`- Fehlt im Paket: ${m.celex} ${m.lang.toUpperCase()}.`);
-  for (const { celex: id, lang, check } of sources) {
-    if (check.missing || check.extra || check.images) report.push(`- ${id} ${lang.toUpperCase()} prüfen. Wortlautabweichungen oder Bilder im Dokument.`);
+  if (missing.length) {
+    report.push('### Fehlende Fassungen', '');
+    for (const m of missing) report.push(`- Fehlt im Paket: ${m.celex} ${m.lang.toUpperCase()}.`);
+    report.push('');
   }
-  const summary = report.join('\n') + '\n';
+
+  report.push('### Wortlaut', '');
+  const deviations = sources.filter(({ check }) => check.missing || check.extra);
+  if (!deviations.length) report.push('Keine Abweichungen: Der eingelesene Wortlaut stimmt in allen Dateien des Pakets mit der Quelle überein.');
+  else {
+    report.push('Vergleiche diese Dateien mit EUR-Lex. Der eingelesene Wortlaut weicht von der Quelle ab:', '');
+    for (const { celex: id, lang, check } of deviations) report.push(`- ${id} ${lang.toUpperCase()}: fehlende Wörter ${check.missing}, zusätzliche Wörter ${check.extra}.`);
+  }
+  report.push('');
+
+  const images = new Map();
+  for (const { celex: id, lang, check } of sources) if (check.images) images.set(id, [...(images.get(id) || []), lang.toUpperCase()]);
+  if (images.size) {
+    report.push('### Bilder', '', 'Diese Dateien enthalten Bilder. Text in Bildern prüft der Ablauf nicht. Sieh sie bei Bedarf im Original auf EUR-Lex an:', '');
+    for (const [id, langs] of images) report.push(`- ${id}: ${langs.join(', ')}`);
+    report.push('');
+  }
+  return report.join('\n');
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const manifest = buildPackage(process.argv[2], process.argv[3], process.argv[4]);
+  const summary = packageReport(manifest);
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `celex=${celex}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `celex=${manifest.celex}\n`);
 }
