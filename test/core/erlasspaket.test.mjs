@@ -80,6 +80,18 @@ test('Bericht: Eine Datei mit Bild gilt nicht als Abweichung im Wortlaut', t => 
   assert.doesNotMatch(images, new RegExp(cons));
 });
 
+test('Bericht: Ein bloss verlinktes Bild zählt wie ein eingebettetes', t => {
+  const linked = '<p class="norm"><img alt="" src="./../../../../resource.html?uri=celex:beispiel.tif.jpg"/></p>';
+  const withLink = (dir, id) => {
+    const file = join(dir, 'quelle.html');
+    writeFileSync(file, id === base ? oj : later.replace('</body>', linked + '</body>'));
+    return { status: 'geladen', file, src: 'eur-lex' };
+  };
+  const m = buildPackage(base, 'de', output(t), { list: () => [cons], fetch: withLink });
+  assert.deepEqual(m.sources.map(s => s.check.images), [false, true]);
+  assert.match(packageReport(m), new RegExp(`### Bilder\\n[^]*- ${cons}: DE\\n`));
+});
+
 test('Bericht: Abweichungen, Bilder und fehlende Fassungen stehen getrennt', () => {
   const source = (celex, lang, check) => ({ celex, lang, check: { srcTokens: 9, missing: 0, extra: 0, images: false, ...check } });
   const report = packageReport({

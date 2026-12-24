@@ -2,6 +2,14 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.24 (24. Dezember 2026)
+
+- Persönliche Bibliothek: Der Hinweis «Bilder im Original auf EUR-Lex prüfen» erscheint jetzt auch, wenn eine Datei Bilder nur verlinkt oder in Tabellen enthält. Für bereits eingelesene Rechtsakte liest du die Dateien oder das ZIP-Paket einmal erneut ein.
+
+### Français
+
+- Bibliothèque personnelle : l’avis invitant à vérifier les images dans l’original sur EUR-Lex s’affiche désormais aussi lorsqu’un fichier contient des images seulement liées ou placées dans des tableaux. Pour les actes déjà importés, réimportez une fois les fichiers ou le paquet ZIP.
+
 ## 2026.12.23-2 (23. Dezember 2026)
 
 - Über «Rechtsakt hinzufügen» kannst du weitere EU-Verordnungen suchen und als EUR-Lex-Dateien oder als ZIP-Paket in deine persönliche Bibliothek aufnehmen.
