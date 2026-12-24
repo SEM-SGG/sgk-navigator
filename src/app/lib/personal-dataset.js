@@ -131,7 +131,7 @@ export function buildPersonalDataset(sources, { DOMParser = globalThis.DOMParser
       if (merge) continue;
       fail('duplicate', index);
     }
-    if (p.hasImages) warnings.add('images');
+    if (p.hasFigures) warnings.add('images');
     group.files.set(lang, { p, index, html: source.html });
     accepted.push({ html: source.html, celex, lang });
   }

@@ -22,7 +22,7 @@ function inspect(bytes, celex, lang) {
   const text = sourceText(html, { DOMParser, imageText: false });
   const { srcTokens, missing, extra } = compareTokens(text, concatParsed(p), { maxGaps: 0 });
   if (!srcTokens) throw new Error('Wortlaut nicht prüfbar');
-  return { srcTokens, missing, extra, images: p.hasImages };
+  return { srcTokens, missing, extra, images: p.hasFigures };
 }
 
 export function buildPackage(base, langs, out, { list = consolidatedVersions, fetch = fetchDoc } = {}) {
@@ -108,7 +108,7 @@ export function packageReport({ celex, sources, missing }) {
   const images = new Map();
   for (const { celex: id, lang, check } of sources) if (check.images) images.set(id, [...(images.get(id) || []), lang.toUpperCase()]);
   if (images.size) {
-    report.push('### Bilder', '', 'Diese Dateien enthalten Bilder. Text in Bildern prüft der Ablauf nicht. Sieh sie bei Bedarf im Original auf EUR-Lex an:', '');
+    report.push('### Bilder', '', 'Diese Dateien enthalten Bilder oder verweisen auf solche. Text in Bildern prüft der Ablauf nicht. Sieh sie bei Bedarf im Original auf EUR-Lex an:', '');
     for (const [id, langs] of images) report.push(`- ${id}: ${langs.join(', ')}`);
     report.push('');
   }

@@ -58,6 +58,18 @@ test('Ergänzen behält die gespeicherte Quelle und die ID des Stands bei', () =
   assert.deepEqual(defaultPair(d, 'art_1', 'fr'), { a: 's20120203', b: 's20120203' });
 });
 
+test('Eingebettete und bloss verlinkte Bilder ergeben den Hinweis auf Bilder, auch in Tabellen', () => {
+  const linked = '<img alt="" src="./../../../../resource.html?uri=celex:beispiel.tif.jpg"/>';
+  for (const body of [
+    '<p class="oj-normal"><img alt="" src="data:image/png;base64,iVBORw0KGgo="/></p>',
+    `<p class="oj-normal">${linked}</p>`,
+    `<table><tr><td><p>Zelle</p></td><td><p>${linked}</p></td></tr></table>`,
+    `<table><tr><td><p>Zelle</p></td><td>${linked}</td></tr></table>`,
+    `<table><tr><td><p>Zelle</p></td><td><p>Text</p>${linked}</td></tr></table>`,
+  ]) assert.deepEqual(buildPersonalDataset([base('de', body)]).warnings, ['images'], body);
+  assert.deepEqual(buildPersonalDataset([base()]).warnings, []);
+});
+
 test('Unpassende, unlesbare, doppelte und widersprüchliche Dateien stoppen den Import', () => {
   const c = consolidated('04.05.2010');
   for (const [source, code] of [

@@ -3,7 +3,8 @@
 //
 // parseEurLex(htmlString, { DOMParser }) ->
 //   { kind:"oj"|"consolidated", format:"oj"|"cons-old"|"cons-new", celex, lang, date,
-//     modifiers:[{marker, celex, title}], units:[…], toc:[…], hasImages, workTitle }
+//     modifiers:[{marker, celex, title}], units:[…], toc:[…], hasImages, hasFigures, workTitle }
+//   hasImages: Bilddaten in der Datei eingebettet; hasFigures: Bilder eingebettet oder nur verlinkt, auch in Tabellen
 //
 // Ein unit: { id, type:"article"|"annex", num, label, title, blocks:[…], deletions:[…] }
 // Ein block: { k, d, l, t, o, fn?, ty?, html?, img?, act? }   (act = Markeraktion INSERTED|REPLACED|null)
@@ -396,6 +397,7 @@ class Walker {
     this.pendingFinal = false;
     this.stopped = false;
     this.hasImages = false;
+    this.hasFigures = false;
   }
 
   get rootSink() { return this.unit ? this.unit.raw : null; }
@@ -873,6 +875,7 @@ class Walker {
 
   images(el, sink) {
     const imgs = tag(el) === 'img' ? [el] : Array.from(el.querySelectorAll('img'));
+    if (imgs.length) this.hasFigures = true;
     for (const img of imgs) {
       const src = img.getAttribute('src') || '';
       const m = src.match(/^data:(image\/[a-z+]+);base64,(.*)$/s);
@@ -896,6 +899,7 @@ class Walker {
   }
 
   table(tbl, sink) {
+    if (tbl.querySelector('img')) this.hasFigures = true;
     const n = mkNode('table', this);
     n.html = cleanTable(tbl, this);
     // Verschachtelte Tabellen nur einmal und in Lesereihenfolge erfassen.
@@ -1424,6 +1428,7 @@ export function parseEurLex(html, { DOMParser } = {}) {
     workTitle: meta.workTitle,
     modifiers: readModifiers(doc, fmt),
     hasImages: w.hasImages,
+    hasFigures: w.hasFigures,
     units,
     toc: order,
   };
