@@ -9,6 +9,8 @@ import { t, uiLang } from '../../lib/i18n.js';
 import { PreviewBar, usePreviewData } from './previewbar.js';
 import { parsePv } from '../../preview.js';
 import { useEffect } from 'preact/hooks';
+import { ONLINE } from '../../config/edition.js';
+import { ShareLink } from '../../ui/share.js';
 
 function StageSelect({ data, value, onChange, id, unitId, lang, bilingual = false }) {
   const changed = new Set(data.versions(unitId, lang).map((v) => v.stage));
@@ -25,7 +27,7 @@ export function defaultPair(data, unitId, lang) {
 }
 
 export function CompareView({ data: base, route }) {
-  const canPreview = base.hasLanguage(base.latest.id, 'en');
+  const canPreview = !ONLINE && base.hasLanguage(base.latest.id, 'en');
   const isPv = canPreview && (route.cm === 'vorschau' || (!!route.pv && !!parsePv(route.pv)));
   const pv = usePreviewData(base, canPreview ? route : {}, { two: true });
   const data = isPv && pv.pd ? pv.pd : base;
@@ -66,7 +68,7 @@ export function CompareView({ data: base, route }) {
       <div class="view-tools">
         <div class="toolbar cmp-tools">
           <div class="field cmp-kind"><span class="field-label" id="lbl-cm">${t('compare.kind')}</span>
-            <${Seg} labelledby="lbl-cm" value=${isPv ? 'vorschau' : mode} onChange=${(v) => go({ cm: v, ...(v !== 'vorschau' ? { pv: null, pv2: null } : { l: 'en' }) }, { replace: true })} options=${[{ value: 'stand', label: t('compare.byStage') }, { value: 'sprache', label: t('compare.byLang'), disabled: !bilingual.length }, { value: 'vorschau', label: t('preview.mode'), disabled: !canPreview, title: canPreview ? t('preview.modeTip') : t('update.st.noLangs', { langs: 'EN' }) }]} /></div>
+            <${Seg} labelledby="lbl-cm" value=${isPv ? 'vorschau' : mode} onChange=${(v) => go({ cm: v, ...(v !== 'vorschau' ? { pv: null, pv2: null } : { l: 'en' }) }, { replace: true })} options=${[{ value: 'stand', label: t('compare.byStage') }, { value: 'sprache', label: t('compare.byLang'), disabled: !bilingual.length }, ...(ONLINE ? [] : [{ value: 'vorschau', label: t('preview.mode'), disabled: !canPreview, title: canPreview ? t('preview.modeTip') : t('update.st.noLangs', { langs: 'EN' }) }])]} /></div>
           <div class="tool-cluster cmp-where">
             <label class="field"><span class="field-label">${t('common.unit')}</span>
               <${UnitSelect} data=${data} value=${unitId} lang=${lang} onChange=${(u) => { const d = defaultPair(data, u, lang); go({ u, k: null, a: d.a, b: d.b }, { replace: true }); }} /></label>
@@ -94,6 +96,7 @@ export function CompareView({ data: base, route }) {
           ` : null}
           <${HelpLink} sec=${mode === 'sprache' ? 'sprachvergleich' : 'vergleich'} />
           <span class="spacer"></span>
+          <${ShareLink} data=${data} view="vergleich" route=${route} unit=${unitId} k=${key} pin=${mode === 'sprache' ? { a: null, b: stA, l: la, l2: lb, cm: 'sprache' } : { a, b, cm: 'stand' }} />
           <${ExportMenu} data=${data} spec=${spec} model=${specModel(spec)} />
         </div>
         ${isPv ? html`<${PreviewBar} base=${base} route=${route} pd=${pv.pd} err=${pv.err} busy=${pv.busy} view="vergleich" />` : null}

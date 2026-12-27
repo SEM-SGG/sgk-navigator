@@ -3,6 +3,8 @@
 //         [--until-stage <werk>:<stand>[,…]] (Testvarianten; test/app/global-setup.mjs)
 //         [--update-source none|default|github-release:<owner>/<repo>[/<asset>]|manifest:<https-URL>[+github-release:…]] (sonst SGK_UPDATE_SOURCE, sonst
 //         src/app/config/update-source.js) [--version JJJJ.MM.TT[-n]] (sonst SGK_VERSION, sonst Builddatum Europe/Zurich, -n aus SGK_BUILD_N)
+//         [--online] Online-Leseversion für die Download-Seite (src/app/config/edition.js): ohne Modul Verhandlung, ohne
+//         Beispiel-Dossiers und pdf.js, ohne Netzabfragen (keine fremden Ursprünge in der CSP)
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -19,6 +21,7 @@ const flag = (n) => args.includes(n);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const OUT = resolve(ROOT, opt('--out', 'dist/sgk-navigator.html'));
 const FORCE_FIX = flag('--fixtures');
+const ONLINE = flag('--online');
 const DROP = opt('--drop-stage', null);
 const p = (...x) => join(ROOT, ...x);
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -114,7 +117,7 @@ function updateSourceFrom(spec) {
   }
   throw new Error('--update-source: unbekannte Angabe ' + spec);
 }
-const UPDATE_SOURCE = updateSourceFrom(opt('--update-source', process.env.SGK_UPDATE_SOURCE || null)) || DEFAULT_UPDATE_SOURCE;
+const UPDATE_SOURCE = updateSourceFrom(ONLINE ? 'none' : opt('--update-source', process.env.SGK_UPDATE_SOURCE || null)) || DEFAULT_UPDATE_SOURCE;
 const UPDATE_INFO = sourceInfo(UPDATE_SOURCE);
 const VERSION = opt('--version', process.env.SGK_VERSION || null) || versionOfBuild(new Date(), Number(process.env.SGK_BUILD_N || 1));
 if (!parseVersion(VERSION)) throw new Error('Version nicht im Schema JJJJ.MM.TT[-n]: ' + VERSION);
@@ -133,14 +136,19 @@ const corePlugin = {
   },
 };
 const FORCE_FIX_CORE = flag('--no-core');
+// Online-Leseversion: Importe aus src/app/modules/neg/ durch leere Ersatzfunktionen ersetzen
+const onlinePlugin = {
+  name: 'sgk-online',
+  setup(b) { b.onResolve({ filter: /\/modules\/neg\// }, () => ({ path: p('src/app/online-stubs.js') })); },
+};
 
 const bundle = await build({
   entryPoints: [p('src/app/main.js')],
   bundle: true, write: false, format: 'iife', target: ['chrome110', 'firefox115', 'safari16.4', 'edge110'],
   minify: !flag('--dev'), legalComments: 'none', charset: 'utf8',
-  plugins: [corePlugin],
+  plugins: ONLINE ? [corePlugin, onlinePlugin] : [corePlugin],
   external: ['html2canvas', 'dompurify', 'canvg', 'core-js'],
-  define: { __SGK_UPDATE_SOURCE__: JSON.stringify(UPDATE_SOURCE), __LOGO_SRC__: JSON.stringify('data:image/svg+xml;base64,' + readFileSync(p('src/app/assets/logo.svg')).toString('base64')) },
+  define: { __SGK_ONLINE__: String(ONLINE), __SGK_UPDATE_SOURCE__: JSON.stringify(UPDATE_SOURCE), __LOGO_SRC__: JSON.stringify('data:image/svg+xml;base64,' + readFileSync(p('src/app/assets/logo.svg')).toString('base64')) },
   logLevel: 'warning',
 });
 let js = bundle.outputFiles[0].text;
@@ -152,13 +160,13 @@ const iife = async (file, globalName) => (await build({
   entryPoints: [p(file)], bundle: true, write: false, format: 'iife', globalName, minify: true, legalComments: 'none',
   target: ['chrome110', 'firefox115', 'safari16.4', 'edge110'], logLevel: 'error', define: { 'import.meta.url': '"about:blank"' },
 })).outputFiles[0].text;
-const pdfjsLib = await iife('node_modules/pdfjs-dist/legacy/build/pdf.min.mjs', 'pdfjsLib');
-const pdfjsWorker = await iife('node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs', 'pdfjsWorker');
+const pdfjsLib = ONLINE ? '' : await iife('node_modules/pdfjs-dist/legacy/build/pdf.min.mjs', 'pdfjsLib');
+const pdfjsWorker = ONLINE ? '' : await iife('node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs', 'pdfjsWorker');
 const gzText = (s) => gzipSync(Buffer.from(s), { level: 9 }).toString('base64');
 // Beispiel-Dossiers: alle data/neg-demo*.json (Schlüssel = Dateiname ohne "neg-"), sonst das Test-Dossier aus den Fixtures
 import { readdirSync } from 'node:fs';
-const demoFiles = (!FORCE_FIX && existsSync(p('data')) ? readdirSync(p('data')).filter((f) => /^neg-demo[\w-]*\.json$/.test(f)).sort((a, b) => a.length - b.length || a.localeCompare(b)).map((f) => p('data', f)) : []);
-if (!demoFiles.length && existsSync(p('test/app/fixtures/neg-dossier.json'))) demoFiles.push(p('test/app/fixtures/neg-dossier.json'));
+const demoFiles = ONLINE ? [] : (!FORCE_FIX && existsSync(p('data')) ? readdirSync(p('data')).filter((f) => /^neg-demo[\w-]*\.json$/.test(f)).sort((a, b) => a.length - b.length || a.localeCompare(b)).map((f) => p('data', f)) : []);
+if (!ONLINE && !demoFiles.length && existsSync(p('test/app/fixtures/neg-dossier.json'))) demoFiles.push(p('test/app/fixtures/neg-dossier.json'));
 const negDemos = [];
 for (const f of demoFiles) {
   try {
@@ -211,9 +219,10 @@ const meta = { version: VERSION, acknowledged, built: new Date().toISOString(), 
 // per JSONP (src/app/lib/sparql.js); der Endpunkt sendet keine CORS-Freigabe, fetch() aus file:// ist blockiert.
 // connect-src: zusätzlich die Ursprünge der Versionsangabe, nur wenn eine Quelle eingerichtet ist (Manifest auf GitHub Pages,
 // ersatzweise api.github.com).
+// Online-Leseversion: keine Abfragen, daher keine fremden Ursprünge.
 const csp = [
-  "default-src 'none'", "script-src 'unsafe-inline' https://publications.europa.eu/webapi/rdf/sparql", "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:',
-  `connect-src https://publications.europa.eu${UPDATE_INFO ? ' ' + UPDATE_INFO.origins.join(' ') : ''} data: blob:`, 'worker-src blob:', "base-uri 'none'", "form-action 'none'",
+  "default-src 'none'", `script-src 'unsafe-inline'${ONLINE ? '' : ' https://publications.europa.eu/webapi/rdf/sparql'}`, "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:',
+  `connect-src ${ONLINE ? '' : 'https://publications.europa.eu'}${UPDATE_INFO ? ' ' + UPDATE_INFO.origins.join(' ') : ''}${ONLINE ? '' : ' '}data: blob:`, 'worker-src blob:', "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
 const htmlOut = `<!DOCTYPE html>
@@ -222,7 +231,7 @@ const htmlOut = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
-<meta name="description" content="SGK-Navigator: Änderungen am Schengener Grenzkodex nachverfolgen, vergleichen und exportieren.">
+${ONLINE ? '<meta name="referrer" content="no-referrer">\n' : ''}<meta name="description" content="SGK-Navigator: Änderungen am Schengener Grenzkodex nachverfolgen, vergleichen und exportieren.">
 <title>SGK-Navigator</title>
 <link rel="icon" type="image/svg+xml" href="${favicon}">
 <style>${fontCss}</style>
@@ -241,16 +250,16 @@ ${derogations ? `<script type="application/octet-stream" id="sgk-derogations" da
 ${rationale ? `<script type="application/octet-stream" id="sgk-rationale" data-enc="gz64">${gz(rationale)}</script>` : ''}
 ${forms ? `<script type="application/octet-stream" id="sgk-forms" data-enc="gz64">${gz(forms)}</script>` : ''}
 ${negDemos.map((x) => `<script type="application/octet-stream" class="neg-demo" id="neg-demo-${x.key}" data-enc="gz64" data-key="${x.key}" data-src="${x.file}" data-title="${attr(x.d.short || x.d.title)}" data-procedure="${attr(x.d.procedure)}" data-docs="${x.d.documents.length}" data-rows="${x.d.rows.length}" data-from="${attr((x.d.documents.map((y) => y.date).filter(Boolean).sort()[0]) || '')}" data-to="${attr((x.d.documents.map((y) => y.date).filter(Boolean).sort().slice(-1)[0]) || '')}">${gz(x.d)}</script>`).join('\n')}
-<script type="application/octet-stream" id="neg-pdfjs" data-enc="gz64t">${gzText(pdfjsLib)}</script>
+${ONLINE ? '' : `<script type="application/octet-stream" id="neg-pdfjs" data-enc="gz64t">${gzText(pdfjsLib)}</script>
 <script type="application/octet-stream" id="neg-pdfworker" data-enc="gz64t">${gzText(pdfjsWorker)}</script>
-<script>${js.replace(/<\/script/gi, '<\\/script')}</script>
+`}<script>${js.replace(/<\/script/gi, '<\\/script')}</script>
 </body>
 </html>
 `;
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, htmlOut);
 const size = statSync(OUT).size;
-console.log(`Verhandlung: Beispiel-Dossiers ${negDemos.length ? negDemos.map((x) => x.file + ' (' + x.d.rows.length + ' Zeilen)').join(', ') : 'keine'} | pdf.js ${(pdfjsLib.length / 1024).toFixed(0)} KB + Worker ${(pdfjsWorker.length / 1024).toFixed(0)} KB (komprimiert eingebettet)`);
+console.log(ONLINE ? 'Online-Leseversion: ohne Modul Verhandlung, ohne Netzabfragen' : `Verhandlung: Beispiel-Dossiers ${negDemos.length ? negDemos.map((x) => x.file + ' (' + x.d.rows.length + ' Zeilen)').join(', ') : 'keine'} | pdf.js ${(pdfjsLib.length / 1024).toFixed(0)} KB + Worker ${(pdfjsWorker.length / 1024).toFixed(0)} KB (komprimiert eingebettet)`);
 console.log(`Werke: ${works.map((x) => x.w.id + ' (' + x.dataset.stages.length + ' Stände)').join(', ') || 'keine'} | Zusatzdaten: ${[derogations && 'derogations', rationale && 'rationale', forms && 'forms'].filter(Boolean).join(', ') || 'keine'}`);
 console.log(`Version ${VERSION} | Quelle neuer Versionen: ${UPDATE_INFO ? UPDATE_INFO.endpoint + (UPDATE_INFO.fallback ? ', ersatzweise ' + UPDATE_INFO.fallback.endpoint : '') : 'keine (Funktion aus)'}`);
 console.log(`${OUT.replace(ROOT + '/', '')}: ${(size / 1024 / 1024).toFixed(2)} MB | Daten: ${useFix ? 'Fixtures' : 'data/'}${status ? ' (' + status + ')' : ''} | Kern: ${existsSync(coreModel) && !FORCE_FIX_CORE ? 'src/core' : 'Ersatz'} | Stände ${dataset.stages.length}, Einheiten ${Object.keys(dataset.units).length}`);

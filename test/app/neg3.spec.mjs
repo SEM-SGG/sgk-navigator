@@ -145,7 +145,7 @@ test('Kürzel: einmal abfragen beim ersten Speichern einer Position, in der Doss
   await nav(page, `#/synopse?ds=${id}&r=${row}&ui=de`);
   await page.fill('#pos-text', 'Neue Begründung mit Kürzel.');
   await page.locator('#pos-save').click();
-  await expect(page.locator('#nby-h')).toHaveText('Ihr Kürzel');
+  await expect(page.locator('#nby-h')).toHaveText('Dein Kürzel');
   await page.fill('#by-input', 'TB');
   await page.locator('#by-ok').click();
   await expect.poll(async () => (await dossier(page)).positions[row].text).toBe('Neue Begründung mit Kürzel.');

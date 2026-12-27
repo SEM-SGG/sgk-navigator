@@ -72,7 +72,7 @@ test('Neue Version: Hinweis oben im Inhaltsbereich, Link auf das Release-Asset, 
   await expect(n).toBeVisible();
   await expect(n).toHaveAttribute('role', 'status');
   await expect(n).toContainText('Eine neue Version des SGK-Navigators ist verfügbar (Stand 12. Dezember 2026).');
-  await expect(n).toContainText('Heruntergeladene Datei im selben Browser öffnen; Ihre Uploads, Notizen und Positionen bleiben im Browser erhalten.');
+  await expect(n).toContainText('Heruntergeladene Datei im selben Browser öffnen; deine Uploads, Notizen und Positionen bleiben im Browser erhalten.');
   const a = page.locator('#update-download');
   await expect(a).toHaveText('Neue Version herunterladen');
   await expect(a).toHaveAttribute('href', DL);
@@ -175,7 +175,7 @@ test('Fehler beim automatischen Start still; manuelle Prüfung in «Info» mit v
     [429, 'nimmt im Moment keine weiteren Anfragen an'],
     [500, 'Der Dienst meldet den Fehler 500.'],
     [{ tag_name: 'x' }, 'keine lesbare Versionsangabe'],
-    [release('v2026.11.18'), 'Sie verwenden die neueste Version (2026.11.18).'],
+    [release('v2026.11.18'), 'Du verwendest die neueste Version (2026.11.18).'],
   ];
   for (const [a, text] of cases) {
     answer = a;

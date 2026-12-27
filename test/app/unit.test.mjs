@@ -14,8 +14,8 @@ test('Zitierweise SPEC §7.2', () => {
   assert.equal(cite(art8, 'p3.a.i', 'de'), 'Art. 8 Abs. 3 Bst. a Ziff. i SGK');
   assert.equal(cite(art8, 'p3.a.i', 'fr'), 'art. 8, par. 3, point a) i), CFS');
   assert.equal(cite(art8, 'p3.a.i', 'en'), 'Article 8(3)(a)(i) SBC');
-  assert.equal(cite({ type: 'annex', num: 'V' }, 'ptB', 'de'), 'Anhang V Teil B SGK');
-  assert.equal(cite({ type: 'annex', num: 'V' }, 'ptB', 'en'), 'Annex V, Part B, SBC');
+  assert.equal(cite({ type: 'annex', num: 'V', path: [] }, 'ptB', 'de'), 'Anhang V Teil B SGK');
+  assert.equal(cite({ type: 'annex', num: 'V', path: [] }, 'ptB', 'en'), 'Annex V, Part B, SBC');
   assert.equal(cite({ type: 'article', num: '8a' }, null, 'fr'), 'art. 8 bis, CFS');
   assert.equal(cite(art8, 'p3.ba', 'fr'), 'art. 8, par. 3, point b bis), CFS');
   assert.equal(cite({ type: 'article', num: '6' }, 'p1.s2', 'de'), 'Art. 6 Abs. 1 Unterabs. 2 SGK');
@@ -39,11 +39,11 @@ test('Wort-Diff: Einfügung und Streichung, Tags bleiben erhalten', () => {
   assert.equal(diffText('a &amp; b', 'a &amp; b').changed, false);
 });
 test('Suche: Verweise', () => {
-  assert.deepEqual(parseRef('8'), { type: 'article', num: '8', par: null });
-  assert.deepEqual(parseRef('Art. 8a'), { type: 'article', num: '8a', par: null });
-  assert.deepEqual(parseRef('art. 8 bis'), { type: 'article', num: '8a', par: null });
-  assert.deepEqual(parseRef('Anhang V'), { type: 'annex', num: 'V' });
-  assert.deepEqual(parseRef('Art. 8 Abs. 3'), { type: 'article', num: '8', par: '3' });
+  assert.deepEqual(parseRef('8'), { type: 'article', num: '8', path: [] });
+  assert.deepEqual(parseRef('Art. 8a'), { type: 'article', num: '8a', path: [] });
+  assert.deepEqual(parseRef('art. 8 bis'), { type: 'article', num: '8a', path: [] });
+  assert.deepEqual(parseRef('Anhang V'), { type: 'annex', num: 'V', path: [] });
+  assert.deepEqual(parseRef('Art. 8 Abs. 3'), { type: 'article', num: '8', path: [{ types: ['par'], v: '3' }] });
   assert.equal(parseRef('Reisegenehmigung'), null);
 });
 test('Daten ausgeschrieben, Bereinigung', () => {

@@ -2,9 +2,10 @@
 // Pluralformen: { one, other }. Platzhalter: {name}. In guide.*: [[schlüssel]] setzt den Namen eines Bedienelements ein.
 import personal from './de-personal.js';
 import suche from './de-suche.js';
+import { share, online } from './de-share.js';
 
 export default {
-  personal, suche,
+  personal, suche, share, online,
   app: {
     subtitle: 'Änderungen am Schengener Grenzkodex',
     fixtures: 'Beispieldaten: Dieser Build enthält Testdaten, nicht den Text des SGK.',
@@ -78,9 +79,13 @@ export default {
     derivedTip: 'Kein amtlicher Titel; Kurzbeschrieb aus dem Inhalt abgeleitet', derivedShort: 'Inhalt:',
     noTitle: 'Ohne Titel im Amtsblatt. Inhalt:',
     search: {
-      label: 'Suche', placeholder: 'Art. 8a, Anhang V oder Stichwort', reset: 'Suche zurücksetzen',
+      label: 'Suche', placeholder: 'Art. 8 Abs. 3 oder Stichwörter', reset: 'Suche zurücksetzen',
       units: { one: '{n} Einheit', other: '{n} Einheiten' }, hits: { one: '{n} Textstelle', other: '{n} Textstellen' },
       first: '(erste {n})', none: 'Keine Treffer im gewählten Stand.',
+      tip: 'Fundstelle («Art. 8 Abs. 3 Bst. a», «6(1)(b)», «Art. 14 EES-VO») oder Wörter. Mehrere Wörter müssen in derselben Bestimmung stehen; Anführungszeichen suchen die genaue Wortfolge.',
+      nearest: '{wanted} gibt es im gewählten Stand nicht. Angezeigt wird {cite}.',
+      others: 'Weitere Rechtsakte', othersNote: 'Treffer im jeweils jüngsten Stand', othersBusy: 'Weitere Rechtsakte werden durchsucht …',
+      othersNone: 'Keine Treffer in den weiteren Rechtsakten.',
     },
     stagebar: {
       label: 'Stand', changesUnit: 'ändert diese Einheit', absent: 'Einheit in diesem Stand nicht vorhanden',
@@ -88,6 +93,7 @@ export default {
     },
     computedAt: 'berechnet per {date}',
     originBy: 'Wortlaut geprägt durch',
+    tools: 'Ansicht', toolsShow: 'Stand, Sprache und Anzeige wählen', toolsHide: 'Auswahl schliessen',
     mode: { label: 'Sicht', stand: 'Stand wählen', datum: 'Anwendbar am …', alle: 'Alle beschlossenen Änderungen' },
     date: 'Stichtag',
     redline: 'Änderungen gegenüber Vorstand',
@@ -250,9 +256,9 @@ export default {
       net: 'Für die Suche fragt das Tool bei {host} die Versionsangabe der veröffentlichten Fassung ab. Aus dem Tool werden dabei keine Daten übertragen, weder Uploads noch Notizen oder Positionen; der Dienst erhält nur die Angaben jeder Webanfrage, etwa die IP-Adresse. Die automatische Suche lässt sich hier abschalten.',
       check: 'Jetzt nach neuer Version suchen', checking: 'Suche läuft …', auto: 'Beim Start nach neuer Version suchen',
       off: 'In diesem Build ist keine Quelle für neue Versionen eingerichtet. Das Tool sucht nicht nach neuen Versionen und stellt dafür keine Netzanfragen.',
-      found: 'Eine neue Version ist verfügbar (Stand {date}).', latest: 'Sie verwenden die neueste Version ({version}).',
+      found: 'Eine neue Version ist verfügbar (Stand {date}).', latest: 'Du verwendest die neueste Version ({version}).',
       notice: 'Eine neue Version des SGK-Navigators ist verfügbar (Stand {date}).',
-      how: 'Heruntergeladene Datei im selben Browser öffnen; Ihre Uploads, Notizen und Positionen bleiben im Browser erhalten.',
+      how: 'Heruntergeladene Datei im selben Browser öffnen; deine Uploads, Notizen und Positionen bleiben im Browser erhalten.',
       download: 'Neue Version herunterladen', later: 'Später erinnern', close: 'Hinweis schliessen',
       whatsNew: 'Was ist neu',
       netFallback: 'Für die Suche fragt das Tool bei {host} (Projektseite auf GitHub Pages) die Versionsangabe der veröffentlichten Fassung ab, ersatzweise bei {fallback}. Aus dem Tool werden dabei keine Daten übertragen, weder Uploads noch Notizen oder Positionen; der Dienst erhält nur die Angaben jeder Webanfrage, etwa die IP-Adresse. Die automatische Suche lässt sich hier abschalten.',
@@ -418,7 +424,7 @@ export default {
         title: 'Bestimmung finden und lesen',
         steps: [
           'In der Navigation [[nav.lesen]] wählen.',
-          'Im Suchfeld links eine Nummer («8», «Art. 8a», «Anhang V») oder ein Stichwort eingeben und mit der Eingabetaste bestätigen.',
+          'Im Suchfeld links eine Fundstelle («8», «Art. 6 Abs. 1 Bst. b», «6(1)(b)», «Anhang V») oder ein oder mehrere Wörter eingeben und mit der Eingabetaste bestätigen. Wortformen findet die Suche mit («biometrische Daten» auch «biometrischen Daten»), Anführungszeichen suchen die genaue Wortfolge. Mit einer Abkürzung («Art. 14 EES-VO») geht es direkt in den anderen Rechtsakt; Treffer dort stehen unter [[read.search.others]].',
           'Im Inhaltsverzeichnis die Einheit anklicken. Die Liste lässt sich mit [[read.toc.onlyChanged]] und dem Filter [[read.toc.actFilter]] eingrenzen.',
           'Unter [[lang.legal]] die Sprache des Rechtstexts wählen (DE, FR oder EN). Die Sprache der Oberfläche bleibt unverändert.',
           'In der Standleiste den gewünschten Stand anklicken. Der gewählte Stand ist schwarz umrandet und blau unterstrichen.',
@@ -490,14 +496,13 @@ export default {
         ],
       },
       links: {
-        title: 'Deep Links weitergeben',
+        title: 'Links und Zitate weitergeben',
         steps: [
-          'Die gewünschte Stelle einstellen: Ansicht, Einheit, Bestimmung, Stand und Sprachen.',
-          'In der Adresszeile den Teil ab «#» kopieren.',
-          'Den kopierten Teil zusammen mit dem Hinweis auf die Datei sgk-navigator.html weitergeben.',
-          'Empfängerinnen und Empfänger öffnen ihre Kopie der Datei und hängen den Teil an die Adresse an.',
+          'Die gewünschte Stelle einstellen: Bestimmung anklicken oder Vergleich wählen, dazu Stand und Sprache.',
+          '[[share.link]] wählen und den Link in eine Nachricht oder ein Dokument einfügen. Wer ihn anklickt, sieht dieselbe Stelle in der Online-Leseversion, ohne Download.',
+          'Für den Wortlaut [[share.quote]] wählen. Kopiert wird der Text der Bestimmung mit Fundstelle und Stand.',
         ],
-        after: 'Der Link enthält auch die Oberflächensprache (Parameter «ui»).',
+        after: 'Der Link hält den gezeigten Stand fest: Er zeigt denselben Wortlaut, auch wenn später eine neue Fassung dazukommt. In Word und Outlook erscheint er als Fundstelle, zum Beispiel «Art. 8 Abs. 3 SGK». Für selbst hochgeladene Fassungen, selbst hinzugefügte Rechtsakte und die Vorschau eines Vorschlags gibt es keinen Link, weil sie nur in deinem Browser liegen.',
       },
       uebersicht: {
         title: 'Übersicht nutzen',

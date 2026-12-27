@@ -41,7 +41,7 @@ Diese Befehle laufen vor jedem Pull Request, in dieser Reihenfolge, im Wurzelver
 | `npm run test:app:unit` | `fail 0`; ohne Ordner `test/app/fixtures-live/` 9 übersprungen |
 | `npm run test:neg` | `fail 0`; ohne Ordner `raw-neg/` 9 übersprungen |
 | `node build.mjs --version <x> --out dist/SGK-Navigator.html` | `dist/SGK-Navigator.html: … MB \| Daten: data/ …`, ohne `WARNUNG` |
-| `node scripts/build-site.mjs --version <x> --file dist/SGK-Navigator.html --out dist/site` | `Download-Seite dist/site: Version <x> …, Produktdokumentation dokumentation.html` |
+| `node scripts/build-site.mjs --version <x> --file dist/SGK-Navigator.html --out dist/site` | `Download-Seite dist/site: Version <x> …, Produktdokumentation dokumentation.html, Online-Leseversion online.html` |
 | `npm run test:app:ci` | `105 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
 | `node scripts/fassungen/probe-fassung.mjs --test` | jede Testgruppe bestanden, Exit-Code 0 |
 

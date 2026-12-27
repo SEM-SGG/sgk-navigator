@@ -59,10 +59,24 @@ export function Field({ label, children, wide }) {
   return html`<label class=${'field' + (wide ? ' field-wide' : '')}><span class="field-label">${label}</span>${children}</label>`;
 }
 
-export function Notice({ kind = 'info', title, children, icon }) {
+/** Schmaler Bildschirm (unter 672 px, wie styles.css): true oder false, folgt der Fenstergrösse. */
+export function useNarrow() {
+  const mq = useMemo(() => window.matchMedia('(max-width: 671px)'), []);
+  const [narrow, set] = useState(mq.matches);
+  useEffect(() => {
+    const f = () => set(mq.matches);
+    f();
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, [mq]);
+  return narrow;
+}
+
+/** Hinweis; fold: nur der Titel sichtbar, Text auf Antippen (schmale Bildschirme). */
+export function Notice({ kind = 'info', title, children, icon, fold = false }) {
   return html`<div class=${'notice notice-' + kind} role=${kind === 'error' ? 'alert' : 'note'}>
     <${Icon} name=${icon || (kind === 'warning' || kind === 'computed' ? 'warning' : kind === 'error' ? 'warning' : kind === 'success' ? 'check-circle' : 'info')} />
-    <div>${title ? html`<strong>${title}</strong> ` : null}${children}</div>
+    ${fold && title ? html`<details><summary><strong>${title}</strong></summary>${children}</details>` : html`<div>${title ? html`<strong>${title}</strong> ` : null}${children}</div>`}
   </div>`;
 }
 

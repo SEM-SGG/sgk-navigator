@@ -2,6 +2,21 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.27 (27. Dezember 2026)
+
+- Der Navigator lässt sich online lesen, ohne Download und auch auf dem Telefon: Schaltfläche «Online lesen» auf der Download-Seite. Eigene Fassungen, weitere Rechtsakte und das Modul Verhandlung gibt es nur in der Datei zum Herunterladen.
+- «Link kopieren» gibt eine Bestimmung oder einen Vergleich weiter: Ein Klick öffnet dieselbe Stelle im selben Stand in der Online-Leseversion. «Zitat kopieren» kopiert den Wortlaut mit Fundstelle und Stand.
+- Die Suche versteht Fundstellen wie «Art. 6 Abs. 1 Bst. b» oder «6(1)(b)», findet andere Wortformen und mehrere Wörter in derselben Bestimmung und zeigt auch Treffer in den anderen Rechtsakten. «Art. 14 EES-VO» führt direkt dorthin.
+- Auf dem Telefon steht der Wortlaut auf dem ersten Bildschirm: Stand, Sprache und Darstellung sind unter «Ansicht» eingeklappt, die Chronologie öffnet sich unterhalb des Texts.
+- Die deutsche Oberfläche spricht dich überall mit «du» an.
+
+### Français
+
+- Le Navigator peut se lire en ligne, sans téléchargement et aussi sur le téléphone : bouton « Lire en ligne » sur la page de téléchargement. Les versions importées, d’autres actes et le module Négociation existent uniquement dans le fichier à télécharger.
+- « Copier le lien » transmet une disposition ou une comparaison : un clic ouvre le même passage, dans le même état, dans la version de lecture en ligne. « Copier la citation » copie le libellé avec la référence et l’état.
+- La recherche comprend des références comme « art. 6, par. 1, point b) » ou « 6(1)(b) », trouve les autres formes des mots et plusieurs mots dans la même disposition, et affiche aussi les résultats dans les autres actes.
+- Sur le téléphone, le libellé apparaît dès le premier écran : l’état, la langue et l’affichage sont repliés sous « Affichage », et la chronologie s’ouvre au-dessous du texte.
+
 ## 2026.12.24 (24. Dezember 2026)
 
 - Persönliche Bibliothek: Der Hinweis «Bilder im Original auf EUR-Lex prüfen» erscheint jetzt auch, wenn eine Datei Bilder nur verlinkt oder in Tabellen enthält. Für bereits eingelesene Rechtsakte liest du die Dateien oder das ZIP-Paket einmal erneut ein.

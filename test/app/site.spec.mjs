@@ -144,6 +144,19 @@ test('Download-Seite FR: Sprachwahl per Schaltfläche und Browsersprache, gespei
   await ctx.close();
 });
 
+test('Download-Seite: «Online lesen» und «Lire en ligne» öffnen die Online-Leseversion in der gewählten Sprache', async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: 'de-CH' });
+  const page = await ctx.newPage();
+  const log = await open(page);
+  await expect(page.locator('#online-fr')).toHaveAttribute('href', 'online.html#/uebersicht?ui=fr');
+  await page.click('#online-de');
+  await page.waitForFunction(() => window.__sgk && window.__sgk.ready, null, { timeout: 30000 });
+  await expect(page.locator('.modbar-online')).toContainText('Online-Leseversion');
+  expect(log.external).toEqual([]);
+  expect(log.errors).toEqual([]);
+  await ctx.close();
+});
+
 test('Download-Seite schmal (375 px): kein horizontaler Scroll, Schaltfläche volle Breite; ohne JavaScript beide Sprachen', async ({ browser }) => {
   let ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, locale: 'de-CH' });
   let page = await ctx.newPage();

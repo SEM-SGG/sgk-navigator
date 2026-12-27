@@ -2,17 +2,20 @@
 import { html } from 'htm/preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { go } from '../../state.js';
-import { ActChip, Icon, Notice, Seg, StatusTag, Empty, HelpLink, LegalLangSwitch, UnitTitle, TitleText } from '../../ui/common.js';
+import { ActChip, Icon, Notice, Seg, StatusTag, Empty, HelpLink, LegalLangSwitch, UnitTitle, TitleText, useNarrow } from '../../ui/common.js';
 import { BlockList } from '../../ui/blocks.js';
 import { BlockChronology, UnitChronology, rationaleSteps, blockSteps, unitSteps } from '../../ui/chronology.js';
 import { RationaleBox, rationaleFor } from '../../ui/rationale.js';
 import { ExportMenu, ExportCard, specModel } from '../../ui/exportmenu.js';
 import { cite } from '../../lib/cite.js';
-import { search } from '../../lib/search.js';
+import { search, splitWork } from '../../lib/search.js';
+import { canQuote } from '../../lib/share.js';
 import { fmtDate } from '../../lib/format.js';
 import { t, uiLang } from '../../lib/i18n.js';
-import { settingsStore, persistSettings } from '../../app.js';
-import { stageAt } from '../../library.js';
+import { settingsStore, persistSettings, toast } from '../../app.js';
+import { stageAt, works, workData, workAbbr } from '../../library.js';
+import { ONLINE } from '../../config/edition.js';
+import { ShareLink, QuoteButton } from '../../ui/share.js';
 import { RefsSection } from '../../ui/refsgraph.js';
 import { NoticeList } from '../../ui/notices.js';
 import { PreviewBar, usePreviewData } from './previewbar.js';
@@ -33,8 +36,8 @@ export function RatExportToggle({ data }) {
   return html`<label class="check check-sm"><input type="checkbox" id="chk-ratexport" checked=${!!st.ratExport} onChange=${(e) => { settingsStore.set({ ...st, ratExport: e.target.checked }); persistSettings(); }} />${t('rat.exportToggle')}</label>`;
 }
 export function readMode(data, route) {
-  if (route.m === 'vorschau' || (route.pv && parsePv(route.pv))) return data.hasLanguage(data.latest.id, 'en') ? 'vorschau' : 'stand';
-  return route.m === 'alle' && !data.full ? 'stand' : route.m;
+  if (!ONLINE && (route.m === 'vorschau' || (route.pv && parsePv(route.pv)))) return data.hasLanguage(data.latest.id, 'en') ? 'vorschau' : 'stand';
+  return (route.m === 'alle' && !data.full) || route.m === 'vorschau' ? 'stand' : route.m;
 }
 export function currentUnit(data, route) {
   if (route.u && data.unit(route.u)) return route.u;
@@ -90,6 +93,52 @@ function TocNode({ data, entry, kids, route, stageId, lang, activeUnit, filter }
   </li>`;
 }
 
+/** Jüngster Stand eines Rechtsakts in dieser Sprache, oder null. */
+const latestIn = (data, lang) => data.stages.findLast((s) => data.hasLanguage(s.id, lang)) || null;
+const PER_WORK = 50;
+// Treffer in einem anderen Rechtsakt gewählt: Das Inhaltsverzeichnis baut sich neu auf und bleibt auf schmalen Bildschirmen zu.
+let picked = false;
+
+/** Treffer in den weiteren Rechtsakten, je Rechtsakt eingeklappt. Läuft nach dem Zeichnen, ein Rechtsakt nach dem anderen. */
+function OtherWorks({ q, lang, current }) {
+  const [list, setList] = useState([]);
+  const [busy, setBusy] = useState(true);
+  useEffect(() => {
+    const todo = works().filter((w) => w.id !== current);
+    let timer = 0;
+    setList([]); setBusy(true);
+    const step = () => {
+      const w = todo.shift();
+      if (!w) { setBusy(false); return; }
+      try {
+        const data = workData(w.id), st = latestIn(data, lang);
+        const r = st && search(data, q, lang, st.id, PER_WORK);
+        if (r && (r.total || r.refs.length)) setList((l) => [...l, { w, data, stage: st.id, r }]);
+      } catch (e) { console.warn('Suche', w.id, e); }
+      timer = setTimeout(step, 0);
+    };
+    timer = setTimeout(step, 30);
+    return () => clearTimeout(timer);
+  }, [q, lang, current]);
+  const pick = (w, x) => (e) => { e.preventDefault(); picked = true; go({ view: 'lesen', w: w.id, u: x.unit, k: x.key, s: null, m: 'stand', d: null, act: null, a: null, b: null, pv: null, pv2: null }); };
+  return html`<section class="search-others" aria-labelledby="so-h">
+    <h2 id="so-h">${t('read.search.others')}</h2>
+    ${list.length ? html`<p class="search-sum">${t('read.search.othersNote')}</p>` : null}
+    ${list.map(({ w, data, stage, r }) => html`<details key=${w.id} data-work=${w.id}>
+      <summary><b>${workAbbr(w, uiLang())}</b> <span>${[r.refs.length ? t('read.search.units', { n: r.refs.length }) : '', r.total ? t('read.search.hits', { n: r.total }) : ''].filter(Boolean).join(', ')}${r.total > r.hits.length ? ' ' + t('read.search.first', { n: r.hits.length }) : ''}</span></summary>
+      <${HitList} data=${data} res=${r} stageId=${stage} lang=${lang} onPick=${(x) => pick(w, x)} />
+    </details>`)}
+    <p class="search-sum" role="status">${busy ? t('read.search.othersBusy') : list.length ? '' : t('read.search.othersNone')}</p>
+  </section>`;
+}
+
+function HitList({ data, res, stageId, lang, onPick }) {
+  return html`<ul>
+    ${res.refs.map((r) => html`<li><a href="#" class="sr-unit" onClick=${onPick(r)}><b>${uiCite(data, r.unit, r.key, false)}</b> <${TitleText} ti=${data.unitTitle(r.unit, lang, stageId)} lang=${lang} /></a></li>`)}
+    ${res.hits.map((h) => html`<li><a href="#" onClick=${onPick(h)}><b>${uiCite(data, h.unit, h.key, false)}</b><span class="sr-snip" lang=${lang} dangerouslySetInnerHTML=${{ __html: h.html }}></span></a></li>`)}
+  </ul>`;
+}
+
 function Toc({ data, route, stageId, lang, activeUnit }) {
   const kids = useMemo(() => buildTree(data), [data]);
   const [q, setQ] = useState(route.q || '');
@@ -108,9 +157,9 @@ function Toc({ data, route, stageId, lang, activeUnit }) {
   const res = useMemo(() => (route.q ? search(data, route.q, lang, stageId) : null), [data, route.q, lang, stageId]);
   const roots = kids.get(null) || [];
   // Unter 1056 px steht das Inhaltsverzeichnis über dem Artikel und ist einklappbar: geschlossen, sobald eine Einheit gewählt ist.
-  const [open, setOpen] = useState(() => !route.u || !!route.q);
+  const [open, setOpen] = useState(() => !picked && (!route.u || !!route.q));
   useEffect(() => { if (route.u && !route.q) setOpen(false); }, [route.u]);
-  useEffect(() => { if (route.q) setOpen(true); }, [route.q]);
+  useEffect(() => { if (route.q && !picked) setOpen(true); picked = false; }, [route.q]);
   const scrollRef = useRef();
   useEffect(() => {
     const el = scrollRef.current && scrollRef.current.querySelector('.toc-unit.is-current');
@@ -125,10 +174,21 @@ function Toc({ data, route, stageId, lang, activeUnit }) {
   }, [data, lang]);
   const submit = (e) => {
     e.preventDefault();
-    const r = search(data, q, lang, stageId);
-    if (r.refs.length === 1 && !r.hits.length) go({ view: 'lesen', u: r.refs[0].unit, k: r.refs[0].key, q: null });
-    else go({ q: q || null });
+    // Nennt die Eingabe einen Rechtsakt («Art. 14 EES-VO»), gilt die Fundstelle dort, im jüngsten Stand
+    const s = splitWork(q, works());
+    const other = s.work && s.work !== data.workId ? s.work : null;
+    const d = other ? workData(other) : data;
+    const st = other ? (latestIn(d, lang) || d.latest).id : stageId;
+    const r = search(d, s.q, lang, st);
+    const at = other ? { w: other, s: null, m: 'stand', d: null, act: null, a: null, b: null, pv: null, pv2: null } : {};
+    if (r.refs.length !== 1 || r.hits.length) { go({ ...at, ...(other ? { u: null, k: null } : {}), q: (s.work ? s.q : q.trim()) || null }); return; }
+    const [x] = r.refs;
+    if (!x.exact) toast(t('read.search.nearest', { wanted: q.trim(), cite: uiCite(d, x.unit, x.key) }), 'warning');
+    setOpen(false);
+    picked = !!other;
+    go({ ...at, view: 'lesen', u: x.unit, k: x.key, q: null });
   };
+  const pick = (x) => (e) => { e.preventDefault(); setOpen(false); go({ view: 'lesen', u: x.unit, k: x.key }); };
   const summary = res ? [
     res.refs.length ? t('read.search.units', { n: res.refs.length }) : '',
     res.total ? t('read.search.hits', { n: res.total }) : '',
@@ -141,11 +201,11 @@ function Toc({ data, route, stageId, lang, activeUnit }) {
     </button>
     <div class="toc-body" id="toc-body">
     <div class="toc-head">
-      <form class="toc-search" role="search" onSubmit=${submit}>
+      <form class=${'toc-search' + (route.q ? ' has-reset' : '')} role="search" onSubmit=${submit}>
         <label class="sr" for="toc-q">${t('read.search.label')}</label>
         <${Icon} name="search" />
-        <input id="toc-q" type="search" placeholder=${t('read.search.placeholder')} title=${t('read.search.placeholder')} value=${q} onInput=${(e) => setQ(e.target.value)} />
-        ${route.q ? html`<button type="button" class="btn-icon is-bare" aria-label=${t('read.search.reset')} title=${t('read.search.reset')} onClick=${() => { setQ(''); go({ q: null }); }}><${Icon} name="close" /></button>` : null}
+        <input id="toc-q" type="search" placeholder=${t('read.search.placeholder')} title=${t('read.search.tip')} value=${q} onInput=${(e) => setQ(e.target.value)} />
+        ${route.q ? html`<button type="button" class="btn-icon is-bare" id="toc-q-reset" aria-label=${t('read.search.reset')} title=${t('read.search.reset')} onClick=${() => { setQ(''); go({ q: null }); }}><${Icon} name="close" /></button>` : null}
       </form>
       <div class="toc-filters">
         <label class="check"><input type="checkbox" checked=${onlyChanged} onChange=${(e) => go({ ch: e.target.checked ? '1' : '0' }, { replace: true })} />${t('read.toc.onlyChanged')}</label>
@@ -157,12 +217,10 @@ function Toc({ data, route, stageId, lang, activeUnit }) {
       </div>
     </div>
     <div class="toc-scroll" ref=${scrollRef}>
-      ${res ? html`<div class="search-res" aria-live="polite">
-          <p class="search-sum">${summary || t('read.search.none')}</p>
-          <ul>
-            ${res.refs.map((r) => { const ti = data.unitTitle(r.unit, lang, stageId); return html`<li><a href="#" class="sr-unit" onClick=${(e) => { e.preventDefault(); go({ view: 'lesen', u: r.unit, k: r.key }); }}><b>${uiCite(data, r.unit, r.key, false)}</b> <${TitleText} ti=${ti} lang=${lang} /></a></li>`; })}
-            ${res.hits.map((h) => html`<li><a href="#" onClick=${(e) => { e.preventDefault(); go({ view: 'lesen', u: h.unit, k: h.key }); }}><b>${uiCite(data, h.unit, h.key, false)}</b><span class="sr-snip" lang=${lang} dangerouslySetInnerHTML=${{ __html: h.html }}></span></a></li>`)}
-          </ul>
+      ${res ? html`<div class="search-res">
+          <p class="search-sum" role="status">${summary || t('read.search.none')}</p>
+          <${HitList} data=${data} res=${res} stageId=${stageId} lang=${lang} onPick=${pick} />
+          ${works().length > 1 ? html`<${OtherWorks} q=${route.q} lang=${lang} current=${data.workId} />` : null}
         </div>`
       : html`<nav aria-label=${t('read.toc.outline')}><ul class="toc-tree">${roots.filter(filter).map((e) => e.type === 'article' || e.type === 'annex' || e.type === 'recitals'
           ? html`<${TocUnit} data=${data} entry=${e} route=${route} stageId=${stageId} lang=${lang} activeUnit=${activeUnit} />`
@@ -213,7 +271,7 @@ export function StageBar({ data, unitId, lang, value, onPick, label }) {
 }
 
 // ------------------------------------------------------------ Panel
-function ChronPanel({ data, unitId, k, lang, onClose, onPick, route, stageId }) {
+function ChronPanel({ data, unitId, k, lang, onClose, onPick, route, stageId, version, pin, stand }) {
   const [diff, setDiff] = useState(true);
   const settings = settingsStore.use();
   // Bereich «Verweise» wie bisher unter der Chronologie; Wahl «Verweise» im Schalter zeigt nur ihn (Zustand nur in der Schublade)
@@ -223,13 +281,14 @@ function ChronPanel({ data, unitId, k, lang, onClose, onPick, route, stageId }) 
   const unitLevel = k === '*';
   const spec = { ...(unitLevel ? { kind: 'unit', unit: unitId, key: null, lang } : { kind: 'block', unit: unitId, key: k, lang }), w: data.workId, pv: data.preview ? route.pv : null };
   // Unter 1312 px liegt die Schublade fixiert über dem Text; sie beginnt unter Kopf und Werkleiste, damit diese bedienbar bleiben.
+  // Unter 672 px liegt sie unten (styles.css), die gewählte Bestimmung bleibt darüber sichtbar.
   const ref = useRef();
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     const place = () => {
       const v = el.closest('.view-read');
-      el.style.top = window.matchMedia('(max-width: 1311px)').matches && v ? Math.max(0, v.getBoundingClientRect().top) + 'px' : '';
+      el.style.top = window.matchMedia('(max-width: 1311px)').matches && !window.matchMedia('(max-width: 671px)').matches && v ? Math.max(0, v.getBoundingClientRect().top) + 'px' : '';
     };
     place();
     window.addEventListener('resize', place);
@@ -249,6 +308,10 @@ function ChronPanel({ data, unitId, k, lang, onClose, onPick, route, stageId }) 
       <span class="spacer"></span>
       <${ExportMenu} data=${data} spec=${spec} model=${specModel(spec)} label=${t('export.short')} small />
       <button type="button" class="btn btn-tertiary btn-sm" onClick=${() => go({ view: 'chronik', u: unitId, k })}><${Icon} name="maximize" />${t('chron.wide')}</button>
+      <div class="panel-tools-row panel-share">
+        ${!unitLevel && canQuote(version, k) ? html`<${QuoteButton} data=${data} version=${version} unit=${unitId} k=${k} stand=${stand} small />` : null}
+        <${ShareLink} data=${data} view="lesen" route=${route} unit=${unitId} k=${k} pin=${pin} small />
+      </div>
       <div class="panel-tools-row"><${RatExportToggle} data=${data} /></div>
     </div>
     <div class="panel-body">
@@ -290,7 +353,7 @@ function ActLegend({ data, version }) {
 
 export function Read({ data: base, route }) {
   const mode = readMode(base, route);
-  const canPreview = base.hasLanguage(base.latest.id, 'en');
+  const canPreview = !ONLINE && base.hasLanguage(base.latest.id, 'en');
   const pv = usePreviewData(base, canPreview ? route : {});
   const data = mode === 'vorschau' && pv.pd ? pv.pd : base;
   const lang = route.l;
@@ -302,6 +365,9 @@ export function Read({ data: base, route }) {
   const computed = mode === 'datum' && data.full;
   const redline = route.red === '1' && !computed;
   const mainRef = useRef();
+  // Unter 672 px sind Sicht, Sprache und Standleiste eingeklappt, damit der Text auf dem ersten Bildschirm steht
+  const [tools, setTools] = useState(false);
+  const narrow = useNarrow();
 
   let version, notices = [];
   if (computed && data.workId === 'sgk') { const r = data.composeAtDate(unitId, lang, date); version = r.version; notices = r.notices; }
@@ -314,11 +380,18 @@ export function Read({ data: base, route }) {
   const changedHere = data.versions(unitId, lang).some((v) => v.stage === stageId);
   const lastChange = [...data.versions(unitId, lang)].filter((v) => data.stageIndex(v.stage) <= data.stageIndex(stageId)).pop();
 
-  useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; }, [unitId]);
+  // Unter 1056 px scrollt nicht der Textbereich, sondern die ganze Ansicht
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    const v = el.closest('.view-read');
+    if (v && v.scrollTop) v.scrollTop = 0;
+  }, [unitId]);
   useEffect(() => {
     if (!route.k || route.k === '*' || !mainRef.current) return;
     const el = mainRef.current.querySelector(`[data-k="${CSS.escape(route.k)}"]`);
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: window.matchMedia('(max-width: 671px)').matches ? 'start' : 'nearest' });
   }, [route.k, unitId]);
 
   const idx = data.unitOrder.indexOf(unitId);
@@ -328,12 +401,23 @@ export function Read({ data: base, route }) {
   const excluded = computed ? data.excludedAt(date) : [];
   const panelOpen = !!route.k;
   const st = data.stage(stageId);
+  // Link und Zitat nennen den gezeigten Stand ausdrücklich
+  const pin = mode === 'datum' ? { m: 'datum', d: date, s: null } : mode === 'stand' ? { m: 'stand', s: stageId } : { s: null };
+  const stand = computed ? `${t('read.computedAt', { date: fmtDate(date) })}, ${t('share.computed')}`
+    : data.stageLabel(stageId) + (data.isReconstructed(stageId) ? ', ' + t('share.reconstructed') : '');
+  const toolsNow = [computed ? t('read.computedAt', { date: fmtDate(date) }) : data.stageLabel(stageId, { short: true }), lang.toUpperCase()].join(' · ');
   const actList = (list) => list.map((c, i) => html`${i ? ', ' : ''}<b>${data.actCode(c)}</b>`);
 
   return html`<div class=${'view view-read' + (panelOpen ? ' has-panel' : '')}>
     <${Toc} data=${data} route=${route} stageId=${stageId} lang=${lang} activeUnit=${unitId} />
     <main class="reader" ref=${mainRef} id="main" tabindex="-1">
-      <div class="reader-tools">
+      <div class=${'reader-tools' + (tools ? ' is-open' : '')}>
+        <button type="button" class="tools-toggle" id="tools-toggle" aria-expanded=${tools ? 'true' : 'false'} aria-controls="reader-tools-body" title=${tools ? t('read.toolsHide') : t('read.toolsShow')} onClick=${() => setTools(!tools)}>
+          <${Icon} name="filter" /><span class="toc-toggle-l">${t('read.tools')}</span>
+          <span class="toc-toggle-cur">${toolsNow}</span>
+          <${Icon} name=${tools ? 'chevron-up' : 'chevron-down'} />
+        </button>
+        <div class="reader-tools-body" id="reader-tools-body">
         <div class="toolbar">
           <div class="tool-group">
             <span class="tool-label" id="lbl-mode">${t('read.mode.label')}</span>
@@ -343,7 +427,7 @@ export function Read({ data: base, route }) {
               ...(base.full ? [{ value: 'alle', label: t('read.mode.alle') }] : []),
             ]} />
           </div>
-          <button type="button" class=${'btn btn-secondary pv-toggle' + (mode === 'vorschau' ? ' is-on' : '')} id="btn-preview" disabled=${!canPreview} aria-pressed=${mode === 'vorschau' ? 'true' : 'false'} title=${canPreview ? t('preview.modeTip') : t('update.st.noLangs', { langs: 'EN' })} onClick=${() => setMode(mode === 'vorschau' ? 'stand' : 'vorschau')}><${Icon} name="eye" />${t('preview.mode')}</button>
+          ${ONLINE ? null : html`<button type="button" class=${'btn btn-secondary pv-toggle' + (mode === 'vorschau' ? ' is-on' : '')} id="btn-preview" disabled=${!canPreview} aria-pressed=${mode === 'vorschau' ? 'true' : 'false'} title=${canPreview ? t('preview.modeTip') : t('update.st.noLangs', { langs: 'EN' })} onClick=${() => setMode(mode === 'vorschau' ? 'stand' : 'vorschau')}><${Icon} name="eye" />${t('preview.mode')}</button>`}
           ${mode === 'datum' ? html`<label class="tool-group"><span class="tool-label">${t('read.date')}</span><input type="date" id="read-date" value=${date} onChange=${(e) => go({ d: e.target.value || null }, { replace: true })} /></label>` : null}
           <span class="spacer"></span>
           <div class="tool-cluster"><${LegalLangSwitch} data=${data} route=${route} /><${HelpLink} sec="lesen" /></div>
@@ -355,6 +439,7 @@ export function Read({ data: base, route }) {
         </div>
         ${mode === 'stand' ? html`<${StageBar} data=${data} unitId=${unitId} lang=${lang} value=${stageId} onPick=${(s) => go({ s }, { replace: true })} />` : null}
         ${mode === 'vorschau' ? html`<${PreviewBar} base=${base} route=${route} pd=${pv.pd} err=${pv.err} busy=${pv.busy} view="lesen" />` : null}
+        </div>
       </div>
 
       <article class="unit">
@@ -370,7 +455,7 @@ export function Read({ data: base, route }) {
           ${mode === 'alle' ? html`<${Notice} kind="info" title=${t('read.notice.allTitle')}>
               ${t('read.notice.allText', { stage: data.stageName(stageId) })}${pendingActs.length ? html` ${t('read.notice.allPending')} ${actList(pendingActs)}.` : ' ' + t('read.notice.allNonePending')}
             </${Notice}>` : null}
-          ${!computed && data.isReconstructed(stageId) ? html`<${Notice} kind="warning" title=${data.isConsolidatedBase(st) ? t('read.notice.supplementedTitle') : t('read.notice.reconTitle')}>
+          ${!computed && data.isReconstructed(stageId) ? html`<${Notice} kind="warning" fold=${narrow} title=${data.isConsolidatedBase(st) ? t('read.notice.supplementedTitle') : t('read.notice.reconTitle')}>
               ${data.sourceNote(stageId) || t('read.notice.reconText')}
             </${Notice}>` : null}
           ${redline && !changedHere ? html`<${Notice} kind="info">${t('read.notice.notChanged')} ${lastChange && lastChange.stage !== data.stages[0].id ? html`${t('read.notice.lastChange')} <button type="button" class="link" onClick=${() => go({ s: lastChange.stage }, { replace: true })}>${data.stageLabel(lastChange.stage)}</button>.` : t('read.notice.unchangedSinceBase')}</${Notice}>` : null}
@@ -383,6 +468,7 @@ export function Read({ data: base, route }) {
               <${ActLegend} data=${data} version=${version} />
               <div class="unit-actions">
                 <button type="button" class="btn btn-secondary" onClick=${() => go({ k: '*' })}><${Icon} name="clock" />${t('read.unitChron')}</button>
+                <${ShareLink} data=${data} view="lesen" route=${route} unit=${unitId} k=${null} pin=${pin} />
                 <button type="button" class="btn btn-primary" onClick=${() => go(mode === 'vorschau' ? { view: 'vergleich', u: unitId, k: null, cm: 'vorschau', a: null, b: null } : { view: 'vergleich', u: unitId, k: null, a: prevStage ? (lastChange && lastChange.stage === stageId ? prevStage.id : data.stages[0].id) : data.stages[0].id, b: stageId })}><${Icon} name="columns" />${t('read.compare')}</button>
               </div>
             </div>
@@ -397,7 +483,7 @@ export function Read({ data: base, route }) {
         </nav>
       </article>
     </main>
-    ${panelOpen ? html`<${ChronPanel} data=${data} unitId=${unitId} k=${route.k} lang=${lang} onClose=${() => go({ k: null })} onPick=${(k) => go({ k })} route=${route} stageId=${computed ? data.latest.id : stageId} />` : null}
+    ${panelOpen ? html`<${ChronPanel} data=${data} unitId=${unitId} k=${route.k} lang=${lang} onClose=${() => go({ k: null })} onPick=${(k) => go({ k })} route=${route} stageId=${computed ? data.latest.id : stageId} version=${version} pin=${pin} stand=${stand} />` : null}
   </div>`;
 }
 
@@ -421,7 +507,7 @@ export function KeySelect({ data, unitId, lang, value, onChange, id }) {
 }
 
 export function ChronikView({ data: base, route }) {
-  const canPreview = base.hasLanguage(base.latest.id, 'en');
+  const canPreview = !ONLINE && base.hasLanguage(base.latest.id, 'en');
   const pv = usePreviewData(base, canPreview ? route : {});
   const data = pv.pd || base;
   const lang = route.l;
@@ -452,7 +538,8 @@ export function ChronikView({ data: base, route }) {
               <h1 class="unit-title">${uiCite(data, unitId, k)}</h1>
               <p class="unit-meta chron-sub"><${TitleText} ti=${ti} lang=${lang} /><span class="chron-count">${t('chron.countLine', { n: nChanges })}</span></p>
             </div>
-            <div class="unit-actions"><button type="button" class="btn btn-tertiary" onClick=${() => go({ view: 'lesen', u: unitId, k: route.k })}><${Icon} name="book" />${t('chron.showInText')}</button></div>
+            <div class="unit-actions"><button type="button" class="btn btn-tertiary" onClick=${() => go({ view: 'lesen', u: unitId, k: route.k })}><${Icon} name="book" />${t('chron.showInText')}</button>
+              <${ShareLink} data=${data} view="chronik" route=${route} unit=${unitId} k=${k} /></div>
           </header>
           <div class="chron-wide">
             ${data.preview ? html`<${Notice} kind="computed" title=${t('preview.noticeTitle')}>${t('preview.chronNote', { stage: data.stageLabel(data.preview.runs[0].stage) })} <button type="button" class="link" onClick=${() => go({ pv: null, pv2: null })}>${t('preview.leave')}</button></${Notice}>` : null}

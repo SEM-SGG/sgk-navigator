@@ -7,11 +7,13 @@ import { Data } from './data.js';
 import { workData, validWork, workById } from './library.js';
 import { readDossier, listStore, loadList } from './modules/neg/store.js';
 import { demoList, embeddedDemo, docsOfTrack } from './modules/neg/core.js';
+import { ONLINE } from './config/edition.js';
 import { todayIso } from './lib/format.js';
 import { workNum } from './modules/sgk/workbar.js';
 
 /** "d-2024-0670~council~latest" -> { dossier, track, doc|null } */
 export function parsePv(pv) {
+  if (ONLINE) return null; // Leseversion ohne Vorschau: Links mit Vorschau zeigen den geltenden Stand
   const [dossier, track, doc] = String(pv || '').split('~');
   if (!dossier || !track) return null;
   return { dossier, track, doc: doc && doc !== 'latest' ? doc : null };
