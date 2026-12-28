@@ -8,6 +8,7 @@ import { go } from '../../state.js';
 import { ActChip, StatusTag, Icon, TitleText } from '../../ui/common.js';
 import { BlockList } from '../../ui/blocks.js';
 import { cite } from '../../lib/cite.js';
+import { ONLINE } from '../../config/edition.js';
 import { t, tx, uiLang } from '../../lib/i18n.js';
 
 /** Mini-Auszeichnung: [[schlüssel]] → Name des Bedienelements fett; **text** → fett; {de|text} → Text in anderer Sprache (lang). */
@@ -26,7 +27,9 @@ export function rich(str) {
 }
 const list = (key) => { const v = tx(key); return Array.isArray(v) ? v : []; };
 
-const TASKS = ['werke', 'bibliothek', 'lesen', 'chronologie', 'verweise', 'vergleich', 'sprachvergleich', 'sichten', 'anwendbarkeit', 'begruendung', 'formulare', 'vorschau', 'export', 'textexport', 'aktualisieren', 'projekt', 'version', 'links', 'uebersicht'];
+// In der Online-Leseversion fehlen Funktionen, die Eigenes speichern oder das Netz abfragen.
+const OFFLINE_TASKS = ['bibliothek', 'vorschau', 'aktualisieren', 'projekt', 'version'];
+const TASKS = ['werke', 'bibliothek', 'lesen', 'chronologie', 'verweise', 'vergleich', 'sprachvergleich', 'sichten', 'anwendbarkeit', 'begruendung', 'formulare', 'vorschau', 'export', 'textexport', 'aktualisieren', 'projekt', 'version', 'links', 'uebersicht'].filter((x) => !ONLINE || !OFFLINE_TASKS.includes(x));
 const SECTIONS = ['zweck', 'grundbegriffe', 'aufgaben', 'legende', 'zitierweise', 'tastatur', 'grenzen'];
 
 function Steps({ id }) {
@@ -171,7 +174,7 @@ export function GuideView({ data, route }) {
 
     <section class="g-sec" id="g-zweck" tabindex="-1" aria-labelledby="gs-zweck">
       <h2 id="gs-zweck">${t('guide.sec.zweck')}</h2>
-      ${list('guide.zweck.text').map((p) => html`<p>${rich(p)}</p>`)}
+      ${list('guide.zweck.text').map((p, i) => html`<p>${ONLINE && i === 1 ? t('online.info') : rich(p)}</p>`)}
       <div class="notice notice-warning" role="note"><${Icon} name="warning" /><div><strong>${t('info.liability.lead')}</strong> ${t('info.liability.text', { mode: t('read.mode.datum') })}</div></div>
     </section>
 

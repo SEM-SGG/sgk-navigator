@@ -24,6 +24,8 @@ export default function () {
   // Hinweis auf neue Versionen (test/app/version.spec.mjs): Quelle gesetzt, Version fest
   run(['--update-source', 'github-release:sgg-test/sgk-navigator-test', '--version', '2026.11.18', '--out', 'test/app/out/sgk-navigator-update.html']);
   run(['--update-source', 'manifest:https://example.org/sgk/version.json', '--version', '2026.11.18', '--out', 'test/app/out/sgk-navigator-update-manifest.html']);
+  // Online-Leseversion (test/app/online.spec.mjs), fester Datenstand
+  run(['--online', '--until-stage', UNTIL_STAGE, '--version', '2026.11.18', '--out', 'test/app/out/sgk-navigator-online.html']);
   // Vorgabe aus src/app/config/update-source.js (Manifest auf GitHub Pages SEM-SGG, ersatzweise Releases-API), wie der Auslieferungsbuild
   run(['--update-source', 'default', '--version', '2026.11.18', '--out', 'test/app/out/sgk-navigator-update-default.html']);
 }

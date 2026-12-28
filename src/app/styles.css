@@ -394,6 +394,13 @@ del { text-decoration: line-through; text-decoration-thickness: 1px; text-decora
 .search-res li a:hover { background: var(--surface-hover); }
 .search-res li a:hover b { text-decoration: underline; }
 .sr-snip { display: block; color: var(--ink); font-family: var(--font-serif); font-size: 13px; margin-top: var(--space-xxs); }
+.toc-search.has-reset input::-webkit-search-cancel-button { display: none; }
+.search-others { margin-top: var(--space-md); border-top: 1px solid var(--border-strong); padding-top: var(--space-sm); }
+.search-others h2 { font-size: 13px; font-weight: 600; line-height: 1.4; margin: 0 var(--space-xs); }
+.search-others details { border-bottom: 1px solid var(--hairline); }
+.search-others summary { cursor: pointer; padding: var(--space-sm) var(--space-xs); font-size: 13px; }
+.search-others summary:hover { background: var(--surface-hover); }
+.search-others summary span { color: var(--ink-muted); }
 mark { background: var(--highlight); color: inherit; padding: 0 1px; box-shadow: inset 0 -2px 0 var(--primary); }
 
 .reader { overflow: auto; min-height: 0; outline: none; }
@@ -404,6 +411,8 @@ mark { background: var(--highlight); color: inherit; padding: 0 1px; box-shadow:
 .reader-tools .toolbar .btn-icon:not(.is-bare) { width: var(--size-control-md); height: var(--size-control-md); }
 .reader-tools .toolbar { align-items: center; }
 .reader-tools .toolbar + .toolbar { margin-top: var(--space-xs); }
+/* Schalter der Steuerleiste: nur unter 672 px */
+.tools-toggle { display: none; }
 /* Standleiste (Carbon StageBar): Stände als Schaltflächen, gewählt mit Rahmen ink und Unterkante primary; bricht um */
 .stagebar-wrap { margin-top: var(--space-sm); }
 .stagebar { display: flex; flex-wrap: wrap; row-gap: var(--space-xxs); }
@@ -818,6 +827,11 @@ body:has(.drawer) .toasts { left: auto; right: var(--space-md); transform: none;
 
 /* ================================================================== Modul-Umschalter (Utility-Leiste, Carbon UiShell) */
 .modbar { flex: none; display: flex; align-items: stretch; gap: 0; height: var(--size-utility-bar); padding: 0 var(--space-md); background: var(--surface-1); border-bottom: 1px solid var(--hairline); font-size: 12px; letter-spacing: 0.32px; }
+.modbar-online { display: flex; align-items: center; gap: var(--space-md); margin: 0; min-width: 0; font-size: 12px; letter-spacing: 0.32px; white-space: nowrap; }
+.modbar-online > span { font-weight: 600; }
+.modbar-online a { display: inline-flex; align-items: center; gap: var(--space-xxs); }
+.modbar-online .online-s { display: none; }
+.online-missing > * + * { margin-top: var(--space-md); }
 .modbar-tab { display: flex; align-items: center; gap: var(--space-xs); padding: 0 var(--space-md); color: var(--ink-muted); text-decoration: none; border-top: 2px solid transparent; white-space: nowrap; }
 .modbar-tab:hover { color: var(--ink); background: var(--surface-hover); text-decoration: none; }
 .modbar-tab.is-current { background: var(--canvas); color: var(--ink); border-top-color: var(--primary); }
@@ -1478,6 +1492,7 @@ h2.nsec-h .nsec-n:first-child { display: inline-flex; align-items: center; justi
 .info-list { margin: 0; padding-left: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-xs); max-width: 80ch; }
 .info-sec p + .tbl-scroll, .info-sec p + #tbl-works { margin-top: var(--space-md); }
 .panel-tools-row { flex-basis: 100%; display: flex; }
+.panel-share { flex-wrap: wrap; margin-left: calc(-1 * var(--space-xs)); }
 .panel-tools-row:empty { display: none; }
 .check-sm { font-size: 13px; }
 a.workbar-info { text-decoration: none; gap: var(--space-xxs); }
@@ -1554,6 +1569,11 @@ a.workbar-info .ico { width: 14px; height: 14px; }
 @media (max-width: 671px) {
   :root { --page-x: var(--space-md); --size-margin-gutter: 24px; }
   .modbar { display: none; }
+  .modbar.is-online { display: flex; }
+  .modbar.is-online .modbar-meta, .modbar-online .online-l { display: none; }
+  .modbar-online { width: 100%; justify-content: space-between; }
+  .modbar-online .online-s { display: inline; }
+  .modbar-online a { min-height: var(--size-utility-bar); }
   .app-head { padding-left: 0; }
   .app-head .head-menu { display: inline-flex; width: var(--size-control-lg); height: var(--size-control-lg); border-right: 1px solid var(--hairline); }
   .head-menu .ico { width: 20px; height: 20px; }
@@ -1581,7 +1601,30 @@ a.workbar-info .ico { width: 14px; height: 14px; }
   .fig-item + .fig-item, .nfig + .nfig { border-left: 0; border-top: 1px solid var(--hairline); }
   .fig-v, .nfig-v { font-size: 32px; }
   .view-overview, .wide, .unit { padding-top: var(--space-lg); }
-  .reader-tools { position: static; padding-top: var(--space-sm); }
+  .reader-tools { position: static; padding: 0; }
+  .tools-toggle { display: flex; align-items: center; gap: var(--space-xs); width: 100%; min-height: var(--size-control-lg); padding: 0 var(--space-md); border: 0; background: var(--surface-1); color: var(--ink); text-align: left; cursor: pointer; font: inherit; font-size: 14px; }
+  .tools-toggle:hover { background: var(--surface-hover); }
+  .tools-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .reader-tools-body { display: none; padding: var(--space-sm) var(--page-x); }
+  .reader-tools.is-open .reader-tools-body { display: block; }
+  .reader-tools.is-open .tools-toggle { border-bottom: 1px solid var(--hairline); }
+  /* Chronologie als Bogen am unteren Rand: Die gewählte Bestimmung bleibt darüber sichtbar */
+  /* Text zuerst: Titel kleiner, Akte und Schaltflächen unter dem Text */
+  .view-read .unit { display: flex; flex-direction: column; padding-top: var(--space-md); }
+  .view-read .unit-title { font-size: 24px; line-height: 1.33; }
+  .view-read .unit-head { margin-bottom: var(--space-sm); }
+  .view-read .unit-notes:not(:empty) { margin-bottom: 0; }
+  .view-read .unit-notes .notice { padding: var(--space-sm); }
+  .view-read .unit-notes summary { cursor: pointer; }
+  .view-read .hint { margin: var(--space-sm) 0; }
+  .view-read .unit-bar { order: 1; margin-top: var(--space-lg); }
+  .view-read .unit-nav { order: 2; margin-top: var(--space-lg); }
+  .unit-meta > span + span::before { content: none; }
+  .view-read.has-panel .panel { top: auto; height: 60vh; width: 100vw; border-top: 1px solid var(--border-strong); }
+  .view-read.has-panel .unit { padding-bottom: 65vh; }
+  /* Exportmenü im Bogen: ganze Breite am unteren Rand, sonst ragt es aus dem Bild */
+  .view-read.has-panel .panel .export-menu .menu-pop { position: fixed; top: auto; left: var(--space-md); right: var(--space-md); bottom: var(--space-md); min-width: 0; max-height: calc(100vh - 64px); overflow-y: auto; }
+  .blk { scroll-margin-top: var(--space-xs); }
   .toolbar { gap: var(--space-sm) var(--space-md); }
   .toolbar > .field, .toolbar > .tool-cluster { max-width: 100%; }
   .tool-cluster { flex-wrap: wrap; }

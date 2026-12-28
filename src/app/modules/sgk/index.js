@@ -8,6 +8,7 @@ import { InfoView } from './info.js';
 import { GuideView } from './guide.js';
 import { Bibliothek } from './bibliothek.js';
 import { WorkBar } from './workbar.js';
+import { ONLINE } from '../../config/edition.js';
 
 export const sgkModule = {
   id: 'sgk',
@@ -21,6 +22,6 @@ export const sgkModule = {
     { id: 'anleitung', labelKey: 'nav.anleitung', component: GuideView },
     { id: 'bibliothek', labelKey: 'personal.title', component: Bibliothek, hidden: true },
     { id: 'info', labelKey: 'nav.info', component: InfoView },
-  ],
+  ].filter((v) => !ONLINE || !['aktualisieren', 'bibliothek'].includes(v.id)),
   Bar: WorkBar,
 };

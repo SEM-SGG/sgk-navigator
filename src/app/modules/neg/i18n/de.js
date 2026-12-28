@@ -42,25 +42,25 @@ const base = {
       export: 'Projektdatei', exportTip: 'Dossier als Projektdatei (JSON) speichern', exportOf: 'Projektdatei von {title} speichern', import: 'Projektdatei importieren',
       head: 'Projektdatei', text: 'Die Projektdatei enthält das ganze Dossier (Fassungen, Positionen, Konsultationen). Zum Sichern und zur Übergabe an ein anderes Gerät; vertraulich behandeln.',
     },
-    noDossier: { title: 'Kein Dossier gewählt', textList: 'Wählen Sie ein Dossier aus der Liste.', textNone: 'Legen Sie ein Dossier an oder laden Sie das Beispiel.', go: 'Zu den Dossiers' },
+    noDossier: { title: 'Kein Dossier gewählt', textList: 'Wähle ein Dossier aus der Liste.', textNone: 'Lege ein Dossier an oder lade das Beispiel.', go: 'Zu den Dossiers' },
     dossiers: {
       lead: 'Ein Dossier umfasst ein Gesetzgebungsverfahren mit allen Fassungen, der Position der Schweiz und den Ämterkonsultationen.',
-      new: 'Neues Dossier', newTitle: 'Neues Dossier', create: 'Dossier anlegen', created: 'Dossier angelegt. Importieren Sie die erste Fassung.',
+      new: 'Neues Dossier', newTitle: 'Neues Dossier', create: 'Dossier anlegen', created: 'Dossier angelegt. Importiere die erste Fassung.',
       fTitle: 'Titel', fTitlePh: 'Proposal for a Regulation amending Regulation (EU) 2016/399 …', fShort: 'Kurztitel', fShortPh: 'z. B. SGK-Revision', fProc: 'Verfahrensnummer',
       demo: 'Beispiel-Dossier laden', demoTitle: 'Beispiel-Dossier laden', demoIntro: 'Die Beispiele stammen aus öffentlichen Dokumenten des Rats und der Kommission. Positionen und Konsultationen darin sind fiktiv.', demoLoad: 'Laden', demoLoaded: 'Beispiel-Dossier geladen.', demoFailed: 'Beispiel konnte nicht geladen werden: {msg}', noDemo: 'Diese Datei enthält kein Beispiel-Dossier.',
-      demoAgainTitle: 'Beispiel neu laden', demoAgainText: 'Das Beispiel-Dossier ist bereits vorhanden. Neu laden ersetzt es und verwirft Ihre Änderungen daran.', demoAgainOk: 'Neu laden',
+      demoAgainTitle: 'Beispiel neu laden', demoAgainText: 'Das Beispiel-Dossier ist bereits vorhanden. Neu laden ersetzt es und verwirft deine Änderungen daran.', demoAgainOk: 'Neu laden',
       demoNote: 'Die Beispiel-Dossiers stammen aus amtlich veröffentlichten Dokumenten (Ratsregister, EUR-Lex): SGK-Revision 2021/0428(COD), Screening 2020/0278(COD) und EU Digital Travel application 2024/0670(COD). Positionen, Konsultationen, Kommentare, die Delegationen A bis C, Sitzungen und Interventionen darin sind fiktiv.',
-      emptyTitle: 'Noch kein Dossier', emptyText: 'Legen Sie ein Dossier an und importieren Sie die erste Fassung, oder laden Sie das Beispiel-Dossier zum Ausprobieren.',
+      emptyTitle: 'Noch kein Dossier', emptyText: 'Lege ein Dossier an und importiere die erste Fassung, oder lade das Beispiel-Dossier zum Ausprobieren.',
       colTitle: 'Dossier', colProc: 'Verfahren', colDocs: 'Fassungen', colRows: 'Zeilen', colPos: 'Positionen', colClass: 'Einstufung', colUpdated: 'Geändert', colActions: 'Aktionen',
       open: 'Öffnen', deleteOf: '{title} löschen', deleteTitle: 'Dossier löschen', deleteOk: 'Löschen',
-      deleteText: 'Dossier «{title}» mit allen Fassungen, Positionen und Konsultationen aus diesem Browser löschen? Exportieren Sie vorher eine Projektdatei, wenn Sie die Daten behalten wollen.',
+      deleteText: 'Dossier «{title}» mit allen Fassungen, Positionen und Konsultationen aus diesem Browser löschen? Exportiere vorher eine Projektdatei, wenn du die Daten behalten willst.',
       deleteDemoText: 'Beispiel-Dossier «{title}» löschen? Es lässt sich jederzeit neu laden.', deleted: 'Dossier gelöscht.',
       overwriteTitle: 'Dossier überschreiben', overwriteText: 'Dossier «{title}» (geändert am {date}) ist bereits vorhanden. Mit der Projektdatei (Stand {newDate}) überschreiben? Änderungen seit dem Export gehen verloren.', overwriteOk: 'Überschreiben',
       imported: 'Projektdatei importiert: {title}.', importWarn: '{n} Hinweise beim Prüfen.', importBad: 'Keine gültige Projektdatei des Verhandlungsmoduls: {msg}',
       notFound: 'Dossier nicht gefunden.', noDbTitle: 'Speichern im Browser nicht möglich.', noDbText: 'Dieser Browser erlaubt für diese Datei keinen lokalen Speicher. Änderungen gehen beim Schliessen verloren: Projektdatei regelmässig exportieren.',
     },
     syn: {
-      emptyTitle: 'Dieses Dossier enthält noch keine Fassung', emptyText: 'Importieren Sie eine Vier-Spalten-Tabelle, einen Kompromissvorschlag oder den Kommissionsvorschlag (PDF, Word oder EUR-Lex-HTML).',
+      emptyTitle: 'Dieses Dossier enthält noch keine Fassung', emptyText: 'Importiere eine Vier-Spalten-Tabelle, einen Kompromissvorschlag oder den Kommissionsvorschlag (PDF, Word oder EUR-Lex-HTML).',
       importFirst: 'Erste Fassung importieren',
       outline: 'Gliederung', outlineHide: 'Gliederung ausblenden', countOf: '{n} von {total} Zeilen',
       tracks: 'Spuren', showTrack: 'Spur einblenden', hideTrack: 'Spur ausblenden',
@@ -100,7 +100,7 @@ const base = {
       bulk: 'Massenbearbeitung', selected: '{n} ausgewählt', selectHint: 'Zeilen auswählen, um Haltung oder Priorität gemeinsam zu setzen.',
       setStance: 'Haltung setzen', setPriority: 'Priorität setzen', unchanged: 'unverändert', applyBulk: 'Übernehmen', clearSel: 'Auswahl aufheben',
       bulkDone: '{n} Zeilen geändert.', selectAll: 'Alle sichtbaren Zeilen auswählen', selectRow: 'Zeile {id} auswählen',
-      noneTitle: 'Noch keine Position erfasst', noneText: 'Öffnen Sie in der Synopse eine Zeile und erfassen Sie die Position im Bereich «Position CH».', noneFiltered: 'Keine Position entspricht den Filtern.',
+      noneTitle: 'Noch keine Position erfasst', noneText: 'Öffne in der Synopse eine Zeile und erfasse die Position im Bereich «Position CH».', noneFiltered: 'Keine Position entspricht den Filtern.',
       toSynopsis: 'Zur Synopse',
     },
     imp: {
@@ -173,7 +173,7 @@ const base = {
     cons: {
       lead: 'Konsultation der Ämter über eine Word-Tabelle: Runde anlegen, Dokument versenden, Rückmeldungen einlesen und je Bemerkung entscheiden.',
       round: 'Runde', tabs: 'Ansicht', tabRound: 'Runde', tabAgg: 'Rückmeldungen und Entscheide', new: 'Neue Runde', closedShort: 'abgeschlossen',
-      emptyTitle: 'Noch keine Konsultationsrunde', emptyText: 'Legen Sie eine Runde an: Grundlage, Umfang, Stellen und Frist. Das Tool erzeugt daraus das Word-Dokument für die Stellen.', needDoc: 'Zuerst eine Fassung importieren.',
+      emptyTitle: 'Noch keine Konsultationsrunde', emptyText: 'Lege eine Runde an: Grundlage, Umfang, Stellen und Frist. Das Tool erzeugt daraus das Word-Dokument für die Stellen.', needDoc: 'Zuerst eine Fassung importieren.',
       newTitle: 'Neue Konsultationsrunde', create: 'Runde anlegen', created: 'Runde angelegt.', defaultTitle: 'Ämterkonsultation {n}',
       fTitle: 'Titel', basisTrack: 'Grundlage: Spur', basisDoc: 'Grundlage: Fassung', compareTo: 'Änderungen markieren gegenüber', noCompare: 'keine Markierung',
       deadline: 'Frist', lang: 'Sprache der Rahmentexte', scope: 'Umfang',
@@ -228,11 +228,11 @@ const base = {
       source: 'Quelle: {list}.', demo: 'Beispiel mit fiktiven Inhalten.', created: 'Erstellt am {date} mit dem SGK-Navigator.', fileChron: 'Chronologie', fileCompare: 'Vergleich',
     },
     guide: {
-      lead: 'So führen Sie ein Verhandlungsdossier: Fassungen importieren und vergleichen, die Position der Schweiz erfassen, die Ämter konsultieren und das Briefing ausgeben.',
+      lead: 'So führst du ein Verhandlungsdossier: Fassungen importieren und vergleichen, die Position der Schweiz erfassen, die Ämter konsultieren und das Briefing ausgeben.',
       sec: { zweck: 'Zweck', begriffe: 'Begriffe', aufgaben: 'Schritt für Schritt', stellen: 'Hinweise für die konsultierten Stellen', legende: 'Etiketten und Markierungen', grenzen: 'Grenzen' },
       zweck: [
         'In Verhandlungen zu Schengen-Weiterentwicklungen werden Kommissionsvorschlag, Präsidentschaftskompromisse, EP-Mandat und Trilog-Dokument schnell unübersichtlich. Das Modul legt alle Fassungen in einer **Synopse** nebeneinander, zeigt je Bestimmung die Chronologie und markiert Änderungen wortgenau.',
-        'Zu jeder Zeile führen Sie die **Position der Schweiz**. Über eine Word-Tabelle konsultieren Sie die Ämter, lesen die Rückmeldungen wieder ein, entscheiden je Bemerkung und geben die bereinigte Position als Verhandlungsbriefing aus.',
+        'Zu jeder Zeile führst du die **Position der Schweiz**. Über eine Word-Tabelle konsultierst du die Ämter, liest die Rückmeldungen wieder ein, entscheidest je Bemerkung und gibst die bereinigte Position als Verhandlungsbriefing aus.',
       ],
       terms: [
         ['Dossier', 'Ein Gesetzgebungsverfahren (z. B. 2024/0670(COD)) mit allen Fassungen, Positionen und Konsultationen.'],
@@ -241,7 +241,7 @@ const base = {
         ['Zeile', 'Eine Bestimmung oder Texteinheit (Erwägungsgrund, Absatz, Buchstabe) mit fester Kennung «Z-…». Zeilen bleiben über alle Fassungen gleich; daran hängen Position und Rückmeldungen.'],
         ['Synopse', 'Die Gegenüberstellung: Zeilen untereinander, Spuren nebeneinander, wahlweise mit markierten Änderungen.'],
         ['Haltung, Priorität', 'Die Position der Schweiz je Zeile: Unterstützung bis Ablehnung, Priorität von «rote Linie» bis «tief».'],
-        ['Entscheid', 'Ihre Antwort auf eine Bemerkung einer konsultierten Stelle: angenommen, teilweise angenommen, abgelehnt, zur Kenntnis genommen.'],
+        ['Entscheid', 'Deine Antwort auf eine Bemerkung einer konsultierten Stelle: angenommen, teilweise angenommen, abgelehnt, zur Kenntnis genommen.'],
       ],
       task: {
         dossier: { title: 'Dossier anlegen und erste Fassung importieren', steps: [
@@ -263,10 +263,10 @@ const base = {
           'Später erreichbar über [[neg.nav.import]], Liste der Fassungen, [[neg.imp.whatsNew]].',
         ] },
         synopse: { title: 'Mit der Synopse arbeiten', steps: [
-          '[[neg.syn.tracks]]: Spuren ein- oder ausblenden. Im Spaltenkopf jeder Spur wählen Sie die gezeigte Fassung (Standard: jüngste).',
+          '[[neg.syn.tracks]]: Spuren ein- oder ausblenden. Im Spaltenkopf jeder Spur wählst du die gezeigte Fassung (Standard: jüngste).',
           '[[neg.syn.diff]]: gegen den Kommissionsvorschlag, gegen die Vorfassung derselben Spur oder zwischen zwei Spuren. Eingefügtes ist unterstrichen, Gestrichenes durchgestrichen.',
           'Filtern nach Stichwort, [[neg.syn.since]], Status, Position, Haltung und Priorität. Die [[neg.syn.outline]] links springt zu Erwägungsgründen, Artikeln und Anhängen; die Zahlen zeigen die Treffer.',
-          'Eine Zeile anklicken öffnet das Detail rechts. Mit [[neg.detail.prev]] und [[neg.detail.next]] blättern Sie durch die gefilterte Liste.',
+          'Eine Zeile anklicken öffnet das Detail rechts. Mit [[neg.detail.prev]] und [[neg.detail.next]] blätterst du durch die gefilterte Liste.',
         ], after: 'Die Adresse in der Browserzeile enthält Dossier, Zeile und Filter. Sie lässt sich als Lesezeichen speichern.' },
         zeile: { title: 'Zeile im Detail', steps: [
           '[[neg.detail.tab.chron]]: alle Fassungen einer Spur mit den Änderungen zur Vorfassung; als Karte (PNG, PDF) exportierbar.',
@@ -285,7 +285,7 @@ const base = {
         konsultation: { title: 'Konsultation durchführen', steps: [
           '[[neg.nav.konsultation]], [[neg.cons.new]]: Titel, Grundlage (Spur und Fassung), Vergleichsfassung für die Markierung, Umfang, Stellen mit Kürzel und Name, Frist und Sprache.',
           '[[neg.cons.wordNeutral]] oder [[neg.cons.wordPerOffice]] erstellen und versenden; [[neg.cons.readVersion]] als PDF beilegen.',
-          'Eingegangene Dateien unter [[neg.cons.inHead]] ablegen, mehrere auf einmal. Ist die Stelle nicht erkennbar, wählen Sie sie aus.',
+          'Eingegangene Dateien unter [[neg.cons.inHead]] ablegen, mehrere auf einmal. Ist die Stelle nicht erkennbar, wähle sie aus.',
           'Unter [[neg.cons.tabAgg]] je Zeile die Bemerkungen aller Stellen nebeneinander lesen, je Bemerkung den [[neg.cons.decision]] wählen und eine Antwort schreiben. Mehrere Bemerkungen lassen sich gemeinsam entscheiden.',
           '[[neg.cons.takeComment]] oder [[neg.cons.takeProposal]] übernimmt die Bemerkung in die CH-Position; der Verlauf nennt die Runde als Quelle.',
           'Wenn alles entschieden ist: [[neg.cons.close]].',

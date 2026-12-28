@@ -28,6 +28,8 @@ export const PROJECT = {
   issues: `https://github.com/${OWNER}/${REPO}/issues/new/choose`,
   releases: `https://github.com/${OWNER}/${REPO}/releases`,
   latest: `https://github.com/${OWNER}/${REPO}/releases/latest/download/${ASSET}`,
+  // Online-Leseversion (scripts/build-site.mjs); Ziel der mit «Link kopieren» kopierten Links (src/app/lib/share.js)
+  online: `https://${OWNER.toLowerCase()}.github.io/${REPO}/online.html`,
   docs: `https://${OWNER.toLowerCase()}.github.io/${REPO}/dokumentation.html`,
   // Funktionsadresse für Rückmeldungen ohne GitHub-Konto (keine Personenadresse)
   contact: 'sektion-grenze@sem.admin.ch',

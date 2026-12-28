@@ -44,6 +44,7 @@ Der Workflow «Release» startet danach von selbst, legt die Release `v2026.12.0
 2. Öffne **Releases**. Die neue Version steht zuoberst und trägt die Datei `SGK-Navigator.html`.
 3. Öffne die [Download-Seite](https://sem-sgg.github.io/sgk-navigator/). Sie nennt die neue Version und unter «Was ist neu» den Text aus dem Changelog.
 4. Öffne die [Produktdokumentation](https://sem-sgg.github.io/sgk-navigator/dokumentation.html). Die Kopfzeile nennt dieselbe Version.
+5. Öffne die [Online-Leseversion](https://sem-sgg.github.io/sgk-navigator/online.html). Unter «Info» steht dieselbe Version. Links, die Nutzende mit «Link kopieren» weitergeben, führen dorthin.
 
 ## Erlasspaket erstellen
 

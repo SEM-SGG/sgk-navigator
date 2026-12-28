@@ -12,9 +12,10 @@ function fixPunct(v) {
 
 import personal from './fr-personal.js';
 import suche from './fr-suche.js';
+import { share, online } from './fr-share.js';
 
 export default fixPunct({
-  personal, suche,
+  personal, suche, share, online,
   app: {
     subtitle: 'Modifications du code frontières Schengen',
     fixtures: 'Données d’exemple : cette version contient des données de test, pas le texte du CFS.',
@@ -88,9 +89,13 @@ export default fixPunct({
     derivedTip: 'Pas de titre officiel ; description abrégée tirée du contenu', derivedShort: 'Contenu :',
     noTitle: 'Sans titre au Journal officiel. Contenu :',
     search: {
-      label: 'Recherche', placeholder: 'art. 8 bis, annexe V ou mot-clé', reset: 'Effacer la recherche',
+      label: 'Recherche', placeholder: 'art. 8, par. 3, ou mots-clés', reset: 'Effacer la recherche',
       units: { one: '{n} unité', other: '{n} unités' }, hits: { one: '{n} passage', other: '{n} passages' },
       first: '({n} premiers)', none: 'Aucun résultat dans l’état choisi.',
+      tip: 'Référence (« art. 8, par. 3, point a) », « 6(1)(b) », « art. 14, règlement EES ») ou mots. Plusieurs mots doivent figurer dans la même disposition ; les guillemets cherchent la suite exacte de mots.',
+      nearest: '{wanted} n’existe pas dans l’état choisi. Passage affiché : {cite}.',
+      others: 'Autres actes', othersNote: 'Résultats dans l’état le plus récent de chaque acte', othersBusy: 'Recherche dans les autres actes …',
+      othersNone: 'Aucun résultat dans les autres actes.',
     },
     stagebar: {
       label: 'État', changesUnit: 'modifie cette unité', absent: 'unité absente dans cet état',
@@ -98,6 +103,7 @@ export default fixPunct({
     },
     computedAt: 'calculé au {date}',
     originBy: 'Libellé issu de',
+    tools: 'Affichage', toolsShow: 'Choisir l’état, la langue et l’affichage', toolsHide: 'Fermer le choix',
     mode: { label: 'Affichage', stand: 'Par état', datum: 'Applicable le …', alle: 'Toutes modifications adoptées' },
     date: 'Date de référence',
     redline: 'Modifications par rapport à l’état précédent',
@@ -430,7 +436,7 @@ export default fixPunct({
         title: 'Trouver et lire une disposition',
         steps: [
           'Choisir [[nav.lesen]] dans la navigation.',
-          'Saisir dans le champ de recherche à gauche un numéro (« 8 », « art. 8 bis », « annexe V ») ou un mot-clé, puis valider avec la touche Entrée.',
+          'Saisir dans le champ de recherche à gauche une référence (« 8 », « art. 6, par. 1, point b) », « 6(1)(b) », « annexe V ») ou un ou plusieurs mots, puis valider avec la touche Entrée. La recherche trouve aussi les autres formes d’un mot (« donnée biométrique » trouve « données biométriques ») ; les guillemets cherchent la suite de mots exacte. Avec une abréviation (« art. 14 règlement EES »), on passe directement à l’autre acte ; les résultats dans les autres actes figurent sous [[read.search.others]].',
           'Cliquer sur l’unité dans la table des matières. Restreindre au besoin la liste avec [[read.toc.onlyChanged]] et le filtre [[read.toc.actFilter]].',
           'Choisir sous [[lang.legal]] la langue du texte juridique (DE, FR ou EN). La langue de l’interface ne change pas.',
           'Cliquer sur l’état voulu dans la barre des états. L’état choisi est encadré de noir et souligné en bleu.',
@@ -502,14 +508,13 @@ export default fixPunct({
         ],
       },
       links: {
-        title: 'Transmettre des liens directs',
+        title: 'Transmettre des liens et des citations',
         steps: [
-          'Régler le passage voulu : vue, unité, disposition, état et langues.',
-          'Copier dans la barre d’adresse la partie qui commence par « # ».',
-          'Transmettre cette partie en indiquant le fichier sgk-navigator.html.',
-          'Les destinataires ouvrent leur copie du fichier et ajoutent cette partie à l’adresse.',
+          'Régler le passage voulu : cliquer sur la disposition ou choisir la comparaison, puis l’état et la langue.',
+          'Choisir [[share.link]] et insérer le lien dans un message ou un document. Un clic ouvre le même passage dans la version de lecture en ligne, sans téléchargement.',
+          'Pour le libellé, choisir [[share.quote]]. Le texte de la disposition est copié avec la référence et l’état.',
         ],
-        after: 'Le lien contient aussi la langue de l’interface (paramètre « ui »).',
+        after: 'Le lien fixe l’état affiché : il montre le même libellé, même si une nouvelle version s’ajoute plus tard. Dans Word et Outlook, il apparaît sous forme de référence, par exemple « art. 8, par. 3, CFS ». Il n’existe pas de lien pour les versions importées, les actes ajoutés par vos soins et l’aperçu d’une proposition, car ils se trouvent uniquement dans votre navigateur.',
       },
       uebersicht: {
         title: 'Utiliser l’aperçu',

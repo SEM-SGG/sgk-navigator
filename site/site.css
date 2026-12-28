@@ -53,11 +53,14 @@ p { margin: 0 0 var(--space-sm); }
 .lead { font-size: 20px; line-height: 1.4; color: var(--ink); margin-bottom: var(--space-xl); }
 .meta { color: var(--ink-muted); }
 
-.cta { margin: 0 0 var(--space-md); }
+.cta { margin: 0 0 var(--space-md); display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .btn { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 64px; padding: 0 var(--space-xl) 0 var(--space-lg); font-size: 18px; text-decoration: none; border: 0; transition: background-color 110ms var(--ease); }
 .btn-primary { background: var(--primary); color: var(--on-primary); }
 .btn-primary:hover { background: var(--primary-hover); color: var(--on-primary); }
 .btn-primary:active { background: var(--primary-active); }
+.btn-secondary { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.btn-secondary:hover { background: var(--primary); color: var(--on-primary); }
+.btn-secondary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .btn-primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--canvas); }
 
 .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); max-width: none; }

@@ -3,6 +3,7 @@ import { html } from 'htm/preact';
 import { useLayoutEffect } from 'preact/hooks';
 import { go } from '../../state.js';
 import { works, validWork, workAbbr, workShort } from '../../library.js';
+import { ONLINE } from '../../config/edition.js';
 import { t, uiLang } from '../../lib/i18n.js';
 
 /** Nummer ohne Präfix in der Oberflächensprache: "2017/2226", "767/2008" */
@@ -38,8 +39,8 @@ export function WorkBar({ route }) {
         title=${workShort(x, l) + ', ' + t('ra.work.reg', { num: workNum(x) })} onClick=${() => pick(x.id)}>
         <span class="workbar-abbr">${workAbbr(x, l)}</span>${!x.personal && html`<span class="workbar-num">${workNum(x)}</span>`}</button>`)}
     </div>
-    <button type="button" id="btn-library" class="btn btn-ghost btn-sm" onClick=${() => go({ view: 'bibliothek' })}>
-      <span aria-hidden="true">＋</span> ${t('personal.add')}</button>
+    ${ONLINE ? null : html`<button type="button" id="btn-library" class="btn btn-ghost btn-sm" onClick=${() => go({ view: 'bibliothek' })}>
+      <span aria-hidden="true">＋</span> ${t('personal.add')}</button>`}
     <span class="workbar-note"><a class=${'tag workbar-info ' + (w && !w.full ? 'tag-src' : 'tag-ok')} href="#/anleitung?sec=werke" title=${w && !w.full ? t('ra.work.consTip') : t('ra.work.fullTip')}
       onClick=${(e) => { e.preventDefault(); go({ view: 'anleitung', sec: 'werke' }); }}><svg class="ico" aria-hidden="true"><use href="#info"></use></svg>${w && !w.full ? t('ra.work.consTag') : t('ra.work.fullTag')}</a></span>
   </div>`;

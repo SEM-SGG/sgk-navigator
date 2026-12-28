@@ -190,7 +190,7 @@ export default {
           'Ohne Hinweis: unter [[nav.info]] im Abschnitt [[update.v.title]] den Link [[update.v.project.page]] öffnen und dort «SGK-Navigator herunterladen» wählen. Die Projektseite lautet sem-sgg.github.io/sgk-navigator.',
           'Die heruntergeladene Datei im selben Browser öffnen, zum Beispiel per Doppelklick. Die bisherige Datei wird danach nicht mehr gebraucht.',
           'Hochgeladene Fassungen, Sammelkorb, Einstellungen und die Daten des Moduls Verhandlung liegen im Speicher des Browsers, nicht in der Datei. Chrome und Edge teilen diesen Speicher für alle lokal geöffneten Dateien, auch bei anderem Dateinamen oder Ordner; die Daten bleiben deshalb erhalten. In einem anderen Browser oder Browserprofil sind sie nicht vorhanden.',
-          'Enthält die neue Version eine Fassung, die Sie selbst hochgeladen hatten, wird der Upload nicht ein zweites Mal eingearbeitet, sondern aus dem Speicher entfernt; eine Meldung nennt die Anzahl einmal.',
+          'Enthält die neue Version eine Fassung, die du selbst hochgeladen hattest, wird der Upload nicht ein zweites Mal eingearbeitet, sondern aus dem Speicher entfernt; eine Meldung nennt die Anzahl einmal.',
           'Zur Sicherheit vor dem Wechsel unter [[nav.aktualisieren]] [[project.export]] wählen und die Dossiers des Moduls Verhandlung exportieren.',
           'Unter [[nav.info]] im Abschnitt [[update.v.title]] lässt sich jederzeit [[update.v.check]] wählen. [[update.v.auto]] abschalten, wenn das Tool nicht von selbst suchen soll. [[update.v.later]] blendet den Hinweis für diese Version sieben Tage aus.',
         ],

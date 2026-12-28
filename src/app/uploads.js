@@ -24,6 +24,14 @@ function rebuild(dataset, work = 'sgk') {
 /** Eingebetteter Datensatz eines Werks (ohne Uploads). */
 const baseOf = (w) => (w === 'sgk' ? baseBundle.dataset : (workBundle(w) || {}).dataset);
 
+/** Ist dieser Stand in dieser Sprache Teil der ausgelieferten Daten (nicht nur selbst hochgeladen)? */
+export function isEmbeddedStage(work, stageId, lang) {
+  const base = baseOf(work);
+  const s = base && base.stages.find((x) => x.id === stageId);
+  const cur = s && workData(work).stage(stageId);
+  return !!cur && (s.source || {}).celex === (cur.source || {}).celex && (s.langs || base.langs).includes(lang);
+}
+
 /**
  * Wendet alle gespeicherten Uploads auf die eingebetteten Datensätze an (je Werk).
  * Uploads, deren Fassung (CELEX) und Sprache der eingebettete Datensatz schon enthält (neue Version des Tools), werden nicht

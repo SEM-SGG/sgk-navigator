@@ -4,10 +4,12 @@
 // Aufruf: node scripts/build-site.mjs --version JJJJ.MM.TT[-n] [--file dist/SGK-Navigator.html] [--out dist/site]
 //         [--repo <owner>/<name>] [--notes-de "…"] [--notes-fr "…"] (auch SGK_NOTES_DE, SGK_NOTES_FR)
 // Ohne --notes-de gilt der Abschnitt der Version in CHANGELOG.md (gekürzt), für Französisch sein Unterabschnitt «### Français».
-// Die Produktdokumentation docs/sgk-navigator-dokumentation.html liegt danach unter dokumentation.html.
+// Die Produktdokumentation docs/sgk-navigator-dokumentation.html liegt danach unter dokumentation.html, die
+// Online-Leseversion (build.mjs --online, Ziel der Schaltfläche «Link kopieren») unter online.html.
 // --file: gebaute Datei; ihre eingebettete Version muss --version entsprechen (Abbruch sonst), Grösse für die Seite.
 // --repo: Vorgabe GITHUB_REPOSITORY, sonst src/app/config/update-source.js.
 // --release-notes <datei>: zusätzlich den Text des GitHub-Releases (Markdown) schreiben.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +47,7 @@ const links = {
   docs: `https://${owner.toLowerCase()}.github.io/${repo}/dokumentation.html`,
 };
 const CONTACT = PROJECT.contact;
+const ONLINE_FILE = PROJECT.online.split('/').at(-1);
 
 // gebaute Datei prüfen
 let sizeMb = 7;
@@ -78,7 +81,7 @@ const dateText = { de: fmtDate(v.date, 'de'), fr: fmtDate(v.date, 'fr') };
 const fill = (tpl, map) => tpl.replace(/\{\{([A-Z_]+)\}\}/g, (_, k) => { if (!(k in map)) throw new Error('Platzhalter ohne Wert: ' + k); return map[k]; });
 const page = fill(readFileSync(p('site/index.html'), 'utf8'), {
   VERSION: esc(VERSION), DATE_DE: esc(dateText.de), DATE_FR: esc(dateText.fr), SIZE_MB: String(sizeMb),
-  DOCS: 'dokumentation.html', CONTACT: esc(CONTACT),
+  DOCS: 'dokumentation.html', ONLINE: ONLINE_FILE, CONTACT: esc(CONTACT),
   URL: esc(links.url), LATEST: esc(links.latest), RELEASE: esc(links.release), RELEASES: esc(links.releases), REPO: esc(links.repo), ISSUES: esc(links.issues),
   NOTES_DE: esc(notes.de), NOTES_FR: esc(notes.fr), STAND_DE: standHtml('de'), STAND_FR: standHtml('fr'),
 });
@@ -104,12 +107,15 @@ copyFileSync(p('src/export/fonts/OFL.txt'), join(OUT, 'fonts', 'OFL.txt'));
 const hasDocs = existsSync(p(DOC_FILE));
 if (hasDocs) copyFileSync(p(DOC_FILE), join(OUT, 'dokumentation.html'));
 else console.warn(`WARNUNG: ${DOC_FILE} fehlt; die Seite verlinkt dokumentation.html trotzdem.`);
+// Online-Leseversion unter der festen Adresse, auf die kopierte Links zeigen (PROJECT.online)
+process.stdout.write(execFileSync(process.execPath, ['build.mjs', '--online', '--version', VERSION, '--out', join(OUT, ONLINE_FILE)], { cwd: ROOT, encoding: 'utf8' }));
 const notesFile = opt('--release-notes', null);
 if (notesFile) {
   const short = (d) => d.split('-').reverse().join('.');
   const md = [
     section ? section.de : notes.de, '', ...(section && section.fr ? ['**Français**', '', section.fr, ''] : [`*${notes.fr}*`, '']),
     `**Herunterladen:** unten unter «Assets» die Datei \`${ASSET}\` wählen und per Doppelklick in Chrome oder Edge öffnen. Ein GitHub-Konto ist nicht nötig. Anleitung: ${links.page}`,
+    '', `**Online lesen, ohne Download:** ${links.page}${ONLINE_FILE}`,
     '', `**Produktdokumentation:** ${links.docs}`,
     '', '**Datenstand:**', ...stand.map((s) => `- ${s.abbr.de}: Fassung vom ${short(s.date)} (\`${s.celex}\`)`),
     '', 'Keine amtliche Veröffentlichung. Massgebend ist allein das Amtsblatt der Europäischen Union.', '',
@@ -117,4 +123,4 @@ if (notesFile) {
   mkdirSync(dirname(resolve(ROOT, notesFile)), { recursive: true });
   writeFileSync(resolve(ROOT, notesFile), md);
 }
-console.log(`Download-Seite ${OUT.replace(ROOT + '/', '')}: Version ${VERSION} (${dateText.de}), Download ${links.url}, Seite ${links.page}${hasDocs ? ', Produktdokumentation dokumentation.html' : ''}`);
+console.log(`Download-Seite ${OUT.replace(ROOT + '/', '')}: Version ${VERSION} (${dateText.de}), Download ${links.url}, Seite ${links.page}${hasDocs ? ', Produktdokumentation dokumentation.html' : ''}, Online-Leseversion ${ONLINE_FILE}`);

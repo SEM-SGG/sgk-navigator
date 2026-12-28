@@ -11,6 +11,8 @@ import { fmtDate } from './lib/format.js';
 import { cardTitle, cardSubtitle, formatLabel } from './ui/card.js';
 import { sgkModule } from './modules/sgk/index.js';
 import { negModule } from './modules/neg/index.js';
+import { ONLINE } from './config/edition.js';
+import { PROJECT } from './config/update-source.js';
 import { registerStrings, setUiLang, initialUiLang, useUiLang, t, withUiLang, uiLang, keysOf, UI_LANGS } from './lib/i18n.js';
 import { loadPersonal, personalWorks } from './personal.js';
 import de from './i18n/de.js';
@@ -31,7 +33,7 @@ registerStrings('fr', frRa);
 setUiLang(initialUiLang(getState().ui), { persist: false });
 document.documentElement.lang = uiLang() === 'fr' ? 'fr-CH' : 'de-CH';
 
-const MODULES = [sgkModule, negModule];
+const MODULES = [sgkModule, negModule].filter(Boolean); // Online-Leseversion: ohne Modul Verhandlung
 /** Zuletzt besuchte Ansicht je Modul (Modulwechsel kehrt dorthin zurück). */
 const lastView = {};
 
@@ -131,10 +133,11 @@ const modLinks = (mod, onPick) => MODULES.map((m) => html`<a class=${'modbar-tab
 
 /** Utility-Leiste (Carbon UiShell): Modulwechsel links, Datenstand und Oberflächensprache rechts. */
 function ModBar({ mod, data }) {
-  if (MODULES.length < 2) return null;
+  if (MODULES.length < 2 && !ONLINE) return null;
   const ds = data && data.ds && data.ds.generated;
-  return html`<div class="modbar">
-    <nav class="modbar-mods" aria-label=${t('nav.modules')}>${modLinks(mod)}</nav>
+  return html`<div class=${'modbar' + (ONLINE ? ' is-online' : '')}>
+    ${ONLINE ? html`<p class="modbar-online"><span>${t('online.tag')}</span><a id="lnk-full" href=${PROJECT.page}><${Icon} name="download" /><span class="online-l">${t('online.full')}</span><span class="online-s">${t('online.fullShort')}</span></a></p>`
+      : html`<nav class="modbar-mods" aria-label=${t('nav.modules')}>${modLinks(mod)}</nav>`}
     <div class="modbar-meta">${ds ? html`<span class="modbar-asof">${t('ov.dataAsOf', { date: fmtDate(ds) })}</span>` : null}<${UiLangSwitch} /></div>
   </div>`;
 }
@@ -163,7 +166,7 @@ function Header({ route, mod }) {
     </div>
     <nav class="views" id="head-menu" aria-label=${t('nav.views')}>
       ${views.map((v) => html`<a href=${'#/' + v.id} aria-current=${route.view === v.id ? 'page' : undefined} onClick=${(e) => { e.preventDefault(); setMenu(false); go({ view: v.id, sec: null }); }}>${t(v.labelKey)}</a>`)}
-      ${menu ? html`<div class="views-mods" aria-label=${t('nav.modules')} role="group">${modLinks(mod, () => setMenu(false))}</div>
+      ${menu ? html`${MODULES.length > 1 ? html`<div class="views-mods" aria-label=${t('nav.modules')} role="group">${modLinks(mod, () => setMenu(false))}</div>` : null}
       <div class="views-lang"><${UiLangSwitch} id="lbl-ui-menu" /></div>` : null}
     </nav>
     <div class="head-tools">
@@ -171,6 +174,15 @@ function Header({ route, mod }) {
     </div>
   </header>`;
 }
+
+const ONLY_FILE = ['aktualisieren', 'bibliothek', 'dossiers', 'synopse', 'import', 'position', 'delegationen', 'konsultation', 'ausgabe', 'n-anleitung', 'druck', 'zusammenfuehren', 'wirkung'];
+/** Online-Leseversion: Ansicht oder Rechtsakt gibt es nur in der Datei zum Herunterladen. */
+const OnlineMissing = ({ text }) => html`<main class="wide view online-missing" id="main" tabindex="-1">
+  <h1 class="unit-title">${t('online.missingTitle')}</h1>
+  <p role="alert">${text}</p>
+  <div class="row-tools"><a class="btn btn-primary" id="online-download" href=${PROJECT.page}><${Icon} name="download" />${t('online.full')}</a>
+    <button type="button" class="btn btn-ghost" onClick=${() => go({ view: 'uebersicht', w: 'sgk', u: null, k: null })}>${t('online.back')}</button></div>
+</main>`;
 
 function App() {
   const sgk = useData();
@@ -187,6 +199,7 @@ function App() {
   useEffect(() => { if (mod.id !== 'sgk' && panelStore.get().basket) panelStore.set({ basket: false }); }, [mod.id]);
   if (!data) return html`<p class="loading">${t('common.loading')}</p>`;
   const missing = mod.id === 'sgk' && /^eu3\d{4}R\d{4}$/.test(route.w) && route.w !== wid && view.id !== 'bibliothek';
+  const noView = ONLINE && ONLY_FILE.includes(route.view);
   const V = view.component;
   const active = data.wk?.personal && mod.id === 'sgk' && view.id !== 'bibliothek';
   const entry = active && personalWorks().find(item => item.work.id === wid);
@@ -198,7 +211,7 @@ function App() {
     ${mod.Bar ? html`<${mod.Bar} route=${route} />` : null}
     <${UpdateNotice} />
     ${active && html`<div class="lib-status"><a href="#/bibliothek" onClick=${e => { e.preventDefault(); go({ view: 'bibliothek' }); }}>${t(entry?.warnings.length ? 'personal.limited' : 'personal.title')}</a> · ${t('personal.status')}</div>`}
-    ${missing ? html`<main class="wide view" id="main">
+    ${ONLINE && (missing || noView) ? html`<${OnlineMissing} text=${missing ? t('online.missingWork', { celex: route.w.slice(2) }) : t('online.missingText')} />` : missing ? html`<main class="wide view" id="main">
       <p role="alert">${t('personal.absent', { celex: route.w.slice(2) })}</p>
       <a class="btn btn-primary" href="#/bibliothek">${t('personal.add')}</a>
     </main>` : html`<${V} data=${data} route=${current} key=${mod.id + '|' + (mod.id === 'sgk' ? wid : '')} />`}
@@ -227,7 +240,7 @@ async function boot() {
     for (const m of MODULES) if (m.init) await m.init();
     // Suche nach neuer Version: nach dem ersten Rendern, nicht blockierend (src/app/ui/updatenotice.js)
     initUpdate(bundle.meta).catch((e) => console.warn('Versionssuche', e));
-    window.__sgk = { ready: true, data: () => dataStore.get(), work: (id) => workData(id), dataFor, i18n: { t, uiLang, keysOf }, neg: negModule.api };
+    window.__sgk = { ready: true, data: () => dataStore.get(), work: (id) => workData(id), dataFor, i18n: { t, uiLang, keysOf }, neg: negModule && negModule.api, online: ONLINE };
   } catch (e) {
     console.error(e);
     root.innerHTML = '';

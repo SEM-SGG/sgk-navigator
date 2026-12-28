@@ -17,6 +17,15 @@ Das Tool ist eine einzige HTML-Datei. Sie läuft ohne Installation im Browser (C
 Für den Download ist kein GitHub-Konto nötig. Der Link führt immer zur neuesten Version; frühere Versionen stehen unter
 [Releases](https://github.com/SEM-SGG/sgk-navigator/releases).
 
+### Online lesen
+
+Unter **[Online-Leseversion](https://sem-sgg.github.io/sgk-navigator/online.html)** öffnet sich der Navigator ohne Download, auch auf dem
+Telefon. Sie entspricht der zuletzt veröffentlichten Version. Eigene Fassungen, weitere Rechtsakte, die Vorschau hängiger
+Vorschläge und das Modul Verhandlung gibt es nur in der Datei zum Herunterladen.
+
+«Link kopieren» führt immer zur Online-Leseversion und hält Bestimmung, Stand und Sprache fest. «Zitat kopieren» kopiert den
+Wortlaut mit Fundstelle und Stand.
+
 ### Öffnen
 
 1. «SGK-Navigator herunterladen» wählen. Der Browser speichert die Datei `SGK-Navigator.html`, meist im Ordner «Downloads».
@@ -118,7 +127,7 @@ Version stehen in [CHANGELOG.md](CHANGELOG.md). Es folgt die Übersicht für die
 | `src/neg/`, `src/export/` | Modul Verhandlung; Export nach Word und PDF |
 | `data/` | Datensätze (`dataset.json` SGK, Stände ab s08 in `sgk-fassungen.json`, `works/` weitere Rechtsakte, `acts.json`, `zur-kenntnis.txt`, Zusatzdaten), Prüfberichte und Notizen |
 | `scripts/` | Datenpipeline (`build-data.mjs` SGK, `build-work.mjs` weitere Werke, `validate*.mjs`), Download-Seite, Fassungsprüfung und Einbau (`check-fassungen.mjs`, `apply-fassungen.mjs`, `fassungen-pr.mjs`), Version und Changelog (`release-info.mjs`, `check-dokumentation.mjs`) |
-| `site/` | Vorlage der Download-Seite (GitHub Pages) |
+| `site/` | Vorlage der Download-Seite (GitHub Pages); `scripts/build-site.mjs` baut dazu die Online-Leseversion `online.html` (`build.mjs --online`) |
 | `test/` | Tests: `core` und `neg` (Node), `app` (Node und Playwright) |
 | `design/carbon/` | Design System (Carbon, IBM Plex) |
 | `docs/` | Produktdokumentation als eigenständige HTML-Datei (DE, FR, IT), auf der Download-Seite unter `dokumentation.html` |
@@ -162,8 +171,8 @@ Ohne `/usr/bin/google-chrome`: `npx playwright install chromium` und `SGK_CHROME
 Eine Release entsteht von selbst, wenn auf `main` ein neuer oberster Abschnitt in `CHANGELOG.md` zusammengeführt ist (Workflow
 «Release», `.github/workflows/release.yml`). Die Version richtet sich nach dem Datum (`JJJJ.MM.TT`, zweite am selben Tag
 `JJJJ.MM.TT-2`); verteilte Kopien lesen nur diese Form. Vor der Veröffentlichung prüft der Lauf den Changelog, die Version in der
-Produktdokumentation und die Tests. Er legt die Release mit `SGK-Navigator.html` an und stellt Download-Seite, `version.json`
-und `dokumentation.html` auf GitHub Pages bereit. Die gebaute Datei wird nie ins Repository committet. Zusatzweg: **Actions** →
+Produktdokumentation und die Tests. Er legt die Release mit `SGK-Navigator.html` an und stellt Download-Seite, `version.json`,
+`dokumentation.html` und `online.html` auf GitHub Pages bereit. Die gebaute Datei wird nie ins Repository committet. Zusatzweg: **Actions** →
 **Release** → **Run workflow** (Feld für die Version leer = oberster Abschnitt). Einzelheiten in [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
 ### Fassungen: Prüfung und Einbau

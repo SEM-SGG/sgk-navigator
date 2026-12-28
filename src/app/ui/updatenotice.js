@@ -7,6 +7,7 @@ import { kvGet, kvSet } from '../lib/store.js';
 import { t, uiLang } from '../lib/i18n.js';
 import { fmtDate, localIso } from '../lib/format.js';
 import { Icon } from './common.js';
+import { ONLINE } from '../config/edition.js';
 import { UPDATE_SOURCE, PROJECT } from '../config/update-source.js';
 import { sourceInfo, fetchLatest, autoCheckDue, shouldShow, remindLater, parseVersion, isNewer } from '../lib/updatecheck.js';
 
@@ -101,7 +102,7 @@ export function UpdateInfo() {
         <label class="check"><input type="checkbox" id="chk-update-auto" checked=${s.state.auto !== false} onChange=${(e) => setAutoCheck(e.target.checked)} />${t('update.v.auto')}</label>
       </div>
       <div role="status" aria-live="polite" id="update-msg">${s.message ? html`<div class=${'notice notice-' + s.message.kind}><${Icon} name=${s.message.kind === 'error' ? 'warning' : s.message.kind === 'success' ? 'check-circle' : 'info'} /><div>${s.message.text}${s.message.kind === 'info' && r ? html` <a href=${r.url} target="_blank" rel="noopener noreferrer">${t('update.v.download')}</a>${r.page ? html` · <a href=${r.page} target="_blank" rel="noopener noreferrer">${t('update.v.whatsNew')}</a>` : null}` : null}</div></div>` : null}</div>
-    ` : html`<p class="small muted">${t('update.v.off')}</p>`}
+    ` : html`<p class="small muted">${t(ONLINE ? 'online.info' : 'update.v.off')}</p>`}
     <${ProjectLinks} />
   </section>`;
 }
