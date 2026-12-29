@@ -9,7 +9,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from './lib-dom.mjs';
 import { parseEurLex } from '../src/core/parser.js';
-import { buildDataset, addSnapshot, applyPatches, actRanker } from '../src/core/model.js';
+import { buildDataset, addSnapshot } from '../src/core/model.js';
 import { reconstructStages } from './reconstruct.mjs';
 import { buildEtiasPatch } from './etias.mjs';
 import { recitalsUnit, withRecitals } from './lib-works.mjs';

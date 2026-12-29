@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { DOMParser } from './lib-dom.mjs';
 import { parseEurLex, sourceText, recitalsSourceText, htmlToText } from '../src/core/parser.js';
 import { getVersion } from '../src/core/model.js';
-import { listWorks, resolveCelex, stageAt, actsOfStage } from '../src/core/library.js';
+import { resolveCelex, stageAt, actsOfStage } from '../src/core/library.js';
 import { concatParsed, compareTokens } from './lib-cover.mjs';
 import { concatDataset, readRawFile, withoutRecitals, RECITALS_ID } from './lib-works.mjs';
 import { WORKS, LANGS } from './works-config.mjs';
