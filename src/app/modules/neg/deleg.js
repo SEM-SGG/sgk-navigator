@@ -15,7 +15,7 @@ import {
   chStanceOf, hasPosition, sortedRows, docsByDate, docMap, visibleRowId, changesBetween, buildPositionDocx,
 } from './core.js';
 import { mutate } from './store.js';
-import { useDossier, NoDossier, PageHead, trackName, StanceTag, PriorityTag, StatusBadge, docLabel, fmtDateTime, confirmDialog, Figures } from './ui.js';
+import { useDossier, NoDossier, PageHead, trackName, StanceTag, PriorityTag, StatusBadge, docLabel, fmtDateTime, confirmDialog } from './ui.js';
 import { statusOf } from './rows.js';
 import { ByTag } from './by.js';
 import { openRow } from './detail.js';

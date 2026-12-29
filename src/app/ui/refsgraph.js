@@ -2,7 +2,6 @@
 // Datenmodell: refsgraph-model.js (egoGraph). Zeichnung: SVG, ohne Bibliothek; Farben nur über CSS-Variablen (styles.css, .rg-*).
 import { html } from 'htm/preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { go } from '../state.js';
 import { works, workOfCelex, workData, workAbbr, stageAt, useLibrary } from '../library.js';
 import { t, uiLang } from '../lib/i18n.js';
 import { fmtDate, todayIso } from '../lib/format.js';
@@ -198,7 +197,6 @@ export function RefsGraph({ model, mode = 'drawer', width, data, lang, stageId, 
     title: center.unit + (center.abbr ? ' ' + center.abbr : ''),
     sub: center.rest || scopeNote || '',
   };
-  const ui = uiLang();
   if (!w) return html`<div class=${'rg-wrap rg-' + mode} ref=${wrap}></div>`;
   const L = layout(model, w, mode, center2);
   const { D } = L;

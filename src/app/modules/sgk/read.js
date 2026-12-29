@@ -1,6 +1,6 @@
 // Lesen: Inhaltsverzeichnis, Artikel im gewählten Stand, Herkunft, Redline, Sicht per Datum, Chronologie-Panel.
 import { html } from 'htm/preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { go } from '../../state.js';
 import { ActChip, Icon, Notice, Seg, StatusTag, Empty, HelpLink, LegalLangSwitch, UnitTitle, TitleText, useNarrow } from '../../ui/common.js';
 import { BlockList } from '../../ui/blocks.js';
@@ -142,7 +142,8 @@ function HitList({ data, res, stageId, lang, onPick }) {
 function Toc({ data, route, stageId, lang, activeUnit }) {
   const kids = useMemo(() => buildTree(data), [data]);
   const [q, setQ] = useState(route.q || '');
-  useEffect(() => { setQ(route.q || ''); }, [route.q]);
+  // vor dem nächsten Tastendruck übernehmen: useEffect käme bis zu 10 ms später und überschriebe eine neue Eingabe
+  useLayoutEffect(() => { setQ(route.q || ''); }, [route.q]);
   const onlyChanged = route.ch === '1';
   const actF = route.act;
   const unitOk = (id) => (!onlyChanged || data.unitActs(id, lang).length > 0) && (!actF || data.unitActs(id, lang).includes(actF));

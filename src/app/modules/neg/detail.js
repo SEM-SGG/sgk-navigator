@@ -8,7 +8,7 @@ import { Icon, Seg, HelpLink } from '../../ui/common.js';
 import { escapeHtml } from '../../lib/format.js';
 import {
   STANCES, PRIORITIES, STATUSES, docMap, docsByDate, rowHistory, compareCells, cellFor, setPosition, refreshBasis, hasPosition,
-  visibleRowId, htmlToText, setCell, updateRow, addRow, mergeRows, splitRow, moveRow, deleteRow, sortedRows,
+  visibleRowId, htmlToText, setCell, updateRow, addRow, mergeRows, splitRow, moveRow, deleteRow, sortedRows, sanitizeInline,
 } from './core.js';
 import { mutate } from './store.js';
 import { StatusBadge, StanceTag, PriorityTag, DecisionTag, trackName, trackColor, docLabel, fmtDateTime, confirmDialog, Modal, Notice } from './ui.js';
@@ -182,10 +182,11 @@ function Chronology({ d, row }) {
     const h = rowHistory(d, row.id, tr);
     return h.map((s, i) => {
       const prev = i > 0 ? h[i - 1] : null;
-      let diffHtml = s.html;
+      const plain = sanitizeInline(s.html);
+      let diffHtml = plain;
       let diff = false;
       if (prev && !s.empty && !prev.empty && s.change === 'changed') { diffHtml = compareCells(prev.html, s.html, { clean: true }).redline; diff = true; }
-      return { ...s, diffHtml, diff };
+      return { ...s, html: plain, diffHtml, diff };
     });
   }, [d, row.id, tr]);
   // Aufeinanderfolgende unveränderte Fassungen zu einem Schritt zusammenfassen.

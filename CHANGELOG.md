@@ -2,6 +2,18 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.29 (29. Dezember 2026)
+
+- Sicherheit: Eine manipulierte Dossier- oder Projektdatei kann im Navigator keinen Programmcode mehr ausführen. Öffne Dateien anderer Personen erst mit dieser Version.
+- Der PDF-Export langer Vergleiche und Chronologien ist rund dreimal so schnell. Der Inhalt der PDF bleibt gleich.
+- Die Suche übernimmt eine Eingabe auch dann, wenn du unmittelbar nach Enter weitertippst.
+
+### Français
+
+- Sécurité : un fichier de dossier ou de projet manipulé ne peut plus exécuter de code dans le Navigator. N’ouvrir les fichiers d’autres personnes qu’avec cette version.
+- L’export PDF des longues comparaisons et chronologies est environ trois fois plus rapide. Le contenu du PDF reste identique.
+- La recherche conserve aussi le texte saisi immédiatement après Entrée.
+
 ## 2026.12.27 (27. Dezember 2026)
 
 - Der Navigator lässt sich online lesen, ohne Download und auch auf dem Telefon: Schaltfläche «Online lesen» auf der Download-Seite. Eigene Fassungen, weitere Rechtsakte und das Modul Verhandlung gibt es nur in der Datei zum Herunterladen.

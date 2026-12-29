@@ -31,14 +31,6 @@ function textW(s, px = G.fs, weight = 400) {
   mctx.font = `${weight} ${px}px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif`;
   return mctx.measureText(String(s)).width * 1.03;
 }
-function fit(s, maxW, px = G.fs, weight = 400) {
-  s = String(s || '');
-  if (maxW <= 0) return '';
-  if (textW(s, px, weight) <= maxW) return s;
-  let lo = 0, hi = s.length;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (textW(s.slice(0, m) + '…', px, weight) <= maxW) lo = m; else hi = m - 1; }
-  return lo ? s.slice(0, lo).replace(/\s+$/, '') + '…' : '';
-}
 
 /** Geometrie aus den Spaltenbeschriftungen und der verfügbaren Breite (auch für den Platzhalter, ohne Modell). */
 export function geometry(nums, nRows, W, colW0) {

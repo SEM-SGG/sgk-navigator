@@ -15,7 +15,7 @@
 // setPosition(dossier, rowId, patch, { source?, at?, by? }) -> dossier     (mit Verlauf; by = Kürzel der bearbeitenden Person)
 // addConsultation(dossier, { title, deadline, lang, basis, scope, offices }) -> { dossier, id }
 
-import { clone, htmlToText, htmlToCleanText } from './util.js';
+import { clone, htmlToText, htmlToCleanText, sanitizeInline } from './util.js';
 
 export const SCHEMA = 1;
 
@@ -227,6 +227,8 @@ export function importDossier(input) {
   expandCells(out);
   const v = validateDossier(out);
   if (v.errors.length) return { dossier: null, errors: v.errors, warnings: v.warnings };
+  // Die Datei kann von irgendwoher stammen: nur erlaubte Auszeichnungen übernehmen
+  for (const byTrack of Object.values(out.cells)) for (const list of Object.values(byTrack)) for (const c of list) if (c.html) c.html = sanitizeInline(c.html);
   return { dossier: out, errors: [], warnings: v.warnings, migrated };
 }
 

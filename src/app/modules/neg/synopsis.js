@@ -2,12 +2,12 @@
 // Seitenweises Rendern: zuerst 60 Zeilen, weitere beim Scrollen (IntersectionObserver); Sprünge erweitern den Bereich.
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { t, uiLang, has } from '../../lib/i18n.js';
+import { t, has } from '../../lib/i18n.js';
 import { go } from '../../state.js';
 import { Icon, HelpLink } from '../../ui/common.js';
-import { fmtDate, fmtDateShort } from '../../lib/format.js';
+import { fmtDateShort } from '../../lib/format.js';
 import { sortedRows, docsOfTrack, docMap, hasPosition, groupLabel, subgroupLabel, STANCES, PRIORITIES, STATUSES, docsByDate } from './core.js';
-import { useDossier, NoDossier, trackName, trackColor, Popover, StatusBadge, StanceTag, PriorityTag, docLabel, docShort, RowId } from './ui.js';
+import { useDossier, NoDossier, trackName, trackColor, Popover, StatusBadge, StanceTag, PriorityTag, docShort } from './ui.js';
 import { filtersOf, filterRows, outline, cellView, staleSet, statusOf, activeFilterCount } from './rows.js';
 import { RowDetail } from './detail.js';
 

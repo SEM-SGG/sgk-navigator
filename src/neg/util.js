@@ -23,9 +23,10 @@ export function htmlToCleanText(html) {
 }
 
 const ALLOWED = new Set(['b', 'i', 'u', 's', 'sup', 'sub', 'br']);
-/** Inline-HTML auf erlaubte Tags reduzieren (ohne Attribute) */
+/** Inline-HTML auf erlaubte Tags reduzieren (ohne Attribute); jedes übrige «<» wird maskiert (siehe src/app/lib/sanitize.js) */
 export function sanitizeInline(html) {
-  return String(html || '').replace(/<\s*(\/?)\s*([a-z0-9]+)[^>]*>/gi, (m, sl, name) => {
+  return String(html || '').replace(/<\s*(\/?)\s*([a-z0-9]+)[^<>]*>|</gi, (m, sl, name) => {
+    if (!name) return '&lt;';
     const n = name.toLowerCase();
     const map = { strong: 'b', em: 'i', strike: 's', del: 's', ins: 'u' };
     const t = map[n] || n;

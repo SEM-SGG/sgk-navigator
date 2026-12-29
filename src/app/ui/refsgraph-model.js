@@ -144,7 +144,6 @@ export function egoGraph(data, lang, stageId, unitId, key, opts = {}) {
   }
 
   // ---------------------------------------------------------------- ausgehend: Fundstellen der Blöcke im Umfang, gruppiert nach Werk
-  const ownCelex = data.ds && data.ds.work ? data.ds.work.celex : null;
   const groups = new Map();
   const groupOf = (gid, init) => { if (!groups.has(gid)) groups.set(gid, { ...init, rows: new Map() }); return groups.get(gid); };
   const add = (g, rid, init, item) => {

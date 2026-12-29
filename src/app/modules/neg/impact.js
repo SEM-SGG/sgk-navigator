@@ -9,7 +9,7 @@ import { Icon, HelpLink, Seg } from '../../ui/common.js';
 import { useData } from '../../app.js';
 import { diffText } from '../../lib/diff.js';
 import { cite } from '../../lib/cite.js';
-import { enStages, defaultBaseStage, previewFor, previewTracks, previewLink, reasonText, visibleRowId, sortedRows } from './core.js';
+import { enStages, defaultBaseStage, previewFor, previewTracks, previewLink, reasonText, visibleRowId, sortedRows, sanitizeInline } from './core.js';
 import { useDossier, NoDossier, PageHead, trackName, docLabel, Figures } from './ui.js';
 import { CardMenu } from './card.js';
 import { impactModel } from './cardmodel.js';
@@ -28,7 +28,7 @@ export function unitCite(data, unitId, key, workId = 'sgk') {
   return cite(unitObj(data && data.ds, unitId), key || '', uiLang(), abbr);
 }
 const stageName = (data, id) => { try { return data.stageOption(id); } catch { return id; } };
-const blockText = (b) => (b.ty === 'img' ? `[${t('neg.pv.image')}]` : b.t || '');
+const blockText = (b) => (b.ty === 'img' ? `[${t('neg.pv.image')}]` : sanitizeInline(b.t));
 
 /** Blöcke der Bestimmung heute und nach dem Vorschlag, zusammengeführt in Lesereihenfolge (mit Redline). */
 export function impactBlocks(unit) {

@@ -26,7 +26,6 @@
 
 import { clone } from './util.js';
 
-const nowIso = () => new Date().toISOString();
 const COLLECTIONS = ['tracks', 'documents', 'rows', 'cells', 'positions', 'consultations', 'delegations', 'meetings', 'stances', 'interventions'];
 const VOLATILE_META = new Set(['updated', 'created', 'cellFormat']);
 
