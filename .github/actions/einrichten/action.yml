@@ -1,0 +1,36 @@
+# Gemeinsame Vorbereitung aller Workflows: Node.js, npm-Pakete, auf Wunsch der Testbrowser und pdftotext.
+# Der Workflow holt das Repository vorher selbst (actions/checkout), sonst findet GitHub diese Datei nicht.
+name: Arbeitsumgebung einrichten
+description: Node.js 22 und npm-Pakete, auf Wunsch Chromium für Playwright und pdftotext
+
+inputs:
+  browser:
+    description: "'true': zusätzlich Chromium (ohne Fenster) für Playwright und pdftotext installieren"
+    default: 'false'
+  npm-ci-options:
+    description: Zusätzliche Optionen für npm ci
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+
+    - name: Abhängigkeiten installieren
+      shell: bash
+      env:
+        OPTIONS: ${{ inputs.npm-ci-options }}
+      run: npm ci $OPTIONS
+
+    # Ohne --with-deps: Die Systembibliotheken bringt der Runner mit, die Schriften stecken im Navigator. Die Paketlisten nur
+    # laden, wenn die mitgelieferten veraltet sind.
+    - name: Chromium für Playwright und pdftotext installieren
+      if: inputs.browser == 'true'
+      shell: bash
+      run: |
+        npx playwright install --only-shell chromium
+        sudo apt-get install --yes --no-install-recommends poppler-utils \
+          || { sudo apt-get update && sudo apt-get install --yes --no-install-recommends poppler-utils; }

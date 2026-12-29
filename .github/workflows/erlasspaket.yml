@@ -27,13 +27,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
         with:
-          node-version: 22
-          cache: npm
-
-      - name: Abhängigkeiten installieren
-        run: npm ci --ignore-scripts
+          npm-ci-options: '--ignore-scripts'
 
       - name: Erlasspaket erstellen
         id: paket

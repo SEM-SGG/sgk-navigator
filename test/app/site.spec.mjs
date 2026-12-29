@@ -9,6 +9,8 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fmtDate } from '../../src/app/lib/format.js';
 
+// gemeinsame Ordner und (site) ein Server: Tests dieser Datei nacheinander
+test.describe.configure({ mode: 'default' });
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'test/app/out/site');
 // Screenshots: SGK_SHOTS_SITE=<Ordner>, sonst test/app/screenshots/site (in .gitignore)

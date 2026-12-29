@@ -13,7 +13,6 @@ const APP = join(ROOT, 'src/app');
 const issues = [];
 const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 const OLD = /var\(--(red|red-dark|red-50|slate-\d+|ink-2|muted|line|line-2|paper|panel|ins-bg|ins-ink|ins-line|del-bg|del-ink|del-line|ui|serif|sp-\d+|fs-[a-z0-9]+|ctl-h(?:-sm|-lg)?|head-h|toc-w|r-ctl|r-card|r-note|r-tag|shadow-card|shadow-pop)\)/;
-const NAMED = /:\s*[^;]*\b(white|black|red|blue|green|gray|grey|yellow|orange|purple)\b/;
 
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const cssFiles = [join(APP, 'styles.css'), ...readdirSync(join(APP, 'modules')).flatMap((m) => { const d = join(APP, 'modules', m); return statSync(d).isDirectory() ? readdirSync(d).filter((f) => f.endsWith('.css')).map((f) => join(d, f)) : []; })];

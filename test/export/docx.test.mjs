@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { cardToDocx, cardsToDocx } from '../../src/export/index.js';
-import { normalizeCard, runsText } from '../../src/export/model.js';
+import { normalizeCard } from '../../src/export/model.js';
 import { fixtures, docxParts, docxParagraphs, docxText, expectedBlockParas, LEGAL_STYLES, has, sofficeMany, xmlWellFormed, renderPages, pdftotext, coverage, cardText, OUT, ROOT } from './lib.mjs';
 
 const FX = fixtures();

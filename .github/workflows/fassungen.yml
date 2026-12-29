@@ -55,13 +55,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Abhängigkeiten installieren
-        run: npm ci
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
 
       - name: Mit EUR-Lex vergleichen und Issue nachführen
         run: |
@@ -89,13 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Abhängigkeiten installieren
-        run: npm ci
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
 
       # Der Zwischenspeicher beschleunigt nur. Ohne ihn lädt der Einbau alle Rohdaten neu (rund 100 MB). «Alles neu bauen»
       # im Probelauf lädt bewusst alles neu und prüft so den Abruf von EUR-Lex und Cellar.
@@ -125,9 +115,9 @@ jobs:
 
       - name: Chromium für die Oberflächentests und pdftotext installieren
         if: steps.apply.outcome == 'success'
-        run: |
-          npx playwright install --with-deps chromium
-          sudo apt-get install --yes --no-install-recommends poppler-utils
+        uses: ./.github/actions/einrichten
+        with:
+          browser: 'true'
 
       - name: Tests ausführen
         id: tests

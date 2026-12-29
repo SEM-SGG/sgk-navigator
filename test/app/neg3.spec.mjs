@@ -7,15 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { unzipSync, strFromU8 } from 'fflate';
-import { layoutCheck, buttonCheck } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck } from './helpers.mjs';
 import * as N from '../../src/neg/index.js';
 import { validateCard, cardToDocx, cardToPdf } from '../../src/export/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
-const OUT = join(ROOT, 'test/app/out/neg3');
+const OUT = outDir('neg3');
 const SHOTS = join(ROOT, 'test/app/screenshots');
-mkdirSync(OUT, { recursive: true });
 mkdirSync(SHOTS, { recursive: true });
 test.use({ actionTimeout: 20000 });
 
@@ -794,7 +793,7 @@ test('Etappe 3: Schaltflächen erkennbar, Tastaturbedienung und sichtbarer Fokus
   expect(log.errors).toEqual([]);
 });
 
-test('Screenshots Etappe 3: neue Ansichten DE und FR bei 1440, kritische bei 1024 und 1920', async ({ page }) => {
+test('Screenshots Etappe 3: neue Ansichten DE und FR bei 1440, kritische bei 1024 und 1920', { tag: '@bilder' }, async ({ page }) => {
   test.setTimeout(300000);
   mergeFiles();
   await open(page);

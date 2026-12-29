@@ -11,14 +11,15 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { loadWorks, checkAll, issueBody, keysOfBody, itemKeys, fetchQuery, befundOf, keptItems, MARKER, TITLE } from '../../scripts/fassungen/lib.mjs';
 import { parseKenntnis } from '../../scripts/fassungen/kenntnis.mjs';
 import { sgkActOf, sgkNote, nextStageId, planPr, prText, judgeValidation, changelogLines, commitSubject, stageChanges, changedOldStages, testCounts, DERIVED_BUILDS, FP_MARK, STATUS_MARK } from '../../scripts/fassungen/einbau-lib.mjs';
-import { COMMIT_FILES } from '../../scripts/fassungen-pr.mjs';
+import { COMMIT_FILES, TESTS, testsFor } from '../../scripts/fassungen-pr.mjs';
 import { addProbeStage, probeAct } from '../../scripts/fassungen/probe-fassung.mjs';
 import { dropLaterStages } from '../../scripts/lib-variant.mjs';
 import { STAND, festerStand } from '../fester-stand.mjs';
 import { checkChangelog, changelogSection, insertChangelog, nextVersion, plainNotes, latestVersion } from '../../scripts/release/changelog.mjs';
-import { checkDocVersion, setDocVersion, docVersionMessage, DOC_FILE } from '../../scripts/release/dokumentation.mjs';
+import { checkDoc, buildDoc, DOC_FILE } from '../../scripts/release/dokumentation.mjs';
 import { statusOf, setAcknowledged } from '../../src/app/modules/sgk/updatelogic.js';
 
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => JSON.parse(readFileSync(new URL('../../' + f, import.meta.url), 'utf8'));
 const lit = (v) => ({ type: 'literal', value: v });
 /** Ersatz des Endpunkts: antwortet je nach Abfrage (konsolidierte Fassungen, Sprachen, Akte). */
@@ -298,23 +299,36 @@ test('Changelog: Version zuoberst, Schema, Reihenfolge, Abschnitt mit Französis
   assert.deepEqual(checkChangelog(repo).errors, [], 'CHANGELOG.md im Repository ist gültig');
 });
 
-test('Produktdokumentation: Versionsangaben finden, prüfen, setzen; Meldung mit Datei, Zeile, Behebung', () => {
-  const html = '<title>X (v2026.11.18)</title>\n<span>Version 2026.11.18 · Datenstand</span><span>Versione 2026.11.18</span>\n<p>(version 2026.11.18) (Tag v2026.11.18) am 2026.11.18</p>';
-  const r = checkDocVersion(html, '2026.12.02');
-  assert.equal(r.ok, false);
-  assert.equal(r.found, 5);
-  assert.deepEqual(r.wrong.map((w) => w.line), [1, 2, 2, 3, 3]);
-  const msg = docVersionMessage(r, '2026.12.02');
-  assert.ok(msg.startsWith(`${DOC_FILE}: Die Versionsangabe passt nicht zur Version in CHANGELOG.md (2026.12.02).`));
-  assert.match(msg, /Zeile 2: nennt 2026\.11\.18 statt 2026\.12\.02/);
-  assert.match(msg, /Behebung: Ein Agent führt «node scripts\/check-dokumentation\.mjs --fix» aus/);
-  const fixed = setDocVersion(html, '2026.12.02');
-  assert.deepEqual(checkDocVersion(fixed, '2026.12.02'), { ok: true, found: 5, wrong: [] });
-  assert.match(fixed, /am 2026\.11\.18<\/p>/, 'Daten ohne Bezug zur Version bleiben');
-  assert.throws(() => setDocVersion('<p>ohne</p>', '2026.12.02'), /keine Versionsangabe/);
-  const doc = readFileSync(new URL('../../' + DOC_FILE, import.meta.url), 'utf8');
-  const repo = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
-  assert.equal(checkDocVersion(doc, latestVersion(repo)).ok, true, 'Produktdokumentation nennt die Version aus CHANGELOG.md');
+test('Produktdokumentation: feste Version, eingebettete, fehlende und unbenutzte Dateien werden gemeldet', () => {
+  const doc = readFileSync(join(ROOT, DOC_FILE), 'utf8');
+  assert.deepEqual(checkDoc(doc, ROOT).errors, [], 'Quelle im Repository ist in Ordnung');
+  const line = doc.split('\n').findIndex((l) => l.includes('Versione {{VERSION}}')) + 1;
+  const fixed = checkDoc(doc.replace('Versione {{VERSION}}', 'Versione 2026.11.18'), ROOT).errors;
+  assert.equal(fixed.length, 1);
+  assert.match(fixed[0], new RegExp(`^Zeile ${line}: «Versione 2026\\.11\\.18» ist fest eingetragen`));
+  assert.match(checkDoc(doc + '<img src="data:image/webp;base64,AAAA">', ROOT).errors.join(), /Eingebettete Datei/);
+  const missing = checkDoc(doc.replaceAll('hero_ov-de.webp', 'gibt-es-nicht.webp'), ROOT).errors.join('\n');
+  assert.match(missing, /Datei fehlt: dokumentation\/bilder\/gibt-es-nicht\.webp/);
+  assert.match(missing, /hero_ov-de\.webp wird nirgends verwendet/);
+  assert.match(checkDoc('<p>ohne</p>', ROOT).errors[0], /wird|Kein Platzhalter/);
+});
+
+test('Produktdokumentation: gebaute Datei nennt die Version und braucht keine weiteren Dateien', () => {
+  const html = buildDoc(readFileSync(join(ROOT, DOC_FILE), 'utf8'), '2026.12.02-2', ROOT);
+  assert.ok(html.includes('Produktdokumentation (v2026.12.02-2)</title>'));
+  assert.doesNotMatch(html, /\{\{|dokumentation\/bilder\/|node_modules/);
+  assert.equal(html.match(/data:image\/webp;base64,/g).length, 20);
+  assert.equal(html.match(/data:font\/woff2;base64,/g).length, 8);
+  assert.throws(() => buildDoc('x', 'neu', ROOT), /nicht die Form/);
+});
+
+test('Tests auf mehreren Maschinen: Teil 1 enthält alles ausser dem Rest der Oberflächentests', () => {
+  const [a, b] = ['1/2', '2/2'].map((s) => testsFor(s));
+  assert.deepEqual(a.map((t) => t.id), TESTS.map((t) => t.id));
+  assert.deepEqual(b.map((t) => t.id), ['browser']);
+  assert.deepEqual(b[0].args.slice(-2), ['--', '--shard=2/2']);
+  assert.equal(testsFor(undefined), TESTS);
+  for (const s of ['3/2', '0/2', 'x']) assert.throws(() => testsFor(s), /--shard/);
 });
 
 test('Probe mit künstlicher Fassung: ein Stand je Rechtsakt; ohne ihn (fester Stand) wieder die bisherigen Daten', () => {

@@ -3,8 +3,9 @@
 //       entscheidet, ob ein Einbau nötig ist: nein ohne neue konsolidierte Fassung oder wenn ein offener Pull Request des
 //       Workflows denselben Fingerabdruck trägt (auch ein Entwurf, der auf Fachangaben wartet). Schreibt einbau=true|false
 //       und befund nach $GITHUB_OUTPUT. Im Probelauf (PROBELAUF=true) mit REBUILD=true baut er auch ohne Befund.
-//   node scripts/fassungen-pr.mjs tests --out <ordner>
+//   node scripts/fassungen-pr.mjs tests --out <ordner> [--shard 1/2]
 //       führt die Tests aus und schreibt <ordner>/tests.json. Endet mit Fehler, wenn ein Test fehlschlägt.
+//       --shard i/n: nur Teil i von n (CI, mehrere Maschinen): Oberflächentests aufgeteilt, alles Übrige in Teil 1.
 //   node scripts/fassungen-pr.mjs publish --einbau <ordner>
 //       liest einbau.json (scripts/apply-fassungen.mjs) und tests.json, schreibt <ordner>/pr.md, committet auf den Zweig
 //       fassungen/einbau, pusht und eröffnet oder aktualisiert den Pull Request. Entwurf, wenn Einbau, Prüfung oder Test
@@ -20,14 +21,15 @@ import { planPr, prText, testCounts, BRANCH } from './fassungen/einbau-lib.mjs';
 
 export const BOT = { name: 'github-actions[bot]', email: '41898282+github-actions[bot]@users.noreply.github.com' };
 /** Dateien, die der Einbau ändert. Nur sie gehen in den Commit. */
-export const COMMIT_FILES = ['data/dataset.json', 'data/assets.json', 'data/forms.json', 'data/sgk-fassungen.json', 'data/works', 'data/VALIDATION.md', 'data/VALIDATION_WORKS.md', 'scripts/out/works', 'CHANGELOG.md', 'docs/sgk-navigator-dokumentation.html'];
+export const COMMIT_FILES = ['data/dataset.json', 'data/assets.json', 'data/forms.json', 'data/sgk-fassungen.json', 'data/works', 'data/VALIDATION.md', 'data/VALIDATION_WORKS.md', 'scripts/out/works', 'CHANGELOG.md'];
 
 export const TESTS = [
   { id: 'release-info', label: 'Version und Changelog', cmd: 'node', args: ['scripts/release-info.mjs'] },
-  { id: 'dokumentation', label: 'Version in der Produktdokumentation', cmd: 'node', args: ['scripts/check-dokumentation.mjs'] },
+  { id: 'dokumentation', label: 'Produktdokumentation', cmd: 'node', args: ['scripts/check-dokumentation.mjs'] },
   { id: 'core', label: 'Kern mit Rohdaten (test:core)', cmd: 'npm', args: ['run', 'test:core'] },
   { id: 'unit', label: 'Anwendung, Einheitstests (test:app:unit)', cmd: 'npm', args: ['run', 'test:app:unit'] },
   { id: 'neg', label: 'Modul Verhandlung (test:neg)', cmd: 'npm', args: ['run', 'test:neg'] },
+  { id: 'export', label: 'Exporte, Word und PDF (test:export)', cmd: 'npm', args: ['run', 'test:export'], env: { SGK_CHROME: process.env.SGK_CHROME || 'bundled' } },
   { id: 'build', label: 'Navigator und Download-Seite bauen', cmd: 'bash', args: ['-c', 'v="$(node scripts/release-info.mjs --version)" && node build.mjs --version "$v" --out dist/SGK-Navigator.html && node scripts/build-site.mjs --version "$v" --file dist/SGK-Navigator.html --out dist/site'] },
   { id: 'browser', label: 'Oberflächentests (test:app:ci)', cmd: 'npm', args: ['run', 'test:app:ci'], env: { OFFLINE: '1', SGK_CHROME: process.env.SGK_CHROME || 'bundled' } },
 ];
@@ -77,10 +79,18 @@ export function plan({ befundFile }) {
   return einbau;
 }
 
-export function tests({ out }) {
+/** Tests für Teil i von n; ohne Angabe alle. */
+export function testsFor(shard) {
+  if (!shard) return TESTS;
+  const [i, n] = (/^(\d+)\/(\d+)$/.exec(shard) || []).slice(1).map(Number);
+  if (!(i >= 1 && i <= n)) throw new Error(`--shard ${shard}: erwartet wird i/n, zum Beispiel 1/2.`);
+  return TESTS.filter((t) => t.id === 'browser' || i === 1).map((t) => (t.id === 'browser' ? { ...t, args: [...t.args, '--', `--shard=${shard}`] } : t));
+}
+
+export function tests({ out, shard }) {
   mkdirSync(out, { recursive: true });
   const results = [];
-  for (const t of TESTS) {
+  for (const t of testsFor(shard)) {
     console.log(`\n$ ${t.cmd} ${t.args.join(' ')}`);
     const t0 = Date.now();
     const r = spawnSync(t.cmd, t.args, { encoding: 'utf8', env: { ...process.env, ...(t.env || {}) }, maxBuffer: 256 * 1024 * 1024 });
@@ -154,6 +164,7 @@ function args(argv) {
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--befund') o.befundFile = argv[++i];
     else if (argv[i] === '--out') o.out = argv[++i];
+    else if (argv[i] === '--shard') o.shard = argv[++i];
     else if (argv[i] === '--einbau') o.einbau = argv[++i];
     else throw new Error(`Unbekannte Option ${argv[i]}`);
   }
@@ -166,6 +177,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (o.cmd === 'plan' && o.befundFile) plan(o);
     else if (o.cmd === 'tests' && o.out) process.exit(tests(o));
     else if (o.cmd === 'publish' && o.einbau) process.exit(publish(o));
-    else { console.error('Aufruf: node scripts/fassungen-pr.mjs plan --befund <datei> | tests --out <ordner> | publish --einbau <ordner>'); process.exit(2); }
+    else { console.error('Aufruf: node scripts/fassungen-pr.mjs plan --befund <datei> | tests --out <ordner> [--shard i/n] | publish --einbau <ordner>'); process.exit(2); }
   } catch (err) { console.error(err.message); process.exit(1); }
 }

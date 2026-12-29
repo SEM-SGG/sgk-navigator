@@ -2,22 +2,19 @@
 // Alle Funktionen laufen; DOCX und PDF byte-gleich mit Node (feste Datumsangabe), Zwischenablage gleich; Leistung 300 Blöcke.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import * as X from '../../src/export/index.js';
 import { fixtures, perfCard, ROOT, OUT } from './lib.mjs';
+import { chromium, launchOptions, noBrowser } from '../chrome.mjs';
 
-const PW = '/opt/npm-tools/node_modules/playwright';
-const CHROME = '/usr/bin/google-chrome';
-const ok = existsSync(PW) && existsSync(CHROME);
 const DIR = join(OUT, 'browser');
 const OPTS = { date: '2026-11-12', author: 'SGK-Navigator Test' };
 const b64 = (u8) => Buffer.from(u8).toString('base64');
 
-test('Browser (file://, ohne Netz): gleiche Ergebnisse wie Node, Leistung', { skip: !ok && 'Playwright oder Chrome fehlt', timeout: 300000 }, async () => {
+test('Browser (file://, ohne Netz): gleiche Ergebnisse wie Node, Leistung', { skip: noBrowser, timeout: 300000 }, async () => {
   mkdirSync(DIR, { recursive: true });
   const FX = fixtures();
   const perf = await perfCard(300);
@@ -72,8 +69,7 @@ test('Browser (file://, ohne Netz): gleiche Ergebnisse wie Node, Leistung', { sk
   writeFileSync(page, html);
   writeFileSync(join(DIR, 'bundle.min.js'), js);
 
-  const { chromium } = createRequire(import.meta.url)(PW);
-  const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  const browser = await chromium.launch(launchOptions);
   try {
     const ctx = await browser.newContext({ offline: true });
     const requests = [];
@@ -115,14 +111,13 @@ test('Browser (file://, ohne Netz): gleiche Ergebnisse wie Node, Leistung', { sk
   }
 });
 
-test('Browser: Zwischenablage unter file:// (ClipboardItem mit text/html und text/plain, zurückgelesen)', { skip: !ok && 'Playwright oder Chrome fehlt', timeout: 120000 }, async () => {
+test('Browser: Zwischenablage unter file:// (ClipboardItem mit text/html und text/plain, zurückgelesen)', { skip: noBrowser, timeout: 120000 }, async () => {
   const card = fixtures().find((f) => f.name === 'chronology-art8-3a-ii-de').card;
   const { html, text } = X.cardToClipboard(card);
   const page = join(DIR, 'clipboard-test.html');
   mkdirSync(DIR, { recursive: true });
   writeFileSync(page, '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><button id="b">Kopieren</button></body></html>');
-  const { chromium } = createRequire(import.meta.url)(PW);
-  const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  const browser = await chromium.launch(launchOptions);
   try {
     const ctx = await browser.newContext({ offline: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
