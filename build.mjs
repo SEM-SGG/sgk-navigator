@@ -8,6 +8,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lastStage, lastConsolidatedStage, dropStage, dropLaterStages } from './scripts/lib-variant.mjs';
@@ -151,7 +152,8 @@ const bundle = await build({
   define: { __SGK_ONLINE__: String(ONLINE), __SGK_UPDATE_SOURCE__: JSON.stringify(UPDATE_SOURCE), __LOGO_SRC__: JSON.stringify('data:image/svg+xml;base64,' + readFileSync(p('src/app/assets/logo.svg')).toString('base64')) },
   logLevel: 'warning',
 });
-let js = bundle.outputFiles[0].text;
+// So steht das Skript in der Datei: «</script» maskiert, Zeilenenden wie nach dem Einlesen durch den Browser (für den Hash unten)
+const js = bundle.outputFiles[0].text.replace(/\r\n?/g, '\n').replace(/<\/script/gi, '<\\/script');
 
 // ------------------------------------------------------------ Modul Verhandlung: pdf.js (Bibliothek und Worker) und Beispiel-Dossier
 // pdf.js wird als IIFE (globale Variablen pdfjsLib bzw. pdfjsWorker) gebaut, komprimiert eingebettet und erst beim ersten
@@ -215,13 +217,17 @@ const gz = (obj) => gzipSync(Buffer.from(JSON.stringify(obj)), { level: 9 }).toS
 // Akte und Vorschläge «zur Kenntnis genommen» (data/zur-kenntnis.txt): zählen in «Aktualisieren» nicht als neu
 const acknowledged = !useFix && existsSync(p('data/zur-kenntnis.txt')) ? readKenntnis(readFileSync(p('data/zur-kenntnis.txt'), 'utf8')).map((x) => x.celex) : [];
 const meta = { version: VERSION, acknowledged, built: new Date().toISOString(), fixtures: useFix, status, sources: { dataset: dsFile.replace(ROOT + '/', ''), acts: actsFile.replace(ROOT + '/', ''), assets: existsSync(assetsFile) ? assetsFile.replace(ROOT + '/', '') : null }, dropped: DROP || UNTIL || null };
-// script-src: zusätzlich genau der SPARQL-Endpunkt (Pfad, nicht der ganze Ursprung) für die Prüfung auf neue Fassungen
+// script-src: genau die eigenen Skripte über ihren Hash (App; pdf.js und sein Worker, die src/app/modules/neg/core.js bei Bedarf
+// als Inline-Skript einsetzt). Ohne 'unsafe-inline' führt der Browser keinen Code aus eingelesenen Dateien aus (zum Beispiel
+// onerror="…" in einem Dossier), auch wenn die Bereinigung (src/app/lib/sanitize.js) eine Lücke hätte.
+// Zusätzlich genau der SPARQL-Endpunkt (Pfad, nicht der ganze Ursprung) für die Prüfung auf neue Fassungen
 // per JSONP (src/app/lib/sparql.js); der Endpunkt sendet keine CORS-Freigabe, fetch() aus file:// ist blockiert.
 // connect-src: zusätzlich die Ursprünge der Versionsangabe, nur wenn eine Quelle eingerichtet ist (Manifest auf GitHub Pages,
 // ersatzweise api.github.com).
 // Online-Leseversion: keine Abfragen, daher keine fremden Ursprünge.
+const scriptHashes = [js, pdfjsLib, pdfjsWorker].filter(Boolean).map((s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`).join(' ');
 const csp = [
-  "default-src 'none'", `script-src 'unsafe-inline'${ONLINE ? '' : ' https://publications.europa.eu/webapi/rdf/sparql'}`, "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:',
+  "default-src 'none'", `script-src ${scriptHashes}${ONLINE ? '' : ' https://publications.europa.eu/webapi/rdf/sparql'}`, "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:',
   `connect-src ${ONLINE ? '' : 'https://publications.europa.eu'}${UPDATE_INFO ? ' ' + UPDATE_INFO.origins.join(' ') : ''}${ONLINE ? '' : ' '}data: blob:`, 'worker-src blob:', "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
@@ -252,7 +258,7 @@ ${forms ? `<script type="application/octet-stream" id="sgk-forms" data-enc="gz64
 ${negDemos.map((x) => `<script type="application/octet-stream" class="neg-demo" id="neg-demo-${x.key}" data-enc="gz64" data-key="${x.key}" data-src="${x.file}" data-title="${attr(x.d.short || x.d.title)}" data-procedure="${attr(x.d.procedure)}" data-docs="${x.d.documents.length}" data-rows="${x.d.rows.length}" data-from="${attr((x.d.documents.map((y) => y.date).filter(Boolean).sort()[0]) || '')}" data-to="${attr((x.d.documents.map((y) => y.date).filter(Boolean).sort().slice(-1)[0]) || '')}">${gz(x.d)}</script>`).join('\n')}
 ${ONLINE ? '' : `<script type="application/octet-stream" id="neg-pdfjs" data-enc="gz64t">${gzText(pdfjsLib)}</script>
 <script type="application/octet-stream" id="neg-pdfworker" data-enc="gz64t">${gzText(pdfjsWorker)}</script>
-`}<script>${js.replace(/<\/script/gi, '<\\/script')}</script>
+`}<script>${js}</script>
 </body>
 </html>
 `;

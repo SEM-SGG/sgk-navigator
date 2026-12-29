@@ -9,9 +9,7 @@
 // Ein unit: { id, type:"article"|"annex", num, label, title, blocks:[…], deletions:[…] }
 // Ein block: { k, d, l, t, o, fn?, ty?, html?, img?, act? }   (act = Markeraktion INSERTED|REPLACED|null)
 
-import { normLabelKey, ROMAN_RE } from './text.js';
-
-const BASE_FALLBACK = null;
+import { ROMAN_RE } from './text.js';
 
 // ------------------------------------------------------------------ Hilfen
 
@@ -291,7 +289,6 @@ function detectFormat(doc) {
   return 'cons-old';
 }
 
-const MONTHS = null;
 function dmy(s) {
   const m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
   if (!m) return null;

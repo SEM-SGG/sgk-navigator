@@ -242,7 +242,7 @@ test('Ohne Quelle (leere Konfiguration): keine Anfrage, kein Hinweis, keine Scha
   expect(off).toContain('connect-src https://publications.europa.eu data: blob:');
   expect(gh).toContain('connect-src https://publications.europa.eu https://api.github.com data: blob:');
   expect(mf).toContain('connect-src https://publications.europa.eu https://example.org data: blob:');
-  for (const c of [off, gh, mf, def]) expect(/script-src ([^;]+)/.exec(c)[1]).toBe("'unsafe-inline' https://publications.europa.eu/webapi/rdf/sparql");
+  for (const c of [off, gh, mf, def]) expect(/script-src ([^;]+)/.exec(c)[1]).toMatch(/^('sha256-[\w+/]+=' ){3}https:\/\/publications\.europa\.eu\/webapi\/rdf\/sparql$/);
   expect(log.errors).toEqual([]);
 });
 

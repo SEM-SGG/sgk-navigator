@@ -17,7 +17,7 @@ const LANGS = ['de', 'fr', 'en'];
 
 // 1. Bild-Blöcke und Stände, in denen sie gelten
 const occ = new Map(); // key unit|k|lang|asset -> { stages }
-for (const [uid, u] of Object.entries(ds.units)) for (const lang of LANGS) for (const st of ds.stages) {
+for (const uid of Object.keys(ds.units)) for (const lang of LANGS) for (const st of ds.stages) {
   if (!st.langs.includes(lang)) continue;
   const v = getVersion(ds, uid, lang, st.id);
   if (!v) continue;

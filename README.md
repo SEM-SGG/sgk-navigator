@@ -128,12 +128,12 @@ Version stehen in [CHANGELOG.md](CHANGELOG.md). Es folgt die Übersicht für die
 | `data/` | Datensätze (`dataset.json` SGK, Stände ab s08 in `sgk-fassungen.json`, `works/` weitere Rechtsakte, `acts.json`, `zur-kenntnis.txt`, Zusatzdaten), Prüfberichte und Notizen |
 | `scripts/` | Datenpipeline (`build-data.mjs` SGK, `build-work.mjs` weitere Werke, `validate*.mjs`), Download-Seite, Fassungsprüfung und Einbau (`check-fassungen.mjs`, `apply-fassungen.mjs`, `fassungen-pr.mjs`), Version und Changelog (`release-info.mjs`, `check-dokumentation.mjs`) |
 | `site/` | Vorlage der Download-Seite (GitHub Pages); `scripts/build-site.mjs` baut dazu die Online-Leseversion `online.html` (`build.mjs --online`) |
-| `test/` | Tests: `core` und `neg` (Node), `app` (Node und Playwright) |
+| `test/` | Tests: `core`, `neg` und `export` (Node), `app` (Node und Playwright) |
 | `design/carbon/` | Design System (Carbon, IBM Plex) |
-| `docs/` | Produktdokumentation als eigenständige HTML-Datei (DE, FR, IT), auf der Download-Seite unter `dokumentation.html` |
+| `docs/` | Produktdokumentation (DE, FR, IT) als Vorlage mit Bildern in `docs/dokumentation/bilder/`; `scripts/build-site.mjs` baut daraus die einzelne Datei `dokumentation.html` der Download-Seite |
 | `docs/entwicklung/` | Spezifikationen und Statusberichte aus der Entwicklung |
 | `build.mjs` | baut die eine HTML-Datei (JS, CSS, Schriften, Daten eingebettet) |
-| `.github/workflows/` | CI, Release, Fassungen (wöchentliche Prüfung und Einbau) |
+| `.github/workflows/` | CI, Release, Fassungen (wöchentliche Prüfung und Einbau), Datentests (monatlich, mit Originaldateien), Erlasspaket; gemeinsame Vorbereitung in `.github/actions/einrichten/` |
 
 ### Lokale Entwicklung
 
@@ -145,7 +145,8 @@ npm run build                       # dist/sgk-navigator.html (Version = heutige
 node build.mjs --version 2026.12.12 --out dist/SGK-Navigator.html   # mit fester Version
 node scripts/build-site.mjs --version 2026.12.12 --file dist/SGK-Navigator.html   # Download-Seite nach dist/site/
 node scripts/release-info.mjs       # CHANGELOG.md prüfen, Version des obersten Abschnitts
-node scripts/check-dokumentation.mjs [--fix]   # Version in der Produktdokumentation prüfen bzw. setzen
+node scripts/check-dokumentation.mjs           # Vorlage der Produktdokumentation prüfen (Platzhalter, Bilder)
+npm run lint                        # Code prüfen (ESLint)
 ```
 
 Build-Optionen (Kopf von `build.mjs`): `--update-source none|default|manifest:<URL>[+github-release:<owner>/<repo>]|github-release:<owner>/<repo>`,
@@ -154,7 +155,7 @@ Build-Optionen (Kopf von `build.mjs`): `--update-source none|default|manifest:<U
 ### Tests
 
 ```sh
-npm run test:unit        # Kern, Anwendung (Node), Modul Verhandlung
+npm run test:unit        # Kern, Anwendung (Node), Modul Verhandlung, Exporte nach Word und PDF
 npm run test:app:ci      # Oberflächentests wie in der CI (ohne Netz, ohne Dateien ausserhalb des Repos)
 npm run test:app         # alle Oberflächentests, auch @netz (Live-Abfragen) und @daten (raw/, raw-neg/, test/app/fixtures-live/)
 node scripts/fassungen/probe-fassung.mjs --test   # dieselben Tests in einer Kopie mit einer künstlichen neuen Fassung je Rechtsakt
@@ -164,14 +165,14 @@ Der letzte Befehl läuft auch in der CI. Er zeigt, ob ein Test den heutigen Date
 Einbau aufhalten würde. Genaue Zahlen gehören deshalb zu einem festen Stand (`test/fester-stand.mjs`).
 
 Ohne `/usr/bin/google-chrome`: `npx playwright install chromium` und `SGK_CHROME=bundled` setzen. Tests, die Dateien aus `raw/`,
-`raw-neg/` oder `test/app/fixtures-live/` brauchen, überspringen sich ohne diese Dateien.
+`raw-neg/` oder `test/app/fixtures-live/` brauchen, überspringen sich ohne diese Dateien; der Workflow «Datentests» führt sie einmal im Monat aus.
 
 ### Release
 
 Eine Release entsteht von selbst, wenn auf `main` ein neuer oberster Abschnitt in `CHANGELOG.md` zusammengeführt ist (Workflow
 «Release», `.github/workflows/release.yml`). Die Version richtet sich nach dem Datum (`JJJJ.MM.TT`, zweite am selben Tag
-`JJJJ.MM.TT-2`); verteilte Kopien lesen nur diese Form. Vor der Veröffentlichung prüft der Lauf den Changelog, die Version in der
-Produktdokumentation und die Tests. Er legt die Release mit `SGK-Navigator.html` an und stellt Download-Seite, `version.json`,
+`JJJJ.MM.TT-2`); verteilte Kopien lesen nur diese Form. Vor der Veröffentlichung laufen alle Prüfungen der CI; ist eine rot,
+erscheint nichts. Danach legt der Lauf die Release mit `SGK-Navigator.html` an und stellt Download-Seite, `version.json`,
 `dokumentation.html` und `online.html` auf GitHub Pages bereit. Die gebaute Datei wird nie ins Repository committet. Zusatzweg: **Actions** →
 **Release** → **Run workflow** (Feld für die Version leer = oberster Abschnitt). Einzelheiten in [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 

@@ -1,0 +1,77 @@
+# Tests mit den Originaldateien von EUR-Lex, Cellar und dem Ratsregister und mit echten Abfragen. In der CI überspringen sie sich,
+# weil die Dateien (rund 150 MB) nicht im Repository liegen. Der Lauf am 5. jedes Monats zeigt früh, wenn eine Quelle ihr
+# Format oder ihren Zugang ändert; sonst fiele das erst beim nächsten Einbau einer Fassung auf.
+# Der Lauf ändert nichts: kein Issue, kein Pull Request, keine Daten. Ist er rot: MAINTAINING.md, Abschnitt «Datentests».
+name: Datentests
+
+on:
+  schedule:
+    - cron: '23 3 5 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datentests
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SGK_CHROME: bundled
+
+jobs:
+  datentests:
+    name: Tests mit Originaldateien
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
+        with:
+          browser: 'true'
+
+      - name: Originaldateien laden und Datensätze neu bauen
+        run: |
+          node scripts/fetch-raw-sgk.mjs
+          node scripts/build-work.mjs all
+          node scripts/build-data.mjs
+          node scripts/forms/extract-images.mjs
+
+      # Neue Fassungen baut der Workflow «Fassungen» ein; hier nur ein Hinweis. Die Tests laufen mit den Daten des Repositorys.
+      - name: Neu gebaute Datensätze mit dem Repository vergleichen
+        run: |
+          if ! git diff --quiet -- data; then
+            echo "::warning title=Datensätze::Die neu gebauten Datensätze weichen vom Repository ab. Gibt es eine neue Fassung (Issue «Neue Fassungen auf EUR-Lex»), ist das normal; sonst hat EUR-Lex eine bestehende Fassung geändert."
+            { echo '## Abweichende Datensätze'; echo '```'; git diff --stat -- data; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            git checkout -- data
+          fi
+
+      - name: Weitere Originaldateien laden (Ratsregister, EUR-Lex im Browser)
+        run: |
+          node scripts/neg/fetch-raw.mjs
+          node test/app/tools/fetch-eurlex.mjs --alle
+
+      - name: Einheitstests, keiner darf übersprungen werden
+        run: |
+          for t in test:core test:app:unit test:neg; do
+            npm run "$t" | tee "$RUNNER_TEMP/$t.txt"
+            if ! grep -Eq '^(#|ℹ) skipped 0$' "$RUNNER_TEMP/$t.txt"; then echo "::error::$t: Tests übersprungen, weil Originaldateien fehlen."; exit 1; fi
+          done
+
+      - name: Oberflächentests mit Originaldateien und echten Abfragen
+        run: npx playwright test -c test/app/playwright.config.mjs --grep "@daten|@netz" --grep-invert "@bilder"
+
+      - name: Ergebnisse der Oberflächentests sichern (nur bei Fehlern)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: datentests-ergebnisse
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14

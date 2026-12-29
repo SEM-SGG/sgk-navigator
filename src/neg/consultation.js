@@ -20,7 +20,7 @@ import { compareCells } from './diff.js';
 import { T, visibleRowId, rowIdFromVisible, formatDate } from './i18n.js';
 import { para, run, htmlRuns, table, field, packageDocx } from './docx-write.js';
 import { readDocx, flatParas, runsToSegments, blocksHtml } from './docx-read.js';
-import { segmentsToHtml, htmlToText, htmlToCleanText, escapeHtml, clone, warn } from './util.js';
+import { sanitizeInline, segmentsToHtml, htmlToText, htmlToCleanText, clone, warn } from './util.js';
 
 const nowIso = () => new Date().toISOString();
 
@@ -41,7 +41,7 @@ export function consultationRows(dossier, consultationId, { otherTracks = [] } =
     const cur = basis.doc ? (cellIn(dossier, r.id, basis.track, basis.doc) || latestCell(dossier, r.id, basis.track, { upToDoc: basis.doc })) : latestCell(dossier, r.id, basis.track);
     const ctrack = basis.compareTrack || basis.track;
     const prev = basis.compareTo ? (cellIn(dossier, r.id, ctrack, basis.compareTo) || latestCell(dossier, r.id, ctrack, { upToDoc: basis.compareTo })) : null;
-    const html = cur && !cur.empty ? cur.html : '';
+    const html = cur && !cur.empty ? sanitizeInline(cur.html) : '';
     let diffHtml = html, marked = false;
     // Vergleich nur, wenn eine Vorfassung mit Text besteht; sonst Text ohne Markierung
     if (basis.compareTo && prev && !prev.empty && html) {

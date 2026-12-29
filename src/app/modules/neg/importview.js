@@ -263,8 +263,7 @@ function ManualDoc({ d }) {
   const [m, setM] = useState({ kind: 'compromise', ref: '', date: '', title: '', classification: 'internal', tracks: ['council'] });
   const set = (k) => (e) => setM({ ...m, [k]: e.target.value });
   const create = () => {
-    let id = null;
-    mutate((x) => { const r = addManualDocument(x, m); id = r.docId; return r.dossier; }, t('neg.undo.manualDoc'));
+    mutate((x) => addManualDocument(x, m).dossier, t('neg.undo.manualDoc'));
     toast(t('neg.imp.manualCreated'), 'success', 5000);
     go({ view: 'synopse', nkt: null });
   };

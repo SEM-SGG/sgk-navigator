@@ -18,31 +18,31 @@ Weitere Quellen: [`README.md`](README.md) (Aufbau, Befehle, Datenregel), [`MAINT
 - **Fachangaben:** Angaben zur Anwendbarkeit (ab wann eine Änderung gilt, auch für die Schweiz), Kurzbezeichnungen und Bewertungen in `data/acts.json` und `data/derogations.json` entscheidest du nie selbst. Fehlen sie im Auftrag, frage die Fachperson oder nenne sie im Pull Request als offen. Titel, Nummern, Amtsblatt-Fundstellen und Daten übernimmst du wörtlich von EUR-Lex.
 - **Datenregel:** Issues und Pull Requests sind öffentlich. Übernimm keine Inhalte mit dem Vermerk INTERN, VERTRAULICH oder GEHEIM, keine besonders schützenswerten Personendaten und keine Falldaten aus Verfahren in Dateien, Commits oder Pull Requests (README, Abschnitt «Datenregel»). Enthält ein Issue solche Inhalte, zitiere sie nicht und weise im Pull Request darauf hin.
 - **Netzzugriff des Navigators:** Der Navigator ruft nur den SPARQL-Endpunkt `publications.europa.eu` (Prüfung auf neue Fassungen, nur auf Knopfdruck) und die Versionsangabe auf `sem-sgg.github.io` (ersatzweise `api.github.com`) ab; die Content-Security-Policy in `build.mjs` lässt nichts anderes zu. Füge keine Abrufe hinzu. Ein Link, den die Person anklickt, ist kein Abruf und ist erlaubt.
-- **Produktdokumentation:** Jede Änderung an Funktion, Oberfläche oder Bedienweg zieht die Produktdokumentation `docs/sgk-navigator-dokumentation.html` in allen drei Sprachen nach, dazu je nach Änderung die Anleitung im Werkzeug (`guide.*` in `src/app/i18n/`), `README.md`, die Download-Seite (`site/index.html`) und `MAINTAINING.md`. Die Dokumentation erscheint auf der Download-Seite unter `https://sem-sgg.github.io/sgk-navigator/dokumentation.html`. Sie ist zu gross für den Editor von GitHub im Browser; Änderungen daran macht immer ein Agent.
+- **Produktdokumentation:** Jede Änderung an Funktion, Oberfläche oder Bedienweg zieht die Produktdokumentation `docs/sgk-navigator-dokumentation.html` in allen drei Sprachen nach, dazu je nach Änderung die Anleitung im Werkzeug (`guide.*` in `src/app/i18n/`), `README.md`, die Download-Seite (`site/index.html`) und `MAINTAINING.md`. Die Dokumentation erscheint auf der Download-Seite unter `https://sem-sgg.github.io/sgk-navigator/dokumentation.html`. Sie liegt im Repository als Vorlage: `{{VERSION}}` steht für die Version, Bilder liegen unter `docs/dokumentation/bilder/`. `scripts/build-site.mjs` setzt die Version ein und bettet Bilder und Schriften ein. Trage weder eine Version noch eingebettete Bilder (`data:`) von Hand ein; `node scripts/check-dokumentation.mjs` prüft das.
 - **Version und Changelog:** Die Version steht im obersten Abschnitt von `CHANGELOG.md`. Ein Merge auf `main` mit einem neuen obersten Abschnitt veröffentlicht automatisch eine Release und die Download-Seite (Workflow «Release»). Lege einen neuen Abschnitt an, sobald sich der Navigator, die Download-Seite oder die eingebetteten Daten ändern. Die Version hat die Form `JJJJ.MM.TT` (Datum, an dem du den Pull Request vorbereitest), bei einer zweiten Version am selben Tag `JJJJ.MM.TT-2`. Sie muss neuer sein als die Version darunter. Bereits verteilte Kopien des Navigators lesen nur diese Form; ändere das Schema nicht.
 
-  So legst du die Version an:
+  So legst du die Version an: Füge zuoberst in `CHANGELOG.md` (unter dem einleitenden Absatz) einen Abschnitt `## <version> (<Tag>. <Monat> <Jahr>)` ein, zum Beispiel `## 2026.12.02 (2. Dezember 2026)`, mit je einer Zeile `- ` pro Änderung, verständlich für Nutzende. Auf Wunsch folgt ein Unterabschnitt `### Français` mit dem französischen Text für die Download-Seite. Der Abschnitt wird zum Text der Release.
+  Die Produktdokumentation übernimmt die Version beim Bauen.
 
-  1. Füge zuoberst in `CHANGELOG.md` (unter dem einleitenden Absatz) einen Abschnitt `## <version> (<Tag>. <Monat> <Jahr>)` ein, zum Beispiel `## 2026.12.02 (2. Dezember 2026)`, mit je einer Zeile `- ` pro Änderung, verständlich für Nutzende. Auf Wunsch folgt ein Unterabschnitt `### Français` mit dem französischen Text für die Download-Seite. Der Abschnitt wird zum Text der Release.
-  2. Setze die Version in der Produktdokumentation: `node scripts/check-dokumentation.mjs --fix`.
-
-  Lautet der Auftrag, in einem bestehenden Pull Request die Version in der Produktdokumentation nachzuführen (`MAINTAINING.md`, «Neue Version veröffentlichen», Schritt 6), führst du auf dessen Zweig `node scripts/check-dokumentation.mjs --fix` aus, committest und pushst ohne `--force`. Änderungen nur an `MAINTAINING.md`, `AGENTS.md`, Tests, Skripten der Pflege oder Workflows brauchen keine neue Version. Eine Änderung an `docs/sgk-navigator-dokumentation.html` oder `site/` ohne neue Version stellt die Download-Seite nach dem Merge neu bereit.
+  Änderungen nur an `MAINTAINING.md`, `AGENTS.md`, Tests, Skripten der Pflege oder Workflows brauchen keine neue Version. Eine Änderung an `docs/sgk-navigator-dokumentation.html`, `docs/dokumentation/` oder `site/` ohne neue Version stellt die Download-Seite nach dem Merge neu bereit.
 
 ## Prüfbefehle
 
-Diese Befehle laufen vor jedem Pull Request, in dieser Reihenfolge, im Wurzelverzeichnis. Sie entsprechen dem Workflow «CI» (`.github/workflows/ci.yml`). Vorausgesetzt ist Node.js 22.
+Diese Befehle laufen vor jedem Pull Request im Wurzelverzeichnis, `npm ci` vor den Befehlen danach. Sie entsprechen dem Workflow «CI» (`.github/workflows/ci.yml`). Vorausgesetzt ist Node.js 22.
 
 | Befehl | Erwartetes Ergebnis |
 | --- | --- |
 | `node scripts/release-info.mjs` | `Version <x>: Abschnitt in CHANGELOG.md vorhanden, Datei SGK-Navigator.html.` |
-| `node scripts/check-dokumentation.mjs` | `docs/sgk-navigator-dokumentation.html: Version <x> an allen 19 Stellen.` |
+| `node scripts/check-dokumentation.mjs` | `docs/sgk-navigator-dokumentation.html: in Ordnung (Version an 19 Stellen als Platzhalter, 20 Bilder).` |
 | `npm ci` | endet ohne Fehler |
+| `npm run lint` | endet ohne Meldung (ESLint: ungenutzte und unbekannte Namen, falsch verwendete Hooks) |
 | `npm run test:core` | `fail 0`; ohne Ordner `raw/` 18 übersprungen |
 | `npm run test:app:unit` | `fail 0`; ohne Ordner `test/app/fixtures-live/` 9 übersprungen |
 | `npm run test:neg` | `fail 0`; ohne Ordner `raw-neg/` 9 übersprungen |
+| `npm run test:export` | `fail 0`; ohne LibreOffice 4 übersprungen |
 | `node build.mjs --version <x> --out dist/SGK-Navigator.html` | `dist/SGK-Navigator.html: … MB \| Daten: data/ …`, ohne `WARNUNG` |
 | `node scripts/build-site.mjs --version <x> --file dist/SGK-Navigator.html --out dist/site` | `Download-Seite dist/site: Version <x> …, Produktdokumentation dokumentation.html, Online-Leseversion online.html` |
-| `npm run test:app:ci` | `105 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
+| `npm run test:app:ci` | `123 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
 | `node scripts/fassungen/probe-fassung.mjs --test` | jede Testgruppe bestanden, Exit-Code 0 |
 
 Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erfundene neue Fassung an und lässt dort dieselben Tests laufen (Job «Tests mit künstlicher neuer Fassung»). Er nimmt das Chromium von Playwright; mit Google Chrome setzt du `SGK_CHROME=/usr/bin/google-chrome` davor. Schlägt nur er fehl, erwartet ein Test den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten. Schreibe Erwartungen deshalb so:
@@ -52,6 +52,8 @@ Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erf
 - Erfundene Fassungen und Akte, die als neu gelten sollen, tragen Daten aus dem Jahr 2099.
 
 Die Oberflächentests erwarten Google Chrome unter `/usr/bin/google-chrome` oder das Chromium von Playwright (`npx playwright install chromium` und `SGK_CHROME=bundled`). Fehlt beides, schreibe das im Pull Request unter «Testing»; der Lauf «CI» führt sie aus.
+
+Die Oberflächentests laufen gleichzeitig, auch innerhalb einer Datei (`test/app/playwright.config.mjs`). Ein Test darf deshalb nicht auf einen anderen aufbauen. Dateien schreibt er in den Ordner aus `outDir()` (`test/app/helpers.mjs`); Tests, die nur Bildschirmfotos erzeugen, tragen das Tag `@bilder` und laufen nicht in der CI.
 
 Wenn du Daten oder Code in `src/core/` oder `scripts/` der Datenpipeline änderst, lädst du zusätzlich die Rohdaten und führst die Datentests aus:
 
@@ -64,7 +66,9 @@ npm run test:core
 
 Erwartet: `fail 0`, `skipped 0`. `git status` zeigt danach keine Änderung an `data/dataset.json` und `data/works/`, ausser du hast die Daten absichtlich neu gebaut. Ist `eur-lex.europa.eu` oder `publications.europa.eu` aus deiner Umgebung nicht erreichbar, schreibe das im Pull Request.
 
-Nach dem Eröffnen wartest du die Läufe «CI / Tests und Build» und «CI / Tests mit künstlicher neuer Fassung» im Pull Request ab und behebst, was rot ist.
+Nach dem Eröffnen wartest du im Pull Request die Prüfung «CI bestanden» ab, die alle Läufe zusammenfasst, und behebst, was rot ist.
+
+Die Tests mit Originaldateien, die sich in der CI überspringen, führt der Workflow «Datentests» (`.github/workflows/datentests.yml`) einmal im Monat aus.
 
 ## Abläufe
 
@@ -81,8 +85,8 @@ Hintergrund: Der Workflow «Fassungen» (`.github/workflows/fassungen.yml`) prü
 1. Lies den Entwurf: die Gründe im Kasten am Anfang, dann «Befund», «Was sich ändert», «Prüfberichte», «Übrige Stände» und «Tests». Lies den roten Lauf «Fassungen» (`gh run list --workflow fassungen.yml`, `gh run view <lauf> --log-failed`) und das Artefakt «einbau» des Laufs mit `einbau.json`, `tests.json` und `pr.md` (`gh run download <lauf> -n einbau`).
 2. Liegt die Ursache bei EUR-Lex, Cellar oder im Netz (zum Beispiel `nicht ladbar`, `HTTP 503`, Zeitüberschreitung), änderst du nichts. Antworte der Fachperson, dass sie den Workflow unter **Actions** über **Run workflow** neu startet (`MAINTAINING.md`, Abschnitt «Wenn der Pull Request ein Entwurf ist», Schritt 3).
 3. Sonst legst du einen Zweig ab `origin/main` an, zum Beispiel `agent/fassungen-2026-12-07`.
-4. Lade den Befund (`befund.json` steht nicht im Artefakt; erzeuge ihn mit `node scripts/check-fassungen.mjs --dry-run --out befund.json`) und führe `npm ci` und `node scripts/apply-fassungen.mjs --befund befund.json --out <ordner>` aus. Das Skript lädt die Rohdaten, baut alle Datensätze, erzeugt die Prüfberichte, legt die Version und den Abschnitt in `CHANGELOG.md` an und setzt die Version in der Produktdokumentation. Das Ergebnis steht in `<ordner>/einbau.json`.
-5. Scheitert ein Schritt, eine Prüfung (`validation.passed` ist `false`) oder meldet `foreign` eine inhaltliche Änderung an einem bestehenden Stand, suche die Ursache im Code: Parser `src/core/parser.js`, Datenmodell `src/core/model.js`, Bau `scripts/build-data.mjs` (SGK, Stände ab s08 aus `data/sgk-fassungen.json`), `scripts/build-work.mjs` (weitere Rechtsakte), Prüfskripte `scripts/validate.mjs` und `scripts/validate-works.mjs`. Behebe sie dort und belege die Korrektur mit einem Test in `test/core/` oder `test/app/`. Setze vor einem zweiten Lauf `CHANGELOG.md`, `docs/sgk-navigator-dokumentation.html`, `data/` und `scripts/out/works/` auf den Stand von `origin/main` zurück (`git checkout origin/main -- <dateien>`), sonst steigt die Version zweimal.
+4. Lade den Befund (`befund.json` steht nicht im Artefakt; erzeuge ihn mit `node scripts/check-fassungen.mjs --dry-run --out befund.json`) und führe `npm ci` und `node scripts/apply-fassungen.mjs --befund befund.json --out <ordner>` aus. Das Skript lädt die Rohdaten, baut alle Datensätze, erzeugt die Prüfberichte, legt die Version und den Abschnitt in `CHANGELOG.md` an. Das Ergebnis steht in `<ordner>/einbau.json`.
+5. Scheitert ein Schritt, eine Prüfung (`validation.passed` ist `false`) oder meldet `foreign` eine inhaltliche Änderung an einem bestehenden Stand, suche die Ursache im Code: Parser `src/core/parser.js`, Datenmodell `src/core/model.js`, Bau `scripts/build-data.mjs` (SGK, Stände ab s08 aus `data/sgk-fassungen.json`), `scripts/build-work.mjs` (weitere Rechtsakte), Prüfskripte `scripts/validate.mjs` und `scripts/validate-works.mjs`. Behebe sie dort und belege die Korrektur mit einem Test in `test/core/` oder `test/app/`. Setze vor einem zweiten Lauf `CHANGELOG.md`, `data/` und `scripts/out/works/` auf den Stand von `origin/main` zurück (`git checkout origin/main -- <dateien>`), sonst steigt die Version zweimal.
 6. Schlagen Tests fehl, die eine feste Zahl von Ständen oder die bisher jüngste Fassung erwarten, binde die Erwartung an einen festen Stand oder leite sie aus den Daten ab (Abschnitt «Prüfbefehle») und begründe jede Anpassung im Pull Request. Schwäche keine Prüfung ab. Meldet der Einbau unter `fachangaben` «Formularbilder», enthält die Fassung ein neues Formularbild: Erfasse seinen Text nach `data/FORMS_NOTES.md` und führe `node scripts/forms/build.mjs` aus.
 7. Lies `data/VALIDATION.md` und `data/VALIDATION_WORKS.md`. Jede gestiegene Zahl braucht dort eine Begründung.
 8. Führe die Prüfbefehle aus, dazu die Datentests mit Rohdaten.
@@ -136,6 +140,18 @@ Behebe den Fehler aus Issue #… im Repository SEM-SGG/sgk-navigator. Halte dich
 6. Ändert sich ein Text der Oberfläche, änderst du ihn in Deutsch und Französisch. Ändert sich ein Bedienweg, ziehst du die Produktdokumentation und die Anleitung nach.
 7. Lege eine neue Version an.
 8. Führe die Prüfbefehle aus und eröffne den Pull Request mit `Closes #<nummer>`.
+
+### Datentests in Ordnung bringen
+
+```
+Der Lauf … des Workflows «Datentests» im Repository SEM-SGG/sgk-navigator ist rot. Finde die Ursache und behebe sie. Halte dich an AGENTS.md, Ablauf «Datentests in Ordnung bringen».
+```
+
+1. Lies den Lauf (`gh run view <lauf> --log-failed`).
+2. War eine Quelle nicht erreichbar (`nicht geladen`, `HTTP 503`, Zeitüberschreitung), änderst du nichts. Antworte der Fachperson, dass sie den Workflow später unter **Actions** über **Run workflow** neu startet.
+3. Hat eine Quelle Format oder Zugang geändert, lege einen Zweig ab `origin/main` an und passe das Skript an, das sie lädt (`scripts/lib-fetch.mjs`, `scripts/neg/fetch-raw.mjs`, `test/app/tools/fetch-eurlex.mjs`), oder den Parser `src/core/parser.js`. Belege die Korrektur mit einem Test.
+4. Meldet der Lauf abweichende Datensätze ohne neue Fassung, hat EUR-Lex eine bestehende Fassung geändert. Übernimm nichts ungeprüft: Zeige der Fachperson die betroffenen Bestimmungen und frage, ob der Datensatz neu gebaut werden soll.
+5. Führe die Prüfbefehle und die Schritte des Workflows aus und eröffne den Pull Request.
 
 ### Pull Request von Dependabot bearbeiten
 

@@ -7,7 +7,7 @@
 //   ABl.-Format ("oj-*", Listen als Tabellen) in vereinfachter Form.
 
 import { StructureTracker, labelFromPath, groupOf, amendsOf } from './paths.js';
-import { htmlToText, parseDateEn, parseProcedure, sanitizeInline, warn } from './util.js';
+import { htmlToText, parseProcedure, sanitizeInline, warn } from './util.js';
 
 const FORMULA_CLASSES = ['Statut', 'Typedudocument', 'Titreobjet'];
 const SKIP_CLASSES = ['footnote', 'Logo', 'cpMarking', 'pageBreak'];

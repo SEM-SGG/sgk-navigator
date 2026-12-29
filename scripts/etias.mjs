@@ -3,7 +3,6 @@
 // Der Wortlaut wird 1:1 aus der Quelle uebernommen; die Zuordnung zu den SGK-Bestimmungen ist hier festgelegt
 // und wird beim Build gegen den Wortlaut der Aenderungsanweisungen geprueft (Fehler, wenn er nicht passt).
 
-import { normText } from '../src/core/text.js';
 
 const SRC = '02018R1240-20260612';
 const QUOTE_OPEN = /^\s*[„«‘"“]\s*/;

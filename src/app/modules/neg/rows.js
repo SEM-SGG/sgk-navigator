@@ -1,6 +1,6 @@
 // Zeilenauswahl und Zellansicht für Synopse, Position, Konsultation und Druckansichten.
 import { fold } from '../../lib/format.js';
-import { cellFor, prevCell, compareCells, rowStatus, stalePositions, docsByDate, htmlToText, hasPosition, sanitizeInline, subgroupOf, cleanText } from './core.js';
+import { cellFor, prevCell, compareCells, rowStatus, stalePositions, docsByDate, hasPosition, sanitizeInline, subgroupOf, cleanText } from './core.js';
 import { escapeHtml } from '../../lib/format.js';
 
 /** Zwischenspeicher je Dossierobjekt (Dossiers sind unveränderlich). */

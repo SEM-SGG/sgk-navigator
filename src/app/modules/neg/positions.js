@@ -9,7 +9,7 @@ import { toast } from '../../app.js';
 import { fmtDate, fold } from '../../lib/format.js';
 import { STANCES, PRIORITIES, sortedRows, hasPosition, setPositionsBulk, visibleRowId, docMap } from './core.js';
 import { mutate, selStore } from './store.js';
-import { useDossier, NoDossier, PageHead, StanceTag, PriorityTag, StatusBadge, trackName, docShort, Figures } from './ui.js';
+import { useDossier, NoDossier, PageHead, StanceTag, PriorityTag, StatusBadge, trackName, docShort } from './ui.js';
 import { staleSet, statusOf } from './rows.js';
 
 const csv = (s) => (s ? String(s).split(',').filter(Boolean) : []);

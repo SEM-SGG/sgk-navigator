@@ -10,16 +10,12 @@
 // parsedSnapshots: [ { stage:{ id, act, order, date?, source:{kind, celex, note?}, langs? }, byLang:{ de: parsed, fr: parsed, en: parsed } } ]
 //   parsed: Ergebnis von parseEurLex (oder gleich aufgebaut: { units, toc, hasImages, modifiers })
 
-import { normText, similarity, hashString } from './text.js';
+import { normText, hashString } from './text.js';
 
 const BLOCK_FIELDS = ['k', 'd', 'l', 't', 'o', 'fn', 'ty', 'html', 'asset', 'x', 'nt', 'ch'];
 
 // ------------------------------------------------------------------ Hilfen
 
-function stageOrder(ds, stageId) {
-  const s = ds.stages.find((x) => x.id === stageId);
-  return s ? s.order : -1;
-}
 function orderMap(ds) { return new Map(ds.stages.map((s) => [s.id, s.order])); }
 
 function parentKey(k) { const i = k.lastIndexOf('.'); return i < 0 ? '' : k.slice(0, i); }
@@ -233,7 +229,6 @@ function prepBlocks(unit, assets) {
 // Einen Stand fuer alle mitgelieferten Sprachen einarbeiten
 function ingest(ds, stage, byLang, ctx) {
   const langs = Object.keys(byLang);
-  const ord = stage.order;
   const unitIds = [];
   const seen = new Set();
   for (const lang of langs) for (const u of byLang[lang].units) if (!seen.has(u.id)) { seen.add(u.id); unitIds.push(u.id); }
@@ -538,14 +533,6 @@ export function changesOfStage(ds, stageId, lang) {
   return res;
 }
 
-// Corrigenda eines Aenderungsakts gelten als Teil des Akts, sofern sie nicht selbst einen Stand bilden
-function actOfBlock(ds, celex) {
-  if (!celex) return celex;
-  if (ds.stages.some((s) => s.act === celex)) return celex;
-  const base = celex.replace(/R\(\d+\)$/, '');
-  return base;
-}
-
 // Text einer Einheit nur mit den eingeschlossenen Akten
 //
 // isActIncluded(celex) -> boolean                      bisherige Form: ganze Akte ein- oder ausschliessen
@@ -643,8 +630,6 @@ function composeAtActs(ds, unitId, lang, isActIncluded) {
   const u = ds.units[unitId];
   if (!u || !u.versions[lang] || !u.versions[lang].length) return null;
   const vs = u.versions[lang];
-  const stageById = new Map(ds.stages.map((s) => [s.id, s]));
-  const om = orderMap(ds);
   const sorted = ds.stages.slice().sort((a, b) => a.order - b.order);
   const incl = (s) => isActIncluded(s.act);
   // laengstes vollstaendig eingeschlossenes Praefix der Staende

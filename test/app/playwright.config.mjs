@@ -1,28 +1,28 @@
 // Playwright-Konfiguration für die UI-Tests (Chrome, file://).
 //
-// Browser: SGK_CHROME=<Pfad> (eigenes Chrome), SGK_CHROME=bundled (Chromium von «npx playwright install chromium»);
-// ohne Angabe /usr/bin/google-chrome, falls vorhanden, sonst ebenfalls das Chromium von Playwright.
+// Browser: Umgebungsvariable SGK_CHROME, siehe test/chrome.mjs.
 // Netz: über HTTPS_PROXY, falls gesetzt (nur für die Live-Tests gegen den SPARQL-Endpunkt); ohne HTTPS_PROXY direkt.
 // Auswahl: Tests mit Tag @netz brauchen Netz, Tests mit Tag @daten Dateien ausserhalb des Repos (raw/, raw-neg/,
-// test/app/fixtures-live/). Die CI-Auswahl (npm run test:app:ci) lässt beide weg; fehlen die Dateien, überspringen sich die
-// Tests auch selbst.
+// test/app/fixtures-live/), Tests mit Tag @bilder schreiben nur Bildschirmfotos zur Durchsicht. Die CI-Auswahl (npm run
+// test:app:ci) lässt alle drei weg; fehlen die Dateien, überspringen sich die Tests auch selbst.
+// Reihenfolge: Alle Tests laufen unabhängig voneinander und gleichzeitig, auch innerhalb einer Datei. Wer Dateien schreibt,
+// nimmt outDir() aus helpers.mjs (ein Ordner je Worker). Braucht eine Datei einen gemeinsamen Zustand (Server, fester Ordner),
+// schaltet sie das mit test.describe.configure({ mode: 'default' }) ab.
 import { defineConfig } from '@playwright/test';
-import { existsSync } from 'node:fs';
-
-const chrome = process.env.SGK_CHROME === 'bundled' ? undefined
-  : process.env.SGK_CHROME || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+import { launchOptions } from '../chrome.mjs';
 
 export default defineConfig({
   testDir: '.',
   testMatch: /.*\.spec\.mjs/,
   timeout: 120000,
   expect: { timeout: 15000 },
-  workers: 2,
+  fullyParallel: true,
+  workers: 4,
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   globalSetup: './global-setup.mjs',
   use: {
     browserName: 'chromium',
-    ...(chrome ? { launchOptions: { executablePath: chrome } } : {}),
+    launchOptions,
     viewport: { width: 1440, height: 900 },
     acceptDownloads: true,
     // Netz über den Proxy der Umgebung (Live-Tests gegen den SPARQL-Endpunkt); ohne HTTPS_PROXY direkt

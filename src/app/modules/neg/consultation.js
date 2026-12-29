@@ -295,7 +295,6 @@ function Aggregate({ d, k, route }) {
       <button type="button" class="btn btn-primary btn-sm" id="agg-bulk-apply" disabled=${!selIds.length} onClick=${applyBulk}><${Icon} name="check" />${t('neg.cons.applyBulk')}</button>
     </div>
     ${rows.length === 0 ? html`<div class="neg-empty"><p class="empty-title">${st.items ? t('neg.cons.noneFiltered') : t('neg.cons.noResponses')}</p><p>${st.items ? '' : t('neg.cons.noResponsesText')}</p></div>` : html`<ol class="nagg-rows">${rows.map((r) => {
-      const row = d.rows.find((x) => x.id === r.rowId) || {};
       const cell = k.basis ? cellFor(d, r.rowId, k.basis.track, k.basis.doc) : null;
       const p = r.position;
       return html`<li class="nagg-row" id=${'agg-' + r.rowId}>

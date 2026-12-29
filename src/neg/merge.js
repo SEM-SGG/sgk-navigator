@@ -16,7 +16,7 @@
 // (Kandidaten zwischen den benachbarten sicheren Treffern erhalten einen Bonus). Neue Zwischenzeilen ("12a") werden nach
 // dem vorangehenden Treffer eingeordnet.
 
-import { similarity, normText, clone, htmlToText, htmlToCleanText } from './util.js';
+import { similarity, clone, htmlToCleanText } from './util.js';
 import { pathKey, groupOf } from './paths.js';
 import { sortedRows, docsByDate, latestCell, defaultBasis } from './model.js';
 import { sameText, sameHtml } from './diff.js';
@@ -37,7 +37,6 @@ function parsedTexts(prow, mapping) {
   }
   return out;
 }
-function simText(a, b) { return similarity(a, b); }
 
 function rowTexts(dossier, rowId) {
   const out = {};

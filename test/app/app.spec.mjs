@@ -5,9 +5,10 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
-import { fulfillSparql, endpointReachable } from './helpers.mjs';
+import { outDir, fulfillSparql, endpointReachable } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const OUT = outDir();
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
 const APP_UPLOAD = 'file://' + join(ROOT, 'test/app/out/sgk-navigator-upload.html');
 // Quelldateien aus raw/ (Datenpflege); fehlen sie, die per test/app/tools/fetch-eurlex.mjs geladenen Dateien aus test/app/fixtures-live/
@@ -175,7 +176,7 @@ test('Ablauf 4: Änderungsmatrix, Klick öffnet Vergleich', async ({ page }) => 
 async function exportVia(page, scope, item) {
   await page.locator(`${scope} .export-menu > button`).click();
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.getByRole('menuitem', { name: new RegExp('^' + item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click()]);
-  const f = join(ROOT, 'test/app/out', dl.suggestedFilename());
+  const f = join(OUT, dl.suggestedFilename());
   await dl.saveAs(f);
   return { file: f, buf: readFileSync(f), name: dl.suggestedFilename() };
 }
@@ -200,7 +201,7 @@ test('Ablauf 5: Karte als PNG und PDF (A4, 16:9) und Sammelkorb als ein PDF', as
   const { width, height } = doc.getPage(0).getSize();
   expect(Math.round(width)).toBe(595);
   expect(Math.round(height)).toBe(842);
-  writeFileSync(join(ROOT, 'test/app/out/export-chronologie-a4.pdf'), pdf.buf);
+  writeFileSync(join(OUT, 'export-chronologie-a4.pdf'), pdf.buf);
   // Vergleichskarte 16:9 als PDF
   const i = await info(page);
   await page.goto(`${APP}#/vergleich?u=${t.u}&a=${i.first}&b=${i.latest}`);
@@ -209,12 +210,12 @@ test('Ablauf 5: Karte als PNG und PDF (A4, 16:9) und Sammelkorb als ein PDF', as
   const d169 = await PDFDocument.load(pdf169.buf);
   const p0 = d169.getPage(0).getSize();
   expect(p0.width).toBeGreaterThan(p0.height);
-  writeFileSync(join(ROOT, 'test/app/out/export-vergleich-16x9.pdf'), pdf169.buf);
+  writeFileSync(join(OUT, 'export-vergleich-16x9.pdf'), pdf169.buf);
   // ganzer Artikel als PDF A4: mehrseitig
   const pdfLong = await exportVia(page, '.view-compare', 'PDF A4');
   const dl2 = await PDFDocument.load(pdfLong.buf);
   console.log('Vergleich ganze Einheit, PDF A4:', dl2.getPageCount(), 'Seiten');
-  writeFileSync(join(ROOT, 'test/app/out/export-vergleich-einheit-a4.pdf'), pdfLong.buf);
+  writeFileSync(join(OUT, 'export-vergleich-einheit-a4.pdf'), pdfLong.buf);
   // eine Bestimmung als PNG
   await page.goto(`${APP}#/vergleich?u=${t.u}&k=${t.k}&a=${i.first}&b=${i.latest}`);
   await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
@@ -233,7 +234,7 @@ test('Ablauf 5: Karte als PNG und PDF (A4, 16:9) und Sammelkorb als ein PDF', as
   await page.locator('#btn-basket').click();
   await expect(page.locator('.bk-item')).toHaveCount(2);
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.locator('#btn-basket-pdf').click()]);
-  const f = join(ROOT, 'test/app/out', dl.suggestedFilename());
+  const f = join(OUT, dl.suggestedFilename());
   await dl.saveAs(f);
   const bd = await PDFDocument.load(readFileSync(f));
   expect(bd.getPageCount()).toBeGreaterThanOrEqual(2);
@@ -369,7 +370,7 @@ test('Ablauf 7c: Upload einer echten konsolidierten Fassung erzeugt neuen Stand 
   // Projektdatei exportieren und in frischem Kontext importieren
   await page.goto(`${APP_UPLOAD}#/aktualisieren`);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-export-project').click()]);
-  const pf = join(ROOT, 'test/app/out', dl.suggestedFilename());
+  const pf = join(OUT, dl.suggestedFilename());
   await dl.saveAs(pf);
   const proj = JSON.parse(readFileSync(pf, 'utf8'));
   expect(proj.format).toBe('sgk-projekt');
@@ -382,7 +383,7 @@ test('Ablauf 7d: Projektdatei exportieren und importieren', async ({ page, brows
   await page.getByRole('menuitem', { name: 'In Sammelkorb (A4)' }).click();
   await page.goto(APP + '#/aktualisieren');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-export-project').click()]);
-  const pf = join(ROOT, 'test/app/out', 'projekt-test.json');
+  const pf = join(OUT, 'projekt-test.json');
   await dl.saveAs(pf);
   const proj = JSON.parse(readFileSync(pf, 'utf8'));
   expect(proj.format).toBe('sgk-projekt');
@@ -436,5 +437,5 @@ test('Druckansicht: Lesen als PDF über Druckmedien', async ({ page }) => {
   const buf = await page.pdf({ format: 'A4' });
   const doc = await PDFDocument.load(buf);
   expect(doc.getPageCount()).toBeGreaterThanOrEqual(2);
-  writeFileSync(join(ROOT, 'test/app/out/druck-lesen-art8.pdf'), buf);
+  writeFileSync(join(OUT, 'druck-lesen-art8.pdf'), buf);
 });

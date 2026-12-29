@@ -3,12 +3,13 @@
 import { test, expect } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { FEST } from '../fester-stand.mjs';
+import { loadAxe, outDir } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const OUT = outDir();
 const APP = 'file://' + join(ROOT, FEST); // fester Datenstand: Die Zahlen unten gelten nicht für spätere Fassungen
-const AXE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
 
 async function open(page, hash) {
   const log = { errors: [], requests: [] };
@@ -33,12 +34,14 @@ const clickCol = async (page, i) => {
 };
 // Vor der Prüfung laufende CSS-Übergänge abwarten: Wird eine Schaltfläche gerade aktiv (z. B. «PNG» nach dem Neuberechnen
 // des Modells), misst axe sonst die Kontraste mitten im Farbübergang.
-const axeSection = (page) => page.evaluate(async (src) => {
-  if (!window.axe) { const sc = document.createElement('script'); sc.textContent = src; document.head.appendChild(sc); }
-  await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
-  const r = await window.axe.run(document.querySelector('.rs-sec'), { resultTypes: ['violations'], rules: { region: { enabled: false } } });
-  return r.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', '));
-}, AXE);
+const axeSection = async (page) => {
+  await loadAxe(page);
+  return page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+    const r = await window.axe.run(document.querySelector('.rs-sec'), { resultTypes: ['violations'], rules: { region: { enabled: false } } });
+    return r.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', '));
+  });
+};
 
 test('SGK: Platzhalter ohne Layoutsprung, Bögen, Auswahl Art. 8, Leiste, Tooltip, Tastatur, Text lesen', async ({ page }) => {
   const log = await open(page, '#/uebersicht');
@@ -184,7 +187,7 @@ test('Tabelle: Art. 8 mit richtigen Zahlen, «alle Einheiten zeigen», Wahl blei
   await clickCol(page, 8);
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.locator('#rs-png').click()]);
   expect(dl.suggestedFilename()).toBe('Verweisstruktur_SGK_Art-8_s08_DE.png');
-  const f = join(ROOT, 'test/app/out', dl.suggestedFilename());
+  const f = join(OUT, dl.suggestedFilename());
   await dl.saveAs(f);
   expect(statSync(f).size).toBeGreaterThan(50000);
   expect(log.errors).toEqual([]);

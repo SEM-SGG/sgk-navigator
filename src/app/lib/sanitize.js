@@ -4,11 +4,14 @@ const TABLE = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'p'
 const cacheI = new Map();
 const cacheT = new Map();
 
+// Jedes «<», das nicht zu einem erkannten Tag gehört, wird maskiert. Sonst könnte nach dem Entfernen eines Tags aus den Resten
+// ein neues entstehen («<<x>img …>») oder ein Tag ohne «>» sich mit dem umgebenden HTML schliessen.
 function clean(html, allowed, keepSpan) {
   return String(html || '')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style|iframe|object)[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\s*(\/?)\s*([a-z0-9]+)([^>]*)>/gi, (m, close, name, attrs) => {
+    .replace(/<\s*(\/?)\s*([a-z0-9]+)([^<>]*)>|</gi, (m, close, name, attrs) => {
+      if (!name) return '&lt;';
       const n = name.toLowerCase();
       if (!allowed.has(n)) return '';
       if (n === 'br') return '<br>';

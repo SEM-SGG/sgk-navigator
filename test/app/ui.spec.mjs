@@ -4,9 +4,10 @@ import { test, expect } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
-import { layoutCheck } from './helpers.mjs';
+import { outDir, layoutCheck } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const OUT = outDir();
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
 const SHOTS = join(ROOT, 'test/app/screenshots');
 mkdirSync(SHOTS, { recursive: true });
@@ -317,7 +318,7 @@ test('Export einer Karte in FR: Dateiname, Titel, Legende und Quellenzeile franz
   await page.locator('.panel .export-menu > button').click();
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.getByRole('menuitem', { name: 'PNG A4' }).click()]);
   expect(dl.suggestedFilename()).toBe('art-8-par-3-point-a-i-CFS_Chronologie_A4.png');
-  const f = join(ROOT, 'test/app/out', dl.suggestedFilename());
+  const f = join(OUT, dl.suggestedFilename());
   await dl.saveAs(f);
   const card = (await page.evaluate(() => window.__cards))[0] || '';
   expect(card).toContain('art. 8, par. 3, point a) i), CFS');
@@ -346,7 +347,7 @@ test('Export einer Karte in FR: Dateiname, Titel, Legende und Quellenzeile franz
 });
 
 // ------------------------------------------------------------------ Screenshots
-test('Screenshots: alle Ansichten DE und FR bei 1440, Problemstellen bei 1024, 1280, 1920', async ({ page }) => {
+test('Screenshots: alle Ansichten DE und FR bei 1440, Problemstellen bei 1024, 1280, 1920', { tag: '@bilder' }, async ({ page }) => {
   test.setTimeout(300000);
   for (const f of readdirSync(SHOTS)) if (/^(1024|1280|1440|1920)-/.test(f) && !f.includes('sparql-echt') && !f.includes('kontext')) unlinkSync(join(SHOTS, f));
   await open(page, '#/uebersicht?ui=de');

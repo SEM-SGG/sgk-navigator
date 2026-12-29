@@ -140,7 +140,7 @@ test('CSP: Skripte nur vom SPARQL-Endpunkt, nicht von anderen Pfaden desselben U
   });
   await open(page, '#/aktualisieren');
   const csp = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]').content);
-  expect(csp).toContain("script-src 'unsafe-inline' https://publications.europa.eu/webapi/rdf/sparql;");
+  expect(csp).toMatch(/script-src ('sha256-[\w+/]+=' )+https:\/\/publications\.europa\.eu\/webapi\/rdf\/sparql;/);
   expect(csp).toContain('connect-src https://publications.europa.eu');
   const r = await page.evaluate(() => new Promise((res) => {
     const s = document.createElement('script');

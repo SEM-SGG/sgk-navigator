@@ -3,8 +3,8 @@ name: Release
 # Veröffentlicht eine neue Version, sobald auf main ein neuer oberster Abschnitt in CHANGELOG.md steht (Form
 # «## 2026.12.02 (2. Dezember 2026)»), und stellt danach die Download-Seite mit version.json und der Produktdokumentation
 # (dokumentation.html) auf GitHub Pages bereit. Ohne Abschnitt im Changelog gibt es keine Release. Vor der Veröffentlichung
-# prüft der Lauf CHANGELOG.md (scripts/release-info.mjs), die Version in der Produktdokumentation
-# (scripts/check-dokumentation.mjs) und die Tests. Die gebaute Datei liegt nur in der Release, nie im Repository.
+# laufen alle Prüfungen des Workflows «CI» (.github/workflows/ci.yml, Job «Prüfen»). Ist eine davon rot, erscheint weder eine
+# Release noch eine neue Download-Seite. Die gebaute Datei liegt nur in der Release, nie im Repository.
 # Ändern sich nur Produktdokumentation oder Download-Seite, baut der Lauf die Seite neu, ohne neue Release.
 # Zusatzweg: Actions → «Release» → «Run workflow». Ohne Angabe gilt die Version zuoberst in CHANGELOG.md; eine Angabe wie
 # 2026.12.02, 20261202 oder 2026-12-02 braucht ebenfalls einen Abschnitt im Changelog. Der Start von Hand wiederholt auch
@@ -15,6 +15,7 @@ on:
     paths:
       - CHANGELOG.md
       - docs/sgk-navigator-dokumentation.html
+      - docs/dokumentation/**
       - site/**
       - scripts/build-site.mjs
   workflow_dispatch:
@@ -32,27 +33,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Bauen, testen, Release erstellen
+  ci:
+    name: Prüfen
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Bauen, Release erstellen
+    needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     permissions:
       contents: write
     outputs:
       version: ${{ steps.v.outputs.version }}
     env:
-      OFFLINE: '1'
-      SGK_CHROME: bundled
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
 
       - name: Version bestimmen und prüfen
         id: v
@@ -77,28 +79,9 @@ jobs:
           { echo "version=$v"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
           echo "Version: $v, neue Release: $build"
 
-      - name: Version in der Produktdokumentation prüfen
-        if: steps.v.outputs.build == 'true'
-        run: node scripts/check-dokumentation.mjs --version "${{ steps.v.outputs.version }}"
-
-      - name: Abhängigkeiten installieren
-        if: steps.v.outputs.build == 'true'
-        run: npm ci
-
-      - name: Einheitstests
-        if: steps.v.outputs.build == 'true'
-        run: npm run test:unit
-
       - name: SGK-Navigator.html bauen
         if: steps.v.outputs.build == 'true'
         run: node build.mjs --version "${{ steps.v.outputs.version }}" --out dist/SGK-Navigator.html
-
-      - name: Kurzprüfung der Oberfläche (Start, Hinweis auf neue Versionen)
-        if: steps.v.outputs.build == 'true'
-        run: |
-          npx playwright install --with-deps chromium
-          sudo apt-get install --yes --no-install-recommends poppler-utils
-          npx playwright test -c test/app/playwright.config.mjs app.spec.mjs version.spec.mjs --grep-invert "@netz|@daten"
 
       - name: Release erstellen
         if: steps.v.outputs.build == 'true'
@@ -129,13 +112,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Abhängigkeiten installieren
-        run: npm ci
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
 
       - name: Download-Seite für die veröffentlichte Version bauen
         run: |

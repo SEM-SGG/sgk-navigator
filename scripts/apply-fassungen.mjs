@@ -5,7 +5,7 @@
 //   4. Daten bauen: scripts/build-data.mjs (SGK), scripts/build-work.mjs all (EES, ETIAS, VIS, IO), Formularbilder und ihre
 //      Transkription (scripts/forms/extract-images.mjs, scripts/forms/build.mjs)
 //   5. Prüfberichte erzeugen: scripts/validate.mjs, scripts/validate-works.mjs
-//   6. Version (Datum) und CHANGELOG.md, Version in der Produktdokumentation
+//   6. Version (Datum) und CHANGELOG.md
 //   7. Zusammenfassung nach <out>/einbau.json für scripts/fassungen-pr.mjs
 // Fachangaben (Anwendbarkeit, Eintrag in data/acts.json) erfindet das Skript nicht: Fehlen sie, steht das in einbau.json
 // unter «fachangaben», und der Pull Request nennt, was die Fachperson liefern muss.
@@ -19,7 +19,6 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { changelogEntries, changelogSection, insertChangelog, latestVersion, nextVersion, fmtDateDe, todayZurich } from './release/changelog.mjs';
-import { DOC_FILE, setDocVersion } from './release/dokumentation.mjs';
 import { compareVersions, parseVersion } from '../src/app/lib/updatecheck.js';
 import { sgkActOf, sgkNote, nextStageId, stageChanges, changedOldStages, judgeValidation, changelogLines, commitSubject, LANGS, DERIVED_BUILDS } from './fassungen/einbau-lib.mjs';
 
@@ -63,7 +62,7 @@ export async function main(argv = process.argv.slice(2)) {
   mkdirSync(out, { recursive: true });
   const befund = opt.befund ? JSON.parse(readFileSync(opt.befund, 'utf8')) : { cons: [], info: [], fingerprint: 'probelauf', issue: null };
   const today = opt.today || befund.today || todayZurich();
-  const before = { changelog: read('CHANGELOG.md'), doc: read(DOC_FILE), works: readJson('scripts/out/works/validation-works.json'), data: datasets(), sgk: null };
+  const before = { changelog: read('CHANGELOG.md'), works: readJson('scripts/out/works/validation-works.json'), data: datasets(), sgk: null };
   const e = {
     today, versionBefore: latestVersion(before.changelog), version: null, cons: befund.cons || [], issue: befund.issue || null,
     issueHasInfo: !!befund.issueHasInfo, issueIncomplete: !!befund.issueIncomplete, fingerprint: befund.fingerprint, rebuild: !!opt.rebuild, subject: null, changelog: null,
@@ -156,7 +155,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (e.versionBefore && compareVersions(v, e.versionBefore) <= 0) v = nextVersion(parseVersion(e.versionBefore).date, taken);
       e.version = v;
     });
-    // 7 Zusammenfassung, Changelog und Version in der Produktdokumentation
+    // 7 Zusammenfassung und Changelog
     await step('Zusammenfassung', () => {
       const after = datasets();
       const fass = JSON.parse(read(FASSUNGEN)).stages;
@@ -177,7 +176,6 @@ export async function main(argv = process.argv.slice(2)) {
       const lines = changelogLines(e.works);
       const md = insertChangelog(before.changelog, e.version, fmtDateDe(today), lines.length ? lines : ['Daten neu gebaut, ohne neue Fassung (Probelauf).']);
       writeFileSync(P('CHANGELOG.md'), md);
-      writeFileSync(P(DOC_FILE), setDocVersion(before.doc, e.version));
       e.changelog = changelogSection(md, e.version).de;
       e.subject = commitSubject(e.version, e.works.filter((w) => w.newStages.some((s) => !s.missing)));
     });

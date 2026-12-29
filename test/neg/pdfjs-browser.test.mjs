@@ -3,23 +3,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { buildDemo } from './browser/build.mjs';
+import { chromium, launchOptions, noBrowser } from '../chrome.mjs';
 
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname);
 const OUT = path.join(ROOT, 'test/neg/out');
 const PDF = path.join(ROOT, 'raw-neg/WK-4049-2026.pdf');
-const CHROME = '/usr/bin/google-chrome';
-let chromium = null;
-try { chromium = createRequire('/opt/npm-tools/node_modules/')('playwright').chromium; } catch { try { chromium = (await import('playwright')).chromium; } catch { chromium = null; } }
-const skip = !chromium ? 'playwright fehlt' : !fs.existsSync(CHROME) ? 'Chrome fehlt' : !fs.existsSync(PDF) ? 'raw-neg/WK-4049-2026.pdf fehlt' : false;
+const skip = noBrowser || (!fs.existsSync(PDF) && 'raw-neg/WK-4049-2026.pdf fehlt');
 
 for (const variant of ['blob', 'main']) {
   test(`pdf.js offline in Einzeldatei (${variant})`, { skip, timeout: 120000 }, async () => {
     const html = path.join(OUT, `pdfjs-${variant}.html`);
     const size = await buildDemo(path.join(ROOT, `test/neg/browser/entry-${variant}.mjs`), html);
     fs.writeFileSync(path.join(OUT, `pdfjs-${variant}.size.json`), JSON.stringify(size));
-    const browser = await chromium.launch({ executablePath: CHROME, args: ['--allow-file-access-from-files'] });
+    const browser = await chromium.launch({ ...launchOptions, args: ['--allow-file-access-from-files'] });
     try {
       const page = await browser.newPage();
       const requests = [];
@@ -46,7 +43,7 @@ const BIG = path.join(ROOT, 'raw-neg/ST-9796-2023.pdf');
 test('Leistung: 377-seitige Vier-Spalten-Tabelle im Browser unter 30 s (blob)', { skip: skip || (!fs.existsSync(BIG) && 'raw-neg/ST-9796-2023.pdf fehlt'), timeout: 180000 }, async () => {
   const html = path.join(OUT, 'pdfjs-blob.html');
   if (!fs.existsSync(html)) await buildDemo(path.join(ROOT, 'test/neg/browser/entry-blob.mjs'), html);
-  const browser = await chromium.launch({ executablePath: CHROME });
+  const browser = await chromium.launch({ ...launchOptions });
   try {
     const page = await browser.newPage();
     await page.goto('file://' + html);

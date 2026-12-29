@@ -3,7 +3,6 @@ import { html } from 'htm/preact';
 import { t, uiLang } from '../lib/i18n.js';
 import { fmtDate } from '../lib/format.js';
 import { cite } from '../lib/cite.js';
-import { go } from '../state.js';
 
 /** Kurzbezeichnung eines Hinweises: ausgesetzt, bedingt anwendbar, abweichend, hängig, künftig, abgelaufen */
 export function noticeLabel(data, n, long = false) {

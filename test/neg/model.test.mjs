@@ -1,7 +1,7 @@
 // Modell, Projektdatei, Zusammenführen, Auswertungen (synthetisch, ohne Rohdaten)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDossier, exportDossier, importDossier, setPosition, sortedRows, latestCell } from '../../src/neg/model.js';
+import { createDossier, exportDossier, importDossier, setPosition, sortedRows } from '../../src/neg/model.js';
 import { planMerge, applyMerge } from '../../src/neg/merge.js';
 import { rowHistory, changesBetween, stalePositions, rowStatus } from '../../src/neg/history.js';
 import { compareCells } from '../../src/neg/diff.js';

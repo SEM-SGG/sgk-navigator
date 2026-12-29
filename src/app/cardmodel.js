@@ -16,7 +16,6 @@ import { fmtDate, plain, LANG_CODES } from './lib/format.js';
 import { changeLabel } from './data.js';
 import { t, uiLang, withUiLang } from './lib/i18n.js';
 import { settingsStore } from './app.js';
-import { blockSig } from './fallback-model.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const col = (data, c) => { const x = data.color(c); return HEX.test(x) ? x : CARBON['act-proposal']; };

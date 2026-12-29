@@ -2,7 +2,7 @@
 import { CARBON } from './tokens.js';
 import { html } from 'htm/preact';
 import { render } from 'preact';
-import { toCanvas, getFontEmbedCSS } from 'html-to-image';
+import { toCanvas, toSvg, getFontEmbedCSS } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { Card, FORMATS, cardTitle, cardSubtitle } from './ui/card.js';
 import { t, withUiLang, uiLang } from './lib/i18n.js';
@@ -59,10 +59,29 @@ async function withCard(data, spec, fn) {
     host.remove();
   }
 }
-const snap = (node, w, h, ratio, offset = 0) => toCanvas(node, {
-  pixelRatio: ratio, backgroundColor: CARBON.canvas, width: w, height: h, fontEmbedCSS: fontCSS, cacheBust: false,
-  style: offset ? { marginTop: `-${offset}px` } : undefined,
-});
+const snapOptions = (w, h) => ({ backgroundColor: CARBON.canvas, width: w, height: h, fontEmbedCSS: fontCSS, cacheBust: false });
+const snap = (node, w, h, ratio) => toCanvas(node, { ...snapOptions(w, h), pixelRatio: ratio });
+
+/** Ganze Karte als Bild (SVG, beliebig scharf zeichenbar). */
+async function svgImage(node, w, h) {
+  const img = new Image();
+  img.src = await toSvg(node, snapOptions(w, h));
+  await img.decode();
+  await frame();
+  return img;
+}
+
+/** Abschnitt s bis e (CSS-Pixel) der Karte als Canvas, 2x. */
+function pageCanvas(img, w, s, e) {
+  const c = document.createElement('canvas');
+  c.width = w * 2;
+  c.height = (e - s) * 2;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = CARBON.canvas;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, -s * 2, w * 2, img.naturalHeight * 2);
+  return c;
+}
 
 /** Rendert die ganze Karte auf ein Canvas (2x, bei sehr langen Karten weniger). */
 export async function cardCanvas(data, spec) {
@@ -121,11 +140,13 @@ async function addCardPages(pdf, data, spec, first) {
     const mmPerPx = usableW / w;
     const pageHpx = Math.floor(usableH / mmPerPx);
     const parts = slices(h, pageHpx, breaks);
+    // Die Karte einmal klonen (rund 2 s bei einem langen Artikel) und jede Seite aus demselben SVG-Bild zeichnen. Je Seite ein
+    // eigenes Canvas: Lange Karten überschreiten so die Grenzen der Browser nicht.
+    const img = await svgImage(node, w, h);
     for (let i = 0; i < parts.length; i++) {
       const [s, e] = parts[i];
       if (!(first && i === 0)) pdf.addPage([P.w, P.h], P.orientation);
-      // Seite einzeln rendern (verschoben), damit lange Karten die Canvas-Grenze nicht überschreiten
-      const c = await snap(node, w, e - s, 2, s);
+      const c = pageCanvas(img, w, s, e);
       pdf.addImage(c.toDataURL('image/png'), 'PNG', P.margin, P.margin, usableW, (e - s) * mmPerPx, undefined, 'FAST');
       if (parts.length > 1) {
         pdf.setFontSize(7);

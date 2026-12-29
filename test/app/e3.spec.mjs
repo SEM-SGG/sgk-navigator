@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { unzipSync, strFromU8 } from 'fflate';
-import { layoutCheck, buttonCheck, fulfillSparql } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck, fulfillSparql } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
@@ -14,9 +14,8 @@ const APP_UPLOAD_EES = 'file://' + join(ROOT, 'test/app/out/sgk-navigator-upload
 // Quelldateien aus raw/ (Datenpflege); fehlen sie, die per test/app/tools/fetch-eurlex.mjs geladenen Dateien aus test/app/fixtures-live/
 const RAW = (f) => (existsSync(join(ROOT, 'raw', f)) ? join(ROOT, 'raw', f) : join(ROOT, 'test/app/fixtures-live', f));
 const SHOTS = join(ROOT, 'test/app/screenshots');
-const OUT = join(ROOT, 'test/app/out/e3');
+const OUT = outDir('e3');
 mkdirSync(SHOTS, { recursive: true });
-mkdirSync(OUT, { recursive: true });
 const WORKS = ['sgk', 'ees', 'etias', 'vis', 'iop'];
 
 async function open(page, hash = '', url = APP) {

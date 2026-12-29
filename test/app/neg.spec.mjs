@@ -7,16 +7,15 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
-import { layoutCheck, buttonCheck } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck } from './helpers.mjs';
 import { editDocx, rowsWithId, fillCell, fillGeneral, addComment } from '../neg/helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
-const OUT = join(ROOT, 'test/app/out');
+const OUT = outDir('neg');
 const SHOTS = join(ROOT, 'test/app/screenshots');
 const FIX = join(ROOT, 'test/app/fixtures');
 const RAW = join(ROOT, 'raw-neg');
-mkdirSync(OUT, { recursive: true });
 mkdirSync(SHOTS, { recursive: true });
 test.use({ actionTimeout: 20000 });
 const DEMO_KEYS = existsSync(join(ROOT, 'data')) ? readdirSync(join(ROOT, 'data')).filter((f) => /^neg-demo[\w-]*\.json$/.test(f)).map((f) => f.replace(/^neg-/, '').replace(/\.json$/, '')) : [];
@@ -812,7 +811,7 @@ test('Modul Verhandlung: Schaltflächen erkennbar (Form ohne Hover, Mindestgrös
 });
 
 // ------------------------------------------------------------------ Screenshots
-test('Screenshots Modul Verhandlung: alle Ansichten DE und FR bei 1440, kritische Stellen bei 1024 und 1920', { tag: '@daten' }, async ({ page }) => {
+test('Screenshots Modul Verhandlung: alle Ansichten DE und FR bei 1440, kritische Stellen bei 1024 und 1920', { tag: ['@daten', '@bilder'] }, async ({ page }) => {
   test.skip(!existsSync(join(RAW, 'ST-8413-2023.pdf')), 'raw-neg/ fehlt (öffentliche Ratsdokumente, siehe scripts/neg/fetch-raw.mjs)');
   test.setTimeout(300000);
   await open(page);

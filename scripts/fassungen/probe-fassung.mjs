@@ -1,20 +1,20 @@
 // Probe mit künstlicher neuer Fassung: prüft, ob der Workflow «Fassungen» eine neue konsolidierte Fassung einbauen kann,
 // ohne dass ein Test nur deshalb scheitert, weil er den heutigen Datenstand erwartet (feste Stände, Zahlen, Daten).
 // Kopiert das Repository in einen eigenen Ordner, hängt dort jedem Rechtsakt einen erfundenen Stand an (geänderte und neue
-// Bestimmungen, erfundener Akt), zieht wie scripts/apply-fassungen.mjs die abgeleiteten Daten, die Version, CHANGELOG.md und
-// die Produktdokumentation nach und lässt dort dieselben Tests laufen wie der Workflow (scripts/fassungen-pr.mjs, TESTS).
+// Bestimmungen, erfundener Akt), zieht wie scripts/apply-fassungen.mjs die abgeleiteten Daten, die Version und
+// CHANGELOG.md nach und lässt dort dieselben Tests laufen wie der Workflow (scripts/fassungen-pr.mjs, TESTS).
 // Das Repository selbst bleibt unverändert. Ohne Netz, ohne raw/. Läuft bei jedem Pull Request (Workflow «CI»).
 //
 // Aufruf im Wurzelverzeichnis:
-//   node scripts/fassungen/probe-fassung.mjs [--out <ordner>] [--test] [--works sgk,ees] [--date JJJJ-MM-TT]
+//   node scripts/fassungen/probe-fassung.mjs [--out <ordner>] [--test] [--shard 1/2] [--works sgk,ees] [--date JJJJ-MM-TT]
 //   --test: danach die Tests im Ordner ausführen; ohne --test nur den Ordner anlegen (zum Nachstellen eines Fehlers)
+//   --shard i/n: nur Teil i von n der Tests (CI, mehrere Maschinen; scripts/fassungen-pr.mjs)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, cpSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { insertChangelog, changelogEntries, latestVersion, nextVersion, fmtDateDe } from '../release/changelog.mjs';
-import { DOC_FILE, setDocVersion } from '../release/dokumentation.mjs';
 import { parseVersion } from '../../src/app/lib/updatecheck.js';
 import { nextStageId, sgkNote, LANGS, DERIVED_BUILDS } from './einbau-lib.mjs';
 import { COMMIT_FILES } from '../fassungen-pr.mjs';
@@ -133,7 +133,6 @@ export function makeProbe(out, { works = null, date = PROBE_DATE } = {}) {
   const md = readFileSync(P('CHANGELOG.md'), 'utf8');
   const version = nextVersion(parseVersion(latestVersion(md)).date, changelogEntries(md).map((x) => x.version));
   writeFileSync(P('CHANGELOG.md'), insertChangelog(md, version, fmtDateDe(parseVersion(version).date), ['Künstliche Fassung für den Test.']));
-  writeFileSync(P(DOC_FILE), setDocVersion(readFileSync(P(DOC_FILE), 'utf8'), version));
   // Alles, was der Einbau ändert, muss auch in den Pull Request gelangen. data/acts.json ergänzt eine Fachperson (Fachangaben).
   const inCommit = (f) => f === 'data/acts.json' || COMMIT_FILES.some((c) => f === c || f.startsWith(c + '/'));
   const lost = files.filter((f) => !inCommit(f) && !readFileSync(join(ROOT, f)).equals(readFileSync(P(f))));
@@ -144,7 +143,7 @@ export function makeProbe(out, { works = null, date = PROBE_DATE } = {}) {
 function main(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {
-    if (['--out', '--works', '--date'].includes(argv[i])) o[argv[i].slice(2)] = argv[++i];
+    if (['--out', '--works', '--date', '--shard'].includes(argv[i])) o[argv[i].slice(2)] = argv[++i];
     else if (argv[i] === '--test') o.test = true;
     else throw new Error(`Unbekannte Option ${argv[i]}`);
   }
@@ -153,7 +152,7 @@ function main(argv) {
   const { version } = makeProbe(repo, { works: o.works ? o.works.split(',') : null, date: o.date });
   console.log(`Künstliche Fassung angelegt: ${repo} (Version ${version}).`);
   if (!o.test) return 0;
-  const r = spawnSync('node', ['scripts/fassungen-pr.mjs', 'tests', '--out', join(base, 'ergebnis')], { cwd: repo, stdio: 'inherit' });
+  const r = spawnSync('node', ['scripts/fassungen-pr.mjs', 'tests', '--out', join(base, 'ergebnis'), ...(o.shard ? ['--shard', o.shard] : [])], { cwd: repo, stdio: 'inherit' });
   if (r.status !== 0) {
     console.error('\nMit einer künstlichen neuen Fassung schlagen Tests fehl. Laufen dieselben Tests ohne sie durch, erwarten sie den heutigen Datenstand (zum Beispiel den jüngsten Stand, eine Anzahl Stände oder ein Datum). Binde die Erwartung an einen festen Stand (test/fester-stand.mjs) oder leite sie aus den Daten ab; sonst scheitert der nächste automatische Einbau. Anleitung: AGENTS.md, Abschnitt «Prüfbefehle».');
     return 1;

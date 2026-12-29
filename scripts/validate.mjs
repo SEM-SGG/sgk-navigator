@@ -6,9 +6,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { diffArrays } from 'diff';
 import { DOMParser } from './lib-dom.mjs';
-import { parseEurLex, sourceText } from '../src/core/parser.js';
+import { sourceText } from '../src/core/parser.js';
 import { normText, tokens } from '../src/core/text.js';
-import { getVersion, changesOfStage, composeAt, blockHistory, applyPatches } from '../src/core/model.js';
+import { getVersion, changesOfStage, applyPatches } from '../src/core/model.js';
 import { ROOT, RAW, DATA, LANGS, readRaw, parseRaw, writeAtomic, sgkFassungen, latestSgkCelex } from './build-data.mjs';
 import { actOf, ACT_ORDER } from './reconstruct.mjs';
 

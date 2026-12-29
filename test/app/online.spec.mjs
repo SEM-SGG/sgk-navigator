@@ -54,6 +54,24 @@ test('Suche: Wortformen, mehrere Wörter, Treffer in den weiteren Rechtsakten', 
   await expect(page.locator('.panel')).toBeVisible();
 });
 
+test('Suche: Eingabe unmittelbar nach Enter bleibt erhalten', async ({ page }) => {
+  await open(page, APP, '#/lesen?ui=de');
+  const values = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    const el = () => document.querySelector('#toc-q');
+    const type = (v) => { el().value = v; el().dispatchEvent(new Event('input', { bubbles: true })); };
+    const out = [];
+    for (const [i, delay] of [0, 0, 2, 5].entries()) {
+      type(i % 2 ? 'Einreise' : 'Ausreise'); await sleep(100);
+      el().form.requestSubmit(); await sleep(delay);
+      type('Grenze'); await sleep(100);
+      out.push(el().value);
+    }
+    return out;
+  });
+  expect(values).toEqual(['Grenze', 'Grenze', 'Grenze', 'Grenze']);
+});
+
 test('Link und Zitat: Ziel in der Online-Leseversion mit festem Stand, Wortlaut mit Fundstelle', async ({ page }) => {
   const log = await open(page, APP, '#/lesen?u=art_8&k=p3.a.i&ui=de');
   await page.locator('.panel .btn-share').click();
@@ -98,6 +116,7 @@ test('Online-Leseversion: die Sicherheitsregel der Datei lässt keine fremden Ad
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(readFileSync(ONLINE_FILE, 'utf8').slice(0, 5000))[1];
   expect(csp).toContain("default-src 'none'");
   expect(csp).not.toMatch(/https?:/);
+  expect(csp).toMatch(/script-src 'sha256-[\w+/]+=';/);
 });
 
 for (const [name, base] of [['Datei', APP], ['Online-Leseversion', ONLINE]]) {

@@ -1,4 +1,17 @@
 // Gemeinsame Prüfhilfen der UI-Tests (Etappe 1b und Modul Verhandlung).
+import { mkdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/** Ordner für Dateien, die ein Test schreibt: einer je Worker, damit gleichzeitige Tests sich nicht überschreiben. */
+export function outDir(name = 'app') {
+  const dir = fileURLToPath(new URL(`out/w${process.env.TEST_PARALLEL_INDEX || 0}/${name}`, import.meta.url));
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+const AXE = readFileSync(fileURLToPath(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url)), 'utf8');
+/** axe-core (Barrierefreiheit) über das Entwicklerprotokoll laden; als Inline-Skript lässt es die Sicherheitsregel nicht zu. */
+export const loadAxe = (page) => page.evaluate(`if (!window.axe) { ${AXE} } undefined`);
 
 /** Prüft im Browser: unbeabsichtigter Überlauf, Ellipsen ohne Tooltip, Überlappungen in Standleiste, Zeitstrahl, Inhaltsverzeichnis, Kopfzeile. */
 export const layoutCheck = () => {

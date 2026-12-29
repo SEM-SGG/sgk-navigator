@@ -2,12 +2,11 @@
 import { test, expect } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
 import { FEST } from '../fester-stand.mjs';
+import { loadAxe } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = 'file://' + join(ROOT, FEST); // fester Datenstand: Die Zahlen unten gelten nicht für spätere Fassungen
-const AXE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
 
 async function open(page, hash) {
   const log = { errors: [], requests: [] };
@@ -106,12 +105,12 @@ test('Vergrössern: Dialog über der Seite, Hash unverändert, Esc schliesst nur
     expect(await page.evaluate(() => !!document.activeElement.closest('[role="dialog"]'))).toBe(true);
   }
   // axe-Prüfung des Dialogs
-  const violations = await page.evaluate(async (src) => {
-    if (!window.axe) { const sc = document.createElement('script'); sc.textContent = src; document.head.appendChild(sc); }
+  await loadAxe(page);
+  const violations = await page.evaluate(async () => {
     await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))); // Farbübergänge abwarten
     const r = await window.axe.run(document.querySelector('[role="dialog"]'), { resultTypes: ['violations'], rules: { region: { enabled: false } } });
     return r.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', '));
-  }, AXE);
+  });
   expect(violations).toEqual([]);
   // Esc schliesst nur den Dialog; die Schublade bleibt, Fokus auf «Vergrössern»
   await page.keyboard.press('Escape');

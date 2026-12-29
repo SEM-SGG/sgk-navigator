@@ -1,41 +1,42 @@
-// Versionsangaben in der Produktdokumentation (docs/sgk-navigator-dokumentation.html). Die Dokumentation nennt die Version
-// im Titel «(v2026.11.18)», in Kopfzeile, Seitenkopf und Übersicht «Version 2026.11.18», «version 2026.11.18» (FR) bzw.
-// «Versione 2026.11.18» (IT), in der Fusszeile «(Tag v2026.11.18)». scripts/check-dokumentation.mjs prüft, dass jede Stelle die Version aus CHANGELOG.md nennt;
-// scripts/apply-fassungen.mjs setzt sie beim automatischen Einbau mit setDocVersion.
+// Produktdokumentation: Quelle docs/sgk-navigator-dokumentation.html, veröffentlicht als eine einzelne Datei
+// (dokumentation.html auf der Download-Seite, scripts/build-site.mjs). In der Quelle steht statt der Version der Platzhalter
+// {{VERSION}}; Bilder und Schriften sind relative Pfade (docs/dokumentation/bilder/, node_modules/@fontsource/, src/app/assets/).
+// buildDoc() setzt die Version ein und bettet die Dateien ein. scripts/check-dokumentation.mjs prüft die Quelle.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join, dirname, extname } from 'node:path';
+
 export const DOC_FILE = 'docs/sgk-navigator-dokumentation.html';
+export const IMAGE_DIR = 'docs/dokumentation/bilder';
+export const PLACEHOLDER = '{{VERSION}}';
 
-const PATTERN = /(\b[Vv]ersione? |\(v|\b[Tt]ag v)(\d{4}\.\d{2}\.\d{2}(?:-\d+)?)(?![\d.])/g;
+const TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+// relativer Pfad in Anführungszeichen oder url(…)
+const FILE = /(?<=["'(])(?:\.\.\/|dokumentation\/)[\w@./-]+\.(?:webp|png|svg|woff2)(?=["')])/g;
+// fest eingetragene Version: «Version 2026.12.02», «Versione …», «(v…)», «Tag v…»
+const FIXED = /(\b[Vv]ersione? |\(v|\b[Tt]ag v)(\d{4}\.\d{2}\.\d{2}(?:-\d+)?)(?![\d.])/g;
 
-/** Alle Versionsangaben: [{ line, version, text }] */
-export function docVersions(html) {
-  const out = [];
-  String(html).split(/\r?\n/).forEach((l, i) => {
-    for (const m of l.matchAll(PATTERN)) {
-      const from = Math.max(0, m.index - 40);
-      out.push({ line: i + 1, version: m[2], text: l.slice(from, m.index + m[0].length + 30).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() });
-    }
+/** Alle eingebundenen Dateien, relativ zum Ordner docs/. */
+export const docFiles = (html) => [...new Set(String(html).match(FILE) || [])];
+
+/** Prüft die Quelle. Ergebnis: { errors: [Meldung], placeholders, images }. root: Wurzelverzeichnis des Repositorys. */
+export function checkDoc(html, root) {
+  const errors = [];
+  const placeholders = html.split(PLACEHOLDER).length - 1;
+  html.split(/\r?\n/).forEach((line, i) => {
+    for (const m of line.matchAll(FIXED)) errors.push(`Zeile ${i + 1}: «${m[0]}» ist fest eingetragen. Schreibe «${m[1]}${PLACEHOLDER}»; der Bau setzt die Version aus CHANGELOG.md ein.`);
+    if (/data:[\w/+.-]+;base64,/.test(line)) errors.push(`Zeile ${i + 1}: Eingebettete Datei (data:…). Lege sie unter ${IMAGE_DIR}/ ab und trage den Pfad «dokumentation/bilder/…» ein; der Bau bettet sie ein.`);
   });
-  return out;
+  if (!placeholders) errors.push(`Kein Platzhalter ${PLACEHOLDER} gefunden. Erwartet ist er im Titel, in der Kopfzeile und im Seitenkopf.`);
+  const files = docFiles(html);
+  for (const f of files) if (!existsSync(join(root, dirname(DOC_FILE), f))) errors.push(`Datei fehlt: ${f} (relativ zu docs/).`);
+  const images = readdirSync(join(root, IMAGE_DIR));
+  for (const f of images) if (!files.includes(`dokumentation/bilder/${f}`)) errors.push(`${IMAGE_DIR}/${f} wird nirgends verwendet. Lösche die Datei oder binde sie ein.`);
+  return { errors, placeholders, images: images.length };
 }
 
-/** { ok, found, wrong: [{ line, version, text }] } */
-export function checkDocVersion(html, version) {
-  const found = docVersions(html);
-  const wrong = found.filter((f) => f.version !== version);
-  return { ok: found.length > 0 && wrong.length === 0, found: found.length, wrong };
-}
-
-export function setDocVersion(html, version) {
+/** Fertige Datei: Version eingesetzt, alle Dateien eingebettet. */
+export function buildDoc(html, version, root) {
   if (!/^\d{4}\.\d{2}\.\d{2}(-\d+)?$/.test(version || '')) throw new Error(`Version «${version}» hat nicht die Form JJJJ.MM.TT.`);
-  if (!docVersions(html).length) throw new Error(`${DOC_FILE}: keine Versionsangabe gefunden (erwartet «Version JJJJ.MM.TT» oder «(vJJJJ.MM.TT)»).`);
-  return String(html).replace(PATTERN, (_, pre) => pre + version);
-}
-
-/** Deutsche Meldung für einen roten Lauf: Datei, Fundstellen, Behebung. */
-export function docVersionMessage(result, version) {
-  if (result.ok) return null;
-  const fix = 'Behebung: Ein Agent führt «node scripts/check-dokumentation.mjs --fix» aus und committet die Datei (AGENTS.md, Abschnitt «Version und Changelog»). Die Datei ist zu gross für den Editor von GitHub im Browser.';
-  if (!result.found) return `${DOC_FILE}: keine Versionsangabe gefunden. Erwartet ist «Version ${version}» in Kopfzeile und Seitenkopf und «(v${version})» im Titel.\n${fix}`;
-  const lines = result.wrong.map((w) => `  Zeile ${w.line}: nennt ${w.version} statt ${version} («${w.text}»)`);
-  return `${DOC_FILE}: Die Versionsangabe passt nicht zur Version in CHANGELOG.md (${version}).\n${lines.join('\n')}\n${fix}`;
+  return html.replaceAll(PLACEHOLDER, version)
+    .replace(FILE, (f) => `data:${TYPES[extname(f)]};base64,${readFileSync(join(root, dirname(DOC_FILE), f)).toString('base64')}`);
 }

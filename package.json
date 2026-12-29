@@ -10,11 +10,13 @@
     "build:site": "node scripts/build-site.mjs",
     "build:fixtures": "node build.mjs --fixtures --out test/app/out/sgk-navigator-fixtures.html",
     "test:core": "node --test test/core/*.test.mjs",
-    "test:app:unit": "node --test test/app/unit.test.mjs test/app/refsgraph.test.mjs test/app/refsstructure.test.mjs test/app/update.test.mjs test/app/equiv.test.mjs test/app/updatecheck.test.mjs test/app/fassungen.test.mjs test/app/brandextras.test.mjs test/app/personal-dataset.test.mjs test/app/erlasssuche.test.mjs test/app/erlasspaket.test.mjs test/app/search.test.mjs test/app/share.test.mjs",
-    "test:app": "node --test test/app/unit.test.mjs test/app/refsgraph.test.mjs test/app/refsstructure.test.mjs test/app/update.test.mjs test/app/equiv.test.mjs test/app/updatecheck.test.mjs test/app/fassungen.test.mjs test/app/brandextras.test.mjs test/app/personal-dataset.test.mjs test/app/erlasssuche.test.mjs test/app/erlasspaket.test.mjs test/app/search.test.mjs test/app/share.test.mjs && npx playwright test -c test/app/playwright.config.mjs",
-    "test:app:ci": "npx playwright test -c test/app/playwright.config.mjs --grep-invert \"@netz|@daten\"",
+    "test:app:unit": "node --test test/app/*.test.mjs",
+    "test:app": "node --test test/app/*.test.mjs && npx playwright test -c test/app/playwright.config.mjs",
+    "test:app:ci": "npx playwright test -c test/app/playwright.config.mjs --grep-invert \"@netz|@daten|@bilder\"",
     "test:neg": "node --test test/neg/*.test.mjs",
-    "test:unit": "npm run test:core && npm run test:app:unit && npm run test:neg",
+    "test:export": "node --test test/export/*.test.mjs",
+    "test:unit": "npm run test:core && npm run test:app:unit && npm run test:neg && npm run test:export",
+    "lint": "eslint .",
     "check:fassungen": "node scripts/check-fassungen.mjs",
     "build:neg-demo": "node scripts/neg/build-demo.mjs"
   },
@@ -31,6 +33,7 @@
     "preact": "^11.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo-google-fonts/ibm-plex-serif": "^0.4.1",
     "@expo-google-fonts/noto-sans": "^0.4.2",
@@ -38,6 +41,9 @@
     "@playwright/test": "^1.65.0",
     "axe-core": "^4.14.0",
     "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
     "linkedom": "^0.18.15",
     "pdf-lib": "^1.17.1",
     "sharp": "^0.34.5"

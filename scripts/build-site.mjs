@@ -4,7 +4,7 @@
 // Aufruf: node scripts/build-site.mjs --version JJJJ.MM.TT[-n] [--file dist/SGK-Navigator.html] [--out dist/site]
 //         [--repo <owner>/<name>] [--notes-de "…"] [--notes-fr "…"] (auch SGK_NOTES_DE, SGK_NOTES_FR)
 // Ohne --notes-de gilt der Abschnitt der Version in CHANGELOG.md (gekürzt), für Französisch sein Unterabschnitt «### Français».
-// Die Produktdokumentation docs/sgk-navigator-dokumentation.html liegt danach unter dokumentation.html, die
+// Die Produktdokumentation docs/sgk-navigator-dokumentation.html liegt danach als einzelne Datei unter dokumentation.html, die
 // Online-Leseversion (build.mjs --online, Ziel der Schaltfläche «Link kopieren») unter online.html.
 // --file: gebaute Datei; ihre eingebettete Version muss --version entsprechen (Abbruch sonst), Grösse für die Seite.
 // --repo: Vorgabe GITHUB_REPOSITORY, sonst src/app/config/update-source.js.
@@ -17,7 +17,7 @@ import { PROJECT, ASSET } from '../src/app/config/update-source.js';
 import { parseVersion } from '../src/app/lib/updatecheck.js';
 import { fmtDate } from '../src/app/lib/format.js';
 import { changelogSection, plainNotes } from './release/changelog.mjs';
-import { DOC_FILE } from './release/dokumentation.mjs';
+import { DOC_FILE, buildDoc } from './release/dokumentation.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -103,10 +103,8 @@ for (const [pkg, f] of [['ibm-plex-sans', 'ibm-plex-sans-latin-300-normal.woff2'
   copyFileSync(p('node_modules/@fontsource', pkg, 'files', f), join(OUT, 'fonts', f));
 }
 copyFileSync(p('src/export/fonts/OFL.txt'), join(OUT, 'fonts', 'OFL.txt'));
-// Produktdokumentation unter der festen Adresse …/dokumentation.html
-const hasDocs = existsSync(p(DOC_FILE));
-if (hasDocs) copyFileSync(p(DOC_FILE), join(OUT, 'dokumentation.html'));
-else console.warn(`WARNUNG: ${DOC_FILE} fehlt; die Seite verlinkt dokumentation.html trotzdem.`);
+// Produktdokumentation unter der festen Adresse …/dokumentation.html: eine Datei mit Version, Bildern und Schriften
+writeFileSync(join(OUT, 'dokumentation.html'), buildDoc(readFileSync(p(DOC_FILE), 'utf8'), VERSION, ROOT));
 // Online-Leseversion unter der festen Adresse, auf die kopierte Links zeigen (PROJECT.online)
 process.stdout.write(execFileSync(process.execPath, ['build.mjs', '--online', '--version', VERSION, '--out', join(OUT, ONLINE_FILE)], { cwd: ROOT, encoding: 'utf8' }));
 const notesFile = opt('--release-notes', null);
@@ -123,4 +121,4 @@ if (notesFile) {
   mkdirSync(dirname(resolve(ROOT, notesFile)), { recursive: true });
   writeFileSync(resolve(ROOT, notesFile), md);
 }
-console.log(`Download-Seite ${OUT.replace(ROOT + '/', '')}: Version ${VERSION} (${dateText.de}), Download ${links.url}, Seite ${links.page}${hasDocs ? ', Produktdokumentation dokumentation.html' : ''}, Online-Leseversion ${ONLINE_FILE}`);
+console.log(`Download-Seite ${OUT.replace(ROOT + '/', '')}: Version ${VERSION} (${dateText.de}), Download ${links.url}, Seite ${links.page}, Produktdokumentation dokumentation.html, Online-Leseversion ${ONLINE_FILE}`);

@@ -99,7 +99,7 @@ test('i18n: DE und FR haben dieselben Schlüssel, Werte nicht leer, gleiche Plur
   assert.deepEqual(D.filter((k) => !F.has(k)), [], 'fehlt in fr.js');
   assert.deepEqual([...F].filter((k) => !D.includes(k)), [], 'fehlt in de.js');
   for (const k of D) {
-    for (const [l, d] of [['de', de], ['fr', fr]]) {
+    for (const l of ['de', 'fr']) {
       const v = withUiLang(l, () => tr(k, { n: 2 }));
       assert.ok(v !== '' && v != null, `${l}:${k} leer`);
     }

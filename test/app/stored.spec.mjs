@@ -6,6 +6,8 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync, mkdirSync, copyFileSync } from 'node:fs';
 
+// gemeinsame Ordner und (site) ein Server: Tests dieser Datei nacheinander
+test.describe.configure({ mode: 'default' });
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
 const APP_UPLOAD2 = 'file://' + join(ROOT, 'test/app/out/sgk-navigator-upload-2.html');      // ohne SGK s08, ohne EES s04

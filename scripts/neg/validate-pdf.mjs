@@ -219,7 +219,7 @@ export async function validateFile(file) {
   const parsed = await parseFourColumnPdf(bytes, { pdfjs });
   const ms = Date.now() - t0;
   const pages = bboxWords(file);
-  const { table, labels } = refColumns(pages);
+  const { table } = refColumns(pages);
   const ref = refTexts(table);
   // Parser-Spaltentexte: Nummernspalte (Fundstellen-Zwischenzeilen + Nummer), dann Inhaltsspalten
   // Nummernspalte seitenweise: Fundstellen/Nummern der Zeilen, die auf der Seite beginnen, dann Seitenfussnoten
