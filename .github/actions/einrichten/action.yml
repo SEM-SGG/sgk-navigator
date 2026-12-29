@@ -1,11 +1,12 @@
-# Gemeinsame Vorbereitung aller Workflows: Node.js, npm-Pakete, auf Wunsch der Testbrowser und pdftotext.
+# Gemeinsame Vorbereitung aller Workflows: Node.js, npm-Pakete, auf Wunsch der Testbrowser und die Prüfprogramme pdftotext (PDF)
+# und xmllint (Word).
 # Der Workflow holt das Repository vorher selbst (actions/checkout), sonst findet GitHub diese Datei nicht.
 name: Arbeitsumgebung einrichten
-description: Node.js 22 und npm-Pakete, auf Wunsch Chromium für Playwright und pdftotext
+description: Node.js 22 und npm-Pakete, auf Wunsch Chromium für Playwright, pdftotext und xmllint
 
 inputs:
   browser:
-    description: "'true': zusätzlich Chromium (ohne Fenster) für Playwright und pdftotext installieren"
+    description: "'true': zusätzlich Chromium (ohne Fenster) für Playwright, pdftotext und xmllint installieren"
     default: 'false'
   npm-ci-options:
     description: Zusätzliche Optionen für npm ci
@@ -27,10 +28,10 @@ runs:
 
     # Ohne --with-deps: Die Systembibliotheken bringt der Runner mit, die Schriften stecken im Navigator. Die Paketlisten nur
     # laden, wenn die mitgelieferten veraltet sind.
-    - name: Chromium für Playwright und pdftotext installieren
+    - name: Chromium für Playwright, pdftotext und xmllint installieren
       if: inputs.browser == 'true'
       shell: bash
       run: |
         npx playwright install --only-shell chromium
-        sudo apt-get install --yes --no-install-recommends poppler-utils \
-          || { sudo apt-get update && sudo apt-get install --yes --no-install-recommends poppler-utils; }
+        pruefprogramme() { sudo apt-get install --yes --no-install-recommends poppler-utils libxml2-utils; }
+        pruefprogramme || { sudo apt-get update && pruefprogramme; }
