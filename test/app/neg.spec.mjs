@@ -7,7 +7,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
-import { outDir, layoutCheck, buttonCheck, settle, closeToasts } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck, settle, closeToasts, pdfImages } from './helpers.mjs';
 import { editDocx, rowsWithId, fillCell, fillGeneral, addComment } from '../neg/helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -752,6 +752,25 @@ test('Synopse 1440 px: Gliederung als Spalte, verdeckt nichts', async ({ page })
   await expect(page.locator('.syn-nav')).toBeVisible();
   expect(await page.locator('.syn-nav').evaluate((n) => getComputedStyle(n).position)).not.toBe('absolute');
   expect(await page.evaluate(coverCheck)).toEqual([]);
+  expect(log.errors).toEqual([]);
+});
+
+// ------------------------------------------------------------------ Bild-PDF über mehrere Seiten
+test('Chronologie einer Zeile als Bild-PDF 16:9: Seite 2 setzt die Karte fort und wiederholt nicht ihren Anfang', async ({ page }) => {
+  const log = await open(page);
+  const id = await loadDemo(page, 'demo-dtc');
+  await nav(page, `#/synopse?ds=${id}&r=r003160&ui=de`);
+  await page.locator('#ndt-chron').click();
+  await page.locator('.panel .export-menu > button').last().click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'PDF 16:9', exact: true }).click()]);
+  const f = join(OUT, 'zeile-chronologie-16x9.pdf');
+  await dl.saveAs(f);
+  const [p1, p2, ...more] = await pdfImages(readFileSync(f));
+  expect(more).toEqual([]);
+  // die obersten 120 Bildzeilen (Kopf der Karte auf Seite 1)
+  const top = (p) => p.rows.subarray(0, 120 * (p.width * 3 + 1));
+  expect(p2.height).toBeGreaterThanOrEqual(120);
+  expect(top(p1).equals(top(p2))).toBe(false);
   expect(log.errors).toEqual([]);
 });
 

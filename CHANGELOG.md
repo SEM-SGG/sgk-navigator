@@ -2,6 +2,16 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.30 (30. Dezember 2026)
+
+- Der Export als Bild-PDF ist nochmals deutlich schneller: Der Vergleich eines ganzen Artikels über 20 Seiten braucht statt rund 10 noch rund 2 Sekunden. Die Bilder bleiben Pixel für Pixel gleich, die Datei wird 10 bis 25 Prozent grösser.
+- Modul Verhandlung: Bild-PDF mit mehreren Seiten zeigen wieder die ganze Karte. In der Version 2026.12.29 wiederholte jede weitere Seite den Anfang der Karte, der Rest fehlte. Erstelle solche PDF neu.
+
+### Français
+
+- L’export en PDF image est encore nettement plus rapide : la comparaison d’un article entier sur 20 pages prend environ 2 secondes au lieu de 10. Les images restent identiques au pixel près, le fichier est de 10 à 25 % plus volumineux.
+- Module Négociation : les PDF image de plusieurs pages montrent à nouveau la fiche entière. Dans la version 2026.12.29, chaque page suivante répétait le début de la fiche et le reste manquait. Ces PDF sont à recréer.
+
 ## 2026.12.29 (29. Dezember 2026)
 
 - Sicherheit: Eine manipulierte Dossier- oder Projektdatei kann im Navigator keinen Programmcode mehr ausführen. Öffne Dateien anderer Personen erst mit dieser Version.

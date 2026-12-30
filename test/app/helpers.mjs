@@ -1,6 +1,8 @@
 // Gemeinsame Prüfhilfen der UI-Tests (Etappe 1b und Modul Verhandlung).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
+import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 
 /** Ordner für Dateien, die ein Test schreibt: einer je Worker, damit gleichzeitige Tests sich nicht überschreiben. */
 export function outDir(name = 'app') {
@@ -184,4 +186,13 @@ export async function pdfText(buf, max = 8) {
   const pages = doc.numPages;
   await task.destroy();
   return { pages, text: text.replace(/\s+/g, ' ') };
+}
+
+/** Bilder einer PDF-Datei in Seitenreihenfolge: { width, height, predictor, rows } (rows: entpackte Bildzeilen mit PNG-Filter). */
+export async function pdfImages(buf) {
+  const doc = await PDFDocument.load(buf);
+  const num = (dict, key) => dict.get(PDFName.of(key)).asNumber();
+  return doc.context.enumerateIndirectObjects().map(([, o]) => o)
+    .filter((o) => o instanceof PDFRawStream && o.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'))
+    .map((o) => ({ width: num(o.dict, 'Width'), height: num(o.dict, 'Height'), predictor: num(o.dict.get(PDFName.of('DecodeParms')), 'Predictor'), rows: inflateSync(o.contents) }));
 }

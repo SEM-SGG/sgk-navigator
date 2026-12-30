@@ -6,6 +6,7 @@ import { toCanvas, toSvg, getFontEmbedCSS } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { Card, FORMATS, cardTitle, cardSubtitle } from './ui/card.js';
 import { t, withUiLang, uiLang } from './lib/i18n.js';
+import { embedPngDirectly } from './lib/pngpdf.js';
 
 const L = (spec) => spec.ui || uiLang();
 
@@ -59,28 +60,46 @@ async function withCard(data, spec, fn) {
     host.remove();
   }
 }
-const snapOptions = (w, h) => ({ backgroundColor: CARBON.canvas, width: w, height: h, fontEmbedCSS: fontCSS, cacheBust: false });
-const snap = (node, w, h, ratio) => toCanvas(node, { ...snapOptions(w, h), pixelRatio: ratio });
+/**
+ * CSS-Eigenschaften, die der Klon einer Karte braucht: jene, die ein Stylesheet oder ein style-Attribut der Karte setzt. Alle anderen
+ * haben im Klon von selbst denselben Wert. Ohne Angabe überträgt html-to-image je Element alle rund 400 Eigenschaften.
+ * html-to-image merkt sich die erste Liste für alle weiteren Exporte; darum immer dasselbe Array, das bei Bedarf wächst.
+ */
+const styleProps = [];
+function stylePropsFor(node) {
+  const known = new Set(styleProps);
+  const add = (style) => { for (const name of style) if (!name.startsWith('--') && !known.has(name)) { known.add(name); styleProps.push(name); } };
+  const walk = (rules) => { for (const r of rules) { if (r.style) add(r.style); if (r.cssRules) walk(r.cssRules); } };
+  if (!styleProps.length) for (const sheet of document.styleSheets) {
+    // Stylesheets fremder Herkunft (Browser-Erweiterungen) lassen sich nicht lesen
+    try { walk(sheet.cssRules); } catch { /* */ }
+  }
+  for (const e of [node, ...node.querySelectorAll('[style]')]) add(e.style);
+  return styleProps;
+}
+const snapOptions = (node, w, h) => ({ backgroundColor: CARBON.canvas, width: w, height: h, fontEmbedCSS: fontCSS, cacheBust: false, includeStyleProperties: stylePropsFor(node) });
+const snap = (node, w, h, ratio) => toCanvas(node, { ...snapOptions(node, w, h), pixelRatio: ratio });
 
 /** Ganze Karte als Bild (SVG, beliebig scharf zeichenbar). */
 async function svgImage(node, w, h) {
   const img = new Image();
-  img.src = await toSvg(node, snapOptions(w, h));
+  img.src = await toSvg(node, snapOptions(node, w, h));
   await img.decode();
   await frame();
   return img;
 }
 
-/** Abschnitt s bis e (CSS-Pixel) der Karte als Canvas, 2x. */
-function pageCanvas(img, w, s, e) {
+/** Abschnitt s bis e (CSS-Pixel) der Karte als PNG, 2x. Deckendes Canvas: Das PNG hat keinen Alphakanal (lib/pngpdf.js). */
+async function pagePng(img, w, s, e) {
   const c = document.createElement('canvas');
   c.width = w * 2;
   c.height = (e - s) * 2;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { alpha: false });
   ctx.fillStyle = CARBON.canvas;
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, -s * 2, w * 2, img.naturalHeight * 2);
-  return c;
+  const blob = await new Promise((done) => c.toBlob(done, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 /** Rendert die ganze Karte auf ein Canvas (2x, bei sehr langen Karten weniger). */
@@ -131,37 +150,38 @@ function slices(h, pageH, breaks) {
   return out;
 }
 
-async function addCardPages(pdf, data, spec, first) {
-  const fmt = spec.format === '169' ? '169' : 'a4';
-  const P = PAGE[fmt];
-  return withCard(data, spec, async (node, { w, h, breaks }) => {
-    const usableW = P.w - 2 * P.margin;
-    const usableH = P.h - 2 * P.margin;
-    const mmPerPx = usableW / w;
-    const pageHpx = Math.floor(usableH / mmPerPx);
-    const parts = slices(h, pageHpx, breaks);
-    // Die Karte einmal klonen (rund 2 s bei einem langen Artikel) und jede Seite aus demselben SVG-Bild zeichnen. Je Seite ein
-    // eigenes Canvas: Lange Karten überschreiten so die Grenzen der Browser nicht.
-    const img = await svgImage(node, w, h);
-    for (let i = 0; i < parts.length; i++) {
-      const [s, e] = parts[i];
-      if (!(first && i === 0)) pdf.addPage([P.w, P.h], P.orientation);
-      const c = pageCanvas(img, w, s, e);
-      pdf.addImage(c.toDataURL('image/png'), 'PNG', P.margin, P.margin, usableW, (e - s) * mmPerPx, undefined, 'FAST');
-      if (parts.length > 1) {
-        pdf.setFontSize(7);
-        pdf.setTextColor(110);
-        pdf.text(withUiLang(L(spec), () => `${cardTitle(data, spec)}  |  ${t('export.page', { i: i + 1, n: parts.length })}`), P.margin || 6, P.h - (P.margin ? P.margin / 2 : 3));
-      }
+/**
+ * Zeichnet eine montierte Karte auf so viele Seiten wie nötig; first: Die erste Seite besteht schon. title: Fusszeile bei mehreren
+ * Seiten. Ergebnis: Anzahl Seiten.
+ */
+async function addPages(pdf, spec, title, node, { w, h, breaks }, first) {
+  const P = PAGE[spec.format === '169' ? '169' : 'a4'];
+  const usableW = P.w - 2 * P.margin;
+  const usableH = P.h - 2 * P.margin;
+  const mmPerPx = usableW / w;
+  const parts = slices(h, Math.floor(usableH / mmPerPx), breaks);
+  // Die Karte einmal klonen und jede Seite aus demselben SVG-Bild zeichnen. Je Seite ein eigenes Canvas: Lange Karten überschreiten so
+  // die Grenzen der Browser nicht.
+  const img = await svgImage(node, w, h);
+  for (let i = 0; i < parts.length; i++) {
+    const [s, e] = parts[i];
+    if (!(first && i === 0)) pdf.addPage([P.w, P.h], P.orientation);
+    pdf.addImage(await pagePng(img, w, s, e), 'PNG', P.margin, P.margin, usableW, (e - s) * mmPerPx, undefined, 'FAST');
+    if (parts.length > 1) {
+      pdf.setFontSize(7);
+      pdf.setTextColor(110);
+      pdf.text(withUiLang(L(spec), () => `${title()}  |  ${t('export.page', { i: i + 1, n: parts.length })}`), P.margin || 6, P.h - (P.margin ? P.margin / 2 : 3));
     }
-    return parts.length;
-  });
+  }
+  return parts.length;
 }
+
+const addCardPages = (pdf, data, spec, first) => withCard(data, spec, (node, g) => addPages(pdf, spec, () => cardTitle(data, spec), node, g, first));
 
 function newPdf(spec) {
   const fmt = spec.format === '169' ? '169' : 'a4';
   const P = PAGE[fmt];
-  return new jsPDF({ unit: 'mm', format: [P.w, P.h], orientation: P.orientation, compress: true });
+  return embedPngDirectly(new jsPDF({ unit: 'mm', format: [P.w, P.h], orientation: P.orientation, compress: true }));
 }
 
 /** Data passend zur Karte (Werk der Bibliothek oder Vorschau); ohne w/pv die übergebene (SGK). */
@@ -247,25 +267,8 @@ export async function exportCustom(spec, what) {
     download(blob, spec.name + '.png');
     return;
   }
-  const fmt = spec.format === '169' ? '169' : 'a4';
-  const P = PAGE[fmt];
-  const pdf = new jsPDF({ unit: 'mm', format: [P.w, P.h], orientation: P.orientation, compress: true });
-  await withDraw(spec, async (node, { w, h, breaks }) => {
-    const usableW = P.w - 2 * P.margin;
-    const usableH = P.h - 2 * P.margin;
-    const mmPerPx = usableW / w;
-    const parts = slices(h, Math.floor(usableH / mmPerPx), breaks);
-    for (let i = 0; i < parts.length; i++) {
-      const [s, e] = parts[i];
-      if (i > 0) pdf.addPage([P.w, P.h], P.orientation);
-      const c = await snap(node, w, e - s, 2, s);
-      pdf.addImage(c.toDataURL('image/png'), 'PNG', P.margin, P.margin, usableW, (e - s) * mmPerPx, undefined, 'FAST');
-      if (parts.length > 1) {
-        pdf.setFontSize(7); pdf.setTextColor(110);
-        pdf.text(`${spec.title || ''}  |  ${withUiLang(L(spec), () => t('export.page', { i: i + 1, n: parts.length }))}`, P.margin || 6, P.h - (P.margin ? P.margin / 2 : 3));
-      }
-    }
-  });
+  const pdf = newPdf(spec);
+  await withDraw(spec, (node, g) => addPages(pdf, spec, () => spec.title || '', node, g, true));
   pdf.setProperties({ title: spec.title || spec.name, creator: 'SGK-Navigator' });
   download(pdf.output('blob'), spec.name + '.pdf');
 }

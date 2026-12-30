@@ -5,7 +5,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
-import { outDir, fulfillSparql, endpointReachable, settle } from './helpers.mjs';
+import { outDir, fulfillSparql, endpointReachable, settle, pdfImages } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = outDir();
@@ -236,6 +236,11 @@ test('Ablauf 5: Vergleich als PDF (A4)', async ({ page }) => {
   const pdfLong = await exportVia(page, '.view-compare', 'PDF A4');
   const dl2 = await PDFDocument.load(pdfLong.buf);
   console.log('Vergleich ganze Einheit, PDF A4:', dl2.getPageCount(), 'Seiten');
+  // ein Bild je Seite, jedes direkt aus dem Browser übernommen (src/app/lib/pngpdf.js); der Umweg über jsPDF dauert ein Mehrfaches
+  const images = await pdfImages(pdfLong.buf);
+  expect(images.length).toBe(dl2.getPageCount());
+  expect(images.length).toBeGreaterThan(5);
+  for (const x of images) { expect(x.predictor).toBe(15); expect(x.width).toBe(794 * 2); expect(x.rows.length).toBe(x.height * (x.width * 3 + 1)); }
   writeFileSync(join(OUT, 'export-vergleich-einheit-a4.pdf'), pdfLong.buf);
   expect(log.errors).toEqual([]);
   expect(log.requests).toEqual([]);
