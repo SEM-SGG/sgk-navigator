@@ -133,7 +133,7 @@ Version stehen in [CHANGELOG.md](CHANGELOG.md). Es folgt die Übersicht für die
 | `docs/` | Produktdokumentation (DE, FR, IT) als Vorlage mit Bildern in `docs/dokumentation/bilder/`; `scripts/build-site.mjs` baut daraus die einzelne Datei `dokumentation.html` der Download-Seite |
 | `docs/entwicklung/` | Spezifikationen und Statusberichte aus der Entwicklung |
 | `build.mjs` | baut die eine HTML-Datei (JS, CSS, Schriften, Daten eingebettet) |
-| `.github/workflows/` | CI, Release, Fassungen (wöchentliche Prüfung und Einbau), Datentests (monatlich, mit Originaldateien), Erlasspaket; gemeinsame Vorbereitung in `.github/actions/einrichten/` |
+| `.github/workflows/` | CI, Hauptzweig (Prüfung nach dem Zusammenführen), Release, Fassungen (wöchentliche Prüfung und Einbau), Datentests (monatlich, mit Originaldateien), Erlasspaket; gemeinsame Vorbereitung in `.github/actions/einrichten/` |
 
 ### Lokale Entwicklung
 

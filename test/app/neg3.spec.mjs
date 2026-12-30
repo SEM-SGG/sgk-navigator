@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { unzipSync, strFromU8 } from 'fflate';
-import { outDir, layoutCheck, buttonCheck } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck, settle, closeToasts, pdfText } from './helpers.mjs';
 import * as N from '../../src/neg/index.js';
 import { validateCard, cardToDocx, cardToPdf } from '../../src/export/index.js';
 
@@ -28,11 +28,7 @@ async function open(page, hash = '#/dossiers?ui=de', { by = 'NB' } = {}) {
   await page.waitForFunction(() => window.__sgk && window.__sgk.ready, null, { timeout: 30000 });
   return log;
 }
-async function nav(page, hash) {
-  await page.evaluate((h) => { location.hash = h; }, hash);
-  await page.waitForTimeout(80);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-}
+const nav = (page, hash) => settle(page, hash);
 const dossier = (page) => page.evaluate(() => window.__sgk.neg.dossier());
 async function loadDemo(page, key = 'demo-dtc') {
   await nav(page, '#/dossiers');
@@ -40,7 +36,7 @@ async function loadDemo(page, key = 'demo-dtc') {
   await page.locator('#demo-load-' + key).click();
   await expect(page).toHaveURL(/#\/synopse\?.*ds=/);
   await page.waitForSelector('.syn-row:not(.syn-headrow)');
-  await page.waitForSelector('.toast', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await closeToasts(page);
   return (await dossier(page)).id;
 }
 async function download(page, action) {
@@ -55,16 +51,6 @@ function docxXml(bytes) {
   return strFromU8(files['word/document.xml']);
 }
 const xmlText = (x) => x.replace(/<w:tab\/>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-async function pdfText(buf, max = 8) {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const task = pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, verbosity: 0 });
-  const doc = await task.promise;
-  let text = '';
-  for (let i = 1; i <= Math.min(doc.numPages, max); i++) text += (await (await doc.getPage(i)).getTextContent()).items.map((x) => x.str).join(' ') + '\n';
-  const n = doc.numPages;
-  await task.destroy();
-  return { pages: n, text: text.replace(/\s+/g, ' ') };
-}
 async function printPdf(page, hash, name) {
   await nav(page, hash);
   await page.waitForSelector('.np');
@@ -686,15 +672,16 @@ const NEW_VIEWS = (id, row) => [
 ];
 async function show(page, h, tab, ui) {
   await nav(page, withUi(h, ui));
-  if (tab) await page.locator(tab).click();
-  await page.waitForTimeout(60);
+  if (!tab) return;
+  await page.locator(tab).click();
+  await settle(page);
 }
 /** Stand «Person A» (DTC-Beispiel mit eigenen Änderungen) als aktives Dossier laden. */
 async function loadA(page) {
   await nav(page, '#/dossiers');
   await page.setInputFiles('#neg-project-file', join(OUT, 'datei-a.json'));
   await expect(page).toHaveURL(/#\/synopse\?.*ds=/);
-  await page.waitForSelector('.toast', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await closeToasts(page);
   return (await dossier(page)).id;
 }
 /** Zusammenführen mit geladener Datei (Konflikte sichtbar). */
@@ -739,28 +726,26 @@ test('Oberfläche FR in allen neuen Ansichten: keine fehlenden Schlüssel, keine
   expect(log.errors).toEqual([]);
 });
 
-for (const width of [1024, 1280, 1440, 1920]) {
-  test(`Etappe 3: Überlauf und Überlappung bei ${width} px (DE und FR)`, async ({ page }) => {
+for (const width of [1024, 1280, 1440, 1920]) for (const ui of ['de', 'fr']) {
+  test(`Etappe 3: Überlauf und Überlappung bei ${width} px (${ui.toUpperCase()})`, async ({ page }) => {
     test.setTimeout(240000);
     mergeFiles();
     await page.setViewportSize({ width, height: 900 });
     const log = await open(page);
     const id = await loadA(page);
     const all = [];
-    for (const ui of ['de', 'fr']) {
-      for (const [name, h, tab] of NEW_VIEWS(id, DTC_ART8_ROW)) {
-        await show(page, h, tab, ui);
-        for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} ${name}: ${i}`);
-      }
-      await mergeLoaded(page, id, ui);
-      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} zusammenfuehren-konflikte: ${i}`);
-      await nav(page, withUi(`#/delegationen?ds=${id}&nkt=meetings`, ui));
-      await page.locator('#mt-new').click();
-      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} sitzung-neu: ${i}`);
-      // Reiter des Moduls: Platz oder sauberer Umbruch
-      const navOk = await page.evaluate(() => { const v = document.querySelector('.views'); return v ? [...v.querySelectorAll('a')].every((a) => a.getBoundingClientRect().right <= innerWidth && a.scrollWidth <= a.clientWidth + 1) : true; });
-      if (!navOk) all.push(`${width} ${ui}: Reiter des Moduls ragen heraus`);
+    for (const [name, h, tab] of NEW_VIEWS(id, DTC_ART8_ROW)) {
+      await show(page, h, tab, ui);
+      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} ${name}: ${i}`);
     }
+    await mergeLoaded(page, id, ui);
+    for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} zusammenfuehren-konflikte: ${i}`);
+    await nav(page, withUi(`#/delegationen?ds=${id}&nkt=meetings`, ui));
+    await page.locator('#mt-new').click();
+    for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} sitzung-neu: ${i}`);
+    // Reiter des Moduls: Platz oder sauberer Umbruch
+    const navOk = await page.evaluate(() => { const v = document.querySelector('.views'); return v ? [...v.querySelectorAll('a')].every((a) => a.getBoundingClientRect().right <= innerWidth && a.scrollWidth <= a.clientWidth + 1) : true; });
+    if (!navOk) all.push(`${width} ${ui}: Reiter des Moduls ragen heraus`);
     expect(all, all.slice(0, 30).join('\n')).toEqual([]);
     expect(log.errors).toEqual([]);
   });

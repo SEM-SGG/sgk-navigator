@@ -4,9 +4,8 @@ import { test, expect } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { unzipSync, strFromU8 } from 'fflate';
-import { outDir, layoutCheck, buttonCheck, fulfillSparql } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck, fulfillSparql, settle, pdfText } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = 'file://' + join(ROOT, 'dist/sgk-navigator.html');
@@ -27,11 +26,8 @@ async function open(page, hash = '', url = APP) {
   await page.waitForFunction(() => window.__sgk && window.__sgk.ready, null, { timeout: 30000 });
   return log;
 }
-/** Navigation über den Hash (ohne Neuladen) */
-async function nav(page, hash, wait = 120) {
-  await page.evaluate((h) => { location.hash = h; }, hash);
-  await page.waitForTimeout(wait);
-}
+/** Navigation über den Hash (ohne Neuladen), wartet, bis die Ansicht ruhig ist */
+const nav = (page, hash) => settle(page, hash);
 const hashParam = (page, k) => new URLSearchParams(new URL(page.url()).hash.split('?')[1] || '').get(k);
 const missingKeys = (page) => page.evaluate(() => (document.body.innerText.match(/⟦[^⟧]+⟧/g) || []));
 
@@ -57,24 +53,23 @@ function docxXml(buf) {
   expect(Object.keys(z)).toContain('word/document.xml');
   return strFromU8(z['word/document.xml']);
 }
-const pdfText = (file) => execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' });
 
 // ------------------------------------------------------------------ A Werke
-test('A: Werkwahl, alle Ansichten für fünf Werke in DE/FR × DE/FR/EN ohne Konsolenfehler, ohne unübersetzte Schlüssel, ohne Netz', async ({ page }) => {
+for (const w of WORKS) test(`A: Werkwahl, alle Ansichten für ${w} in DE/FR × DE/FR/EN ohne Konsolenfehler, ohne unübersetzte Schlüssel, ohne Netz`, async ({ page }) => {
   test.setTimeout(420000);
   const log = await open(page, '#/uebersicht');
   const views = ['uebersicht', 'lesen', 'chronik', 'vergleich', 'vergleich?cm=sprache', 'aktualisieren', 'info'];
   const issues = [];
-  for (const w of WORKS) for (const ui of ['de', 'fr']) for (const l of ['de', 'fr', 'en']) {
+  for (const ui of ['de', 'fr']) for (const l of ['de', 'fr', 'en']) {
     for (const v of views) {
       const [path, q] = v.split('?');
-      await nav(page, `#/${path}?w=${w}&l=${l}&ui=${ui}${q ? '&' + q : ''}`, 60);
+      await nav(page, `#/${path}?w=${w}&l=${l}&ui=${ui}${q ? '&' + q : ''}`);
       await expect(page.locator('.view').first()).toBeVisible();
       const miss = await missingKeys(page);
       if (miss.length) issues.push(`${w}/${ui}/${l}/${v}: ${miss.join(' ')}`);
     }
     // Lesen: Text vorhanden, Werkleiste markiert
-    await nav(page, `#/lesen?w=${w}&l=${l}&ui=${ui}&u=art_1`, 150);
+    await nav(page, `#/lesen?w=${w}&l=${l}&ui=${ui}&u=art_1`);
     await expect(page.locator('.legal-read .blk').first()).toBeVisible();
     await expect(page.locator(`.workbar-tab[data-work="${w}"]`)).toHaveAttribute('aria-selected', 'true');
   }
@@ -106,25 +101,25 @@ test('A: Werkwahl per Klick, Zitierweise je Werk, Fassung per Datum, keine Anwen
   await expect(page.locator('.notice-info')).toContainText('Fassung per Datum');
   await expect(page.locator('.unit-meta').first()).toContainText('Konsolidierte Fassung vom 9. Oktober 2018');
   // nichts als «anwendbar» ausgewiesen (Lesen, Chronologie, Info)
-  await nav(page, '#/lesen?w=ees&u=art_9', 300);
+  await nav(page, '#/lesen?w=ees&u=art_9');
   await expect(page.locator('.act-legend .tag-ok')).toHaveCount(0);
-  await nav(page, '#/chronik?w=ees&u=art_9', 300);
+  await nav(page, '#/chronik?w=ees&u=art_9');
   await expect(page.locator('.chron .step').first()).toBeVisible();
   expect(await page.locator('.chron').innerText()).not.toMatch(/anwendbar seit/);
   await expect(page.locator('.chron')).toContainText('Konsolidierte Fassung vom');
-  await nav(page, '#/info?w=ees', 300);
+  await nav(page, '#/info?w=ees');
   await expect(page.locator('.tbl-data').nth(1)).toContainText('nicht erhoben');
   await expect(page.locator('#tbl-works tbody tr')).toHaveCount(5);
   // Erwägungsgründe: an erster Stelle im Inhaltsverzeichnis, zitierbar
-  await nav(page, '#/lesen?w=sgk&u=rct&k=r12', 400);
+  await nav(page, '#/lesen?w=sgk&u=rct&k=r12');
   await expect(page.locator('.toc-tree > .toc-unit').first()).toContainText('Erwägungsgründe');
   await expect(page.locator('.panel-title')).toHaveText('Erw. 12 SGK');
-  await nav(page, '#/lesen?w=sgk&u=rct&k=r12&ui=fr', 400);
+  await nav(page, '#/lesen?w=sgk&u=rct&k=r12&ui=fr');
   await expect(page.locator('.panel-title')).toHaveText('consid. 12, CFS');
-  await nav(page, '#/lesen?w=vis&u=rct&k=r5&ui=de', 400);
+  await nav(page, '#/lesen?w=vis&u=rct&k=r5&ui=de');
   await expect(page.locator('.panel-title')).toHaveText('Erw. 5 VIS-VO');
   // Suche nach Erwägungsgrund
-  await nav(page, '#/lesen?w=sgk&ui=de', 200);
+  await nav(page, '#/lesen?w=sgk&ui=de');
   await page.locator('#toc-q').fill('Erw. 7');
   await page.locator('#toc-q').press('Enter');
   await expect(page).toHaveURL(/u=rct&k=r7/);
@@ -152,7 +147,7 @@ test('A: Upload einer konsolidierten Fassung für die EES-VO erzeugt einen neuen
   expect(after.sgk).toBe(before.sgk);
   await expect(page.locator('#tbl-uploads tbody tr')).toHaveCount(1);
   // im SGK erscheint der Upload nicht
-  await nav(page, '#/aktualisieren?w=sgk', 300);
+  await nav(page, '#/aktualisieren?w=sgk');
   await expect(page.locator('#tbl-uploads')).toHaveCount(0);
   // nach Neuladen weiterhin vorhanden, Stand lesbar
   await page.goto(APP_UPLOAD_EES + `#/lesen?w=ees&u=art_9&s=${after.latest}&l=de`);
@@ -180,7 +175,7 @@ test('A: Aktualisieren je Werk: SPARQL-Abfrage mit der CELEX der EES-VO (gemockt
   expect(queries.some((q) => q.includes('32017R2226'))).toBe(true);
   await expect(page.locator('#tbl-cons tr.is-new')).toContainText('02017R2226-20991101');
   await expect(page.locator('#tbl-cons tr', { hasText: '02017R2226-20260612' })).toContainText('s04');
-  await nav(page, '#/aktualisieren?w=sgk', 300);
+  await nav(page, '#/aktualisieren?w=sgk');
   await expect(page.locator('#tbl-cons')).toHaveCount(0);
 });
 
@@ -197,7 +192,7 @@ test('B: Verweise im Text (intern, anderes Werk, extern), Schalter, Bereich «Ve
   await expect(page).toHaveURL(new RegExp('u=' + want.get('u')));
   if (want.get('k')) expect(hashParam(page, 'k')).toBe(want.get('k'));
   // anderes Werk der Bibliothek, passender Stand (Datum des SGK-Stands)
-  await nav(page, '#/lesen?u=art_8&l=de&k=', 300);
+  await nav(page, '#/lesen?u=art_8&l=de&k=');
   const sgkDate = await page.evaluate(() => { const d = window.__sgk.data(); return d.stageDate(d.latest.id); });
   const lib = text.locator('a.ref-lib', { hasText: '2017/2226' }).first();
   await expect(lib).toBeVisible();
@@ -207,7 +202,7 @@ test('B: Verweise im Text (intern, anderes Werk, extern), Schalter, Bereich «Ve
   expect(st.s).toBe(st.dates.filter(([, date]) => date <= sgkDate).at(-1)[0]);
   await expect(page.locator('.workbar-tab[data-work="ees"]')).toHaveAttribute('aria-selected', 'true');
   // extern: neuer Tab auf EUR-Lex, gekennzeichnet
-  await nav(page, '#/lesen?w=sgk&u=art_6a&l=de', 300);
+  await nav(page, '#/lesen?w=sgk&u=art_6a&l=de');
   const ext = text.locator('a.ref-ext').first();
   await expect(ext).toHaveAttribute('target', '_blank');
   await expect(ext).toHaveAttribute('href', /eur-lex\.europa\.eu\/legal-content\/DE\/TXT\/\?uri=CELEX:3/);
@@ -220,23 +215,23 @@ test('B: Verweise im Text (intern, anderes Werk, extern), Schalter, Bereich «Ve
   await page.locator('#chk-refs').check();
   await expect(text.locator('a.ref').first()).toBeVisible();
   // Klick auf den Block (nicht auf den Link) öffnet weiterhin die Chronologie
-  await nav(page, '#/lesen?w=sgk&u=art_8&l=de', 300);
+  await nav(page, '#/lesen?w=sgk&u=art_8&l=de');
   await page.locator('.legal-read .blk[data-k="p3.a.i"] .lbl').click();
   await expect(page).toHaveURL(/k=p3\.a\.i/);
   await expect(page.locator('.refs-panel')).toBeVisible();
   // Tastatur: Enter auf dem Block öffnet die Chronologie, Enter auf einem Link folgt dem Verweis
-  await nav(page, '#/lesen?w=sgk&u=art_8&l=de', 300);
+  await nav(page, '#/lesen?w=sgk&u=art_8&l=de');
   await page.locator('.legal-read .blk[data-k="p2"]').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/k=p2(&|$)/);
-  await nav(page, '#/lesen?w=sgk&u=art_8&l=de', 300);
+  await nav(page, '#/lesen?w=sgk&u=art_8&l=de');
   const l2 = text.locator('a.ref:not(.ref-ext)').first();
   const h2 = new URLSearchParams((await l2.getAttribute('href')).split('?')[1]);
   await l2.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp('u=' + h2.get('u')));
   // Bereich «Verweise»: verweist auf / wird verwiesen von, anklickbar
-  await nav(page, '#/lesen?w=sgk&u=art_6&k=p1&l=de', 400);
+  await nav(page, '#/lesen?w=sgk&u=art_6&k=p1&l=de');
   const rp = page.locator('.refs-panel');
   await expect(rp).toContainText('wird verwiesen von');
   const inc = rp.locator('details', { hasText: 'wird verwiesen von' });
@@ -247,12 +242,12 @@ test('B: Verweise im Text (intern, anderes Werk, extern), Schalter, Bereich «Ve
   await first.click();
   await expect(page).toHaveURL(new RegExp('u=' + target.get('u')));
   // Chronologie: mitbetroffen
-  await nav(page, '#/chronik?w=sgk&u=art_6&k=p1&l=de', 400);
+  await nav(page, '#/chronik?w=sgk&u=art_6&k=p1&l=de');
   const aff = page.locator('.affected button');
   await expect(aff).toContainText('mitbetroffen');
   await aff.click();
   await expect(page.locator('.affected .ref-item').first()).toBeVisible();
-  await nav(page, '#/chronik?w=sgk&u=art_6&k=p1&l=fr&ui=fr', 400);
+  await nav(page, '#/chronik?w=sgk&u=art_6&k=p1&l=fr&ui=fr');
   await expect(page.locator('.affected button')).toContainText('concern');
   expect(log.errors).toEqual([]);
   expect(log.requests).toEqual([]);
@@ -269,14 +264,14 @@ test('C: Begründung je Änderungsschritt (Erwägungsgründe, direkt/thematisch,
   await expect(rat.locator('.tag', { hasText: /direkt|thematisch/ }).first()).toBeVisible();
   await expect(rat.locator('.rat-text').first()).toHaveAttribute('lang', 'de');
   // Rechtstext FR: Wortlaut französisch; Oberfläche FR
-  await nav(page, '#/chronik?u=art_25&l=fr&ui=fr', 400);
+  await nav(page, '#/chronik?u=art_25&l=fr&ui=fr');
   const r2 = page.locator('details.rat').first();
   await r2.locator('summary').click();
   await expect(r2).toContainText('non officielle');
   await expect(r2.locator('.rat-text').first()).toHaveAttribute('lang', 'fr');
   expect(await missingKeys(page)).toEqual([]);
   // optional in die Exportkarte: Schalter, dann Word und PNG
-  await nav(page, '#/chronik?u=art_8&k=p3.a.i&l=de&ui=de', 400);
+  await nav(page, '#/chronik?u=art_8&k=p3.a.i&l=de&ui=de');
   await page.locator('#chk-ratexport').check();
   const w = await menuExport(page, '.view-chronik', 'x-docx');
   const xml = docxXml(w.buf);
@@ -287,7 +282,7 @@ test('C: Begründung je Änderungsschritt (Erwägungsgründe, direkt/thematisch,
   writeFileSync(join(SHOTS, 'e3-export-chronologie-begruendung.png'), png.buf);
   await page.locator('#chk-ratexport').uncheck();
     // Einheit ohne Zuordnung (weitere Werke): kein Bereich
-  await nav(page, '#/chronik?w=ees&u=art_9&ui=de', 400);
+  await nav(page, '#/chronik?w=ees&u=art_9&ui=de');
   await expect(page.locator('details.rat')).toHaveCount(0);
   expect(log.errors).toEqual([]);
 });
@@ -300,29 +295,29 @@ test('D: Stichtag 15. Januar 2026 zeigt die Aussetzung nach VO (EU) 2025/1534 be
   await expect(n).toContainText('ausgesetzt');
   await expect(n).toContainText('2025/1534');
   await expect(page.locator('.legal-read .blk[data-k="p9"] .blk-flag')).toContainText('ausgesetzt');
-  await nav(page, '#/lesen?u=art_9&m=datum&d=2026-01-15&l=de', 300);
+  await nav(page, '#/lesen?u=art_9&m=datum&d=2026-01-15&l=de');
   await expect(page.locator('.app-notices')).toContainText('Art. 9 Abs. 3 SGK');
   await expect(page.locator('.legal-read .blk[data-k="p3"] .blk-flag')).toContainText('ausgesetzt');
-  await nav(page, '#/lesen?u=art_12&m=datum&d=2026-01-15&l=de', 300);
+  await nav(page, '#/lesen?u=art_12&m=datum&d=2026-01-15&l=de');
   await expect(page.locator('.app-notices')).toContainText('Art. 12 SGK');
   await expect(page.locator('.app-notices .blk-flag', { hasText: 'ausgesetzt' })).toHaveCount(1);
-  await nav(page, '#/lesen?u=art_12a&m=datum&d=2026-01-15&l=de', 300);
+  await nav(page, '#/lesen?u=art_12a&m=datum&d=2026-01-15&l=de');
   await expect(page.locator('.app-notices')).toContainText('ausgesetzt');
   await expect(page.locator('.app-notices')).toContainText('Art. 12a SGK');
   // FR
-  await nav(page, '#/lesen?u=art_8&m=datum&d=2026-01-15&l=fr&ui=fr', 300);
+  await nav(page, '#/lesen?u=art_8&m=datum&d=2026-01-15&l=fr&ui=fr');
   await expect(page.locator('.app-notices')).toContainText('suspendu');
   await expect(page.locator('.app-notices')).toContainText('art. 8, par. 9, CFS');
   // nach dem Ende der schrittweisen Inbetriebnahme keine Abweichung mehr
-  await nav(page, '#/lesen?u=art_8&m=datum&d=2026-05-01&l=de&ui=de', 300);
+  await nav(page, '#/lesen?u=art_8&m=datum&d=2026-05-01&l=de&ui=de');
   await expect(page.locator('.app-notices .flag-suspended')).toHaveCount(0);
   // Chronologie Art. 12a: eigenes Anwendungsdatum, befristet (berechnet)
-  await nav(page, '#/chronik?u=art_12a&l=de', 300);
+  await nav(page, '#/chronik?u=art_12a&l=de');
   await expect(page.locator('.chron')).toContainText('diese Änderung anwendbar ab 10. April 2026');
   await expect(page.locator('.chron')).toContainText('befristet bis 6. Oktober 2026');
   await expect(page.locator('.chron .tag-recon', { hasText: 'berechnet' }).first()).toBeVisible();
   // Übersicht: Tabelle und Zeitraum im Zeitstrahl
-  await nav(page, '#/uebersicht', 400);
+  await nav(page, '#/uebersicht');
   await expect(page.locator('#tbl-owndates')).toContainText('Art. 12a SGK');
   await expect(page.locator('#tbl-owndates')).toContainText('12. Oktober 2025 bis 9. April 2026');
   await expect(page.locator('.tl-derog')).toHaveCount(1);
@@ -347,19 +342,19 @@ test('E: Formulare als Text (Bild | Text, Transkription, sic, abgelöster Punkt)
   // Umschalten öffnet nicht die Chronologie
   expect(hashParam(page, 'k')).toBeNull();
   // FR: sic-Stelle gekennzeichnet
-  await nav(page, '#/lesen?u=anx_V&l=fr&s=s08', 400);
+  await nav(page, '#/lesen?u=anx_V&l=fr&s=s08');
   await expect(page.locator('.legal-read .sic-mark').first()).toHaveText('[sic]');
   // Formularvergleich (Vergleich 2016 gegen nach EES)
-  await nav(page, '#/vergleich?u=anx_V&a=s00&b=s08&l=de&cm=stand&sc=changed', 500);
+  await nav(page, '#/vergleich?u=anx_V&a=s00&b=s08&l=de&cm=stand&sc=changed');
   const cmp = page.locator('.form-cmp').first();
   await expect(cmp).toBeVisible();
   await expect(cmp.locator('.form-blk.st-ins').first()).toBeVisible();
   await expect(cmp).toContainText('(J)');
   // Chronologie des Bildblocks: Formularfassungen als Text
-  await nav(page, '#/chronik?u=anx_V&k=ptB.g1&l=de', 500);
+  await nav(page, '#/chronik?u=anx_V&k=ptB.g1&l=de');
   await expect(page.locator('.form-cmp-box').first()).toBeVisible();
   // Suche findet Formulartext
-  await nav(page, '#/lesen?u=art_1&l=de', 200);
+  await nav(page, '#/lesen?u=art_1&l=de');
   await page.locator('#toc-q').fill('vorstellig geworden');
   await page.locator('#toc-q').press('Enter');
   await expect(page.locator('.search-res')).toContainText('Anhang V');
@@ -387,11 +382,11 @@ test('F: Text-Export (Word, Word mit Änderungsverfolgung, PDF mit Text, Zwische
   expect(x2).toContain('<w:del ');
   const p1 = await menuExport(page, '.panel', 'x-pdftext-a4');
   expect(p1.buf.subarray(0, 5).toString()).toBe('%PDF-');
-  const t1 = pdfText(p1.file);
+  const t1 = (await pdfText(p1.buf)).text;
   expect(t1).toContain('Art. 8 Abs. 3 Bst. a Ziff. i SGK');
   expect(t1).toMatch(/Drittstaatsangehörigen/);
   const p2 = await menuExport(page, '.panel', 'x-pdftext-169');
-  expect(pdfText(p2.file)).toContain('Art. 8 Abs. 3 Bst. a Ziff. i SGK');
+  expect((await pdfText(p2.buf)).text).toContain('Art. 8 Abs. 3 Bst. a Ziff. i SGK');
   // Zwischenablage
   await page.locator('.panel .export-menu > button').click();
   await page.locator('#x-clip').click();
@@ -402,41 +397,41 @@ test('F: Text-Export (Word, Word mit Änderungsverfolgung, PDF mit Text, Zwische
   const fromClipboard = await page.evaluate(async () => { const items = await navigator.clipboard.read(); const it = items[0]; return it.types.includes('text/html') ? await (await it.getType('text/html')).text() : ''; });
   expect(fromClipboard).toContain('Art. 8 Abs. 3 Bst. a Ziff. i SGK');
   // Chronologie der Einheit (Word, PDF)
-  await nav(page, '#/chronik?u=art_8&l=de', 400);
+  await nav(page, '#/chronik?u=art_8&l=de');
   const u1 = await menuExport(page, '.view-chronik', 'x-docx');
   expect(docxXml(u1.buf)).toContain('Art. 8 SGK');
   // Vergleich nebeneinander und Redline
-  await nav(page, '#/vergleich?u=art_8&a=s00&b=s08&l=de&cm=stand&lay=side&sc=changed', 400);
+  await nav(page, '#/vergleich?u=art_8&a=s00&b=s08&l=de&cm=stand&lay=side&sc=changed');
   const c1 = await menuExport(page, '.view-compare', 'x-docx-tracked');
   const xc = docxXml(c1.buf);
   expect(xc).toContain('<w:tbl>');
   expect(xc).toContain('<w:ins ');
   const c2 = await menuExport(page, '.view-compare', 'x-pdftext-a4');
-  expect(pdfText(c2.file)).toContain('Art. 8 SGK');
-  await nav(page, '#/vergleich?u=art_8&a=s00&b=s08&l=de&cm=stand&lay=redline&sc=changed', 300);
+  expect((await pdfText(c2.buf)).text).toContain('Art. 8 SGK');
+  await nav(page, '#/vergleich?u=art_8&a=s00&b=s08&l=de&cm=stand&lay=redline&sc=changed');
   const c3 = await menuExport(page, '.view-compare', 'x-docx');
   expect(docxXml(c3.buf)).toContain('Art. 8 SGK');
   // Sprachvergleich
-  await nav(page, '#/vergleich?u=art_8&k=p2&cm=sprache&l=de&l2=fr', 300);
+  await nav(page, '#/vergleich?u=art_8&k=p2&cm=sprache&l=de&l2=fr');
   const s1 = await menuExport(page, '.view-compare', 'x-pdftext-a4');
-  const ts = pdfText(s1.file);
+  const ts = (await pdfText(s1.buf)).text;
   expect(ts).toContain('Art. 8 Abs. 2 SGK');
   expect(ts).toMatch(/franchissement|frontières/);
   // Formularvergleich (Vergleich mit Formularzeilen als Text)
-  await nav(page, '#/vergleich?u=anx_V&a=s00&b=s08&l=de&cm=stand&sc=changed', 400);
+  await nav(page, '#/vergleich?u=anx_V&a=s00&b=s08&l=de&cm=stand&sc=changed');
   const f1 = await menuExport(page, '.view-compare', 'x-docx');
   const xf = docxXml(f1.buf);
   expect(xf).toContain('Formular');
   expect(xf).toContain('(J)');
   // weiteres Werk
-  await nav(page, '#/chronik?w=ees&u=art_9&l=fr&ui=fr', 400);
+  await nav(page, '#/chronik?w=ees&u=art_9&l=fr&ui=fr');
   const e1 = await menuExport(page, '.view-chronik', 'x-pdftext-a4');
-  expect(pdfText(e1.file)).toContain('art. 9, règlement EES');
+  expect((await pdfText(e1.buf)).text).toContain('art. 9, règlement EES');
   // Sammelkorb: zwei Karten als Word und als PDF mit Text
-  await nav(page, '#/vergleich?w=sgk&u=art_8&k=p3.a&a=s00&b=s08&l=de&cm=stand&ui=de', 400);
+  await nav(page, '#/vergleich?w=sgk&u=art_8&k=p3.a&a=s00&b=s08&l=de&cm=stand&ui=de');
   await page.locator('.view-compare .export-menu > button').first().click();
   await page.locator('#x-basket-a4').click();
-  await nav(page, '#/lesen?w=sgk&u=art_8&k=p3.a.i&l=de', 400);
+  await nav(page, '#/lesen?w=sgk&u=art_8&k=p3.a.i&l=de');
   await page.locator('.panel .export-menu > button').click();
   await page.locator('#x-basket-a4').click();
   await page.locator('#btn-basket').click();
@@ -446,7 +441,7 @@ test('F: Text-Export (Word, Word mit Änderungsverfolgung, PDF mit Text, Zwische
   expect(xb).toContain('Art. 8 Abs. 3 Bst. a SGK');
   expect(xb).toContain('Art. 8 Abs. 3 Bst. a Ziff. i SGK');
   const bp = await download(page, () => page.locator('#btn-basket-pdftext').click());
-  const tb = pdfText(bp.file);
+  const tb = (await pdfText(bp.buf)).text;
   expect(tb).toContain('Art. 8 Abs. 3 Bst. a SGK');
   expect(tb).toContain('Art. 8 Abs. 3 Bst. a Ziff. i SGK');
   // Beispieldateien für die Sichtprüfung
@@ -481,18 +476,18 @@ test('G: Vorschau mit Beispiel-Dossier DTC: Spur Rat am geltenden SGK ändert Ar
   await expect(page).toHaveURL(/u=art_8ba/);
   await expect(page.locator('.legal-read .blk').first()).toBeVisible();
   // Vergleich: Basis gegen Vorschau
-  await nav(page, '#/vergleich?u=art_8&cm=vorschau&pv=d-2024-0670~council~latest&l=en', 1500);
+  await nav(page, '#/vergleich?u=art_8&cm=vorschau&pv=d-2024-0670~council~latest&l=en');
   await expect(page.locator('.cmp .cmp-row.st-changed, .cmp .cmp-row.st-ins').first()).toBeVisible({ timeout: 60000 });
   await expect(page.locator('.cmp .cmp-headrow')).toContainText('Vorschau: Rat');
   // Vergleich zweier Spuren (Kommission gegen Rat)
-  await nav(page, '#/vergleich?u=art_8&cm=vorschau&pv=d-2024-0670~com~latest&pv2=council~latest&l=en', 1500);
+  await nav(page, '#/vergleich?u=art_8&cm=vorschau&pv=d-2024-0670~com~latest&pv2=council~latest&l=en');
   await expect(page.locator('.cmp .cmp-headrow')).toContainText('Vorschau: Kommission', { timeout: 60000 });
   await expect(page.locator('.cmp .cmp-headrow')).toContainText('Vorschau: Rat');
   // Export der Vorschaukarte (Word, PDF mit Text)
   const w = await menuExport(page, '.view-compare', 'x-docx');
   expect(docxXml(w.buf)).toContain('Art. 8 SGK');
   const p = await menuExport(page, '.view-compare', 'x-pdftext-a4');
-  expect(pdfText(p.file)).toMatch(/hypothetisch|Vorschau/);
+  expect((await pdfText(p.buf)).text).toMatch(/hypothetisch|Vorschau/);
   const pp = await menuExport(page, '.view-compare', 'x-png-a4');
   expect(pp.buf.subarray(0, 4).toString('hex')).toBe('89504e47');
   writeFileSync(join(SHOTS, 'e3-export-vorschau-vergleich.png'), pp.buf);
@@ -527,17 +522,18 @@ const STATES = [
   ['exportmenue', '#/lesen?u=art_8&k=p3.a.i&l=de', ['.panel .export-menu > button']],
 ];
 
-for (const width of [1024, 1280, 1440, 1920]) {
-  test(`Layout Etappe 3 bei ${width} px (DE und FR): kein Überlauf, keine Überlappung, Schaltflächen`, async ({ page }) => {
+for (const width of [1024, 1280, 1440, 1920]) for (const ui of ['de', 'fr']) {
+  test(`Layout Etappe 3 bei ${width} px (${ui.toUpperCase()}): kein Überlauf, keine Überlappung, Schaltflächen`, async ({ page }) => {
     test.setTimeout(300000);
     await page.setViewportSize({ width, height: 900 });
     const log = await open(page, '#/uebersicht');
     const issues = [];
-    for (const ui of ['de', 'fr']) for (const [name, hash, clicks = [], scroll] of STATES) {
+    for (const [name, hash, clicks = [], scroll] of STATES) {
       await page.goto(APP + hash + '&ui=' + ui);
       await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
-      await page.waitForTimeout(hash.includes('pv=') ? 1500 : 400);
-      for (const c of clicks) { const el = page.locator(c).first(); if (await el.count()) { await el.click(); await page.waitForTimeout(300); } }
+      if (hash.includes('pv=')) await page.waitForSelector('.pv-bar');
+      await settle(page);
+      for (const c of clicks) { const el = page.locator(c).first(); if (await el.count()) { await el.click(); await settle(page); } }
       if (scroll) await page.locator(scroll).first().scrollIntoViewIfNeeded();
       for (const x of await page.evaluate(layoutCheck)) issues.push(`${ui} ${name}: ${x}`);
       for (const x of await page.evaluate(buttonCheck)) issues.push(`${ui} ${name}: Schaltfläche ${x}`);
