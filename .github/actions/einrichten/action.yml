@@ -11,6 +11,9 @@ inputs:
   pruefprogramme:
     description: "'true': zusätzlich pdftotext und xmllint installieren"
     default: 'false'
+  zwischenspeicher:
+    description: "'true' (nur für Prüfungen): installierte npm-Pakete und Chromium aus dem Zwischenspeicher von GitHub holen; braucht browser: 'true'"
+    default: 'false'
   npm-ci-options:
     description: Zusätzliche Optionen für npm ci
     default: ''
@@ -21,9 +24,21 @@ runs:
     - uses: actions/setup-node@v7
       with:
         node-version: 22
-        cache: npm
+        cache: ${{ inputs.zwischenspeicher == 'true' && '' || 'npm' }}
+
+    # Was veröffentlicht wird (Workflow «Release»), installiert die Pakete immer frisch mit npm ci und nutzt diesen Speicher nicht.
+    - name: npm-Pakete und Chromium aus dem Zwischenspeicher holen
+      if: inputs.zwischenspeicher == 'true'
+      id: speicher
+      uses: actions/cache@v6
+      with:
+        path: |
+          node_modules
+          ~/.cache/ms-playwright
+        key: pruefung-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package-lock.json') }}
 
     - name: Abhängigkeiten installieren
+      if: steps.speicher.outputs.cache-hit != 'true'
       shell: bash
       env:
         OPTIONS: ${{ inputs.npm-ci-options }}
@@ -31,7 +46,7 @@ runs:
 
     # Ohne --with-deps: Die Systembibliotheken bringt der Runner mit, die Schriften stecken im Navigator.
     - name: Chromium für Playwright installieren
-      if: inputs.browser == 'true'
+      if: inputs.browser == 'true' && steps.speicher.outputs.cache-hit != 'true'
       shell: bash
       run: npx playwright install --only-shell chromium
 

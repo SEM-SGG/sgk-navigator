@@ -84,6 +84,7 @@ jobs:
         uses: ./.github/actions/einrichten
         with:
           browser: 'true'
+          zwischenspeicher: 'true'
           pruefprogramme: 'true'
 
       - name: Einheitstests Modul Verhandlung
@@ -107,6 +108,7 @@ jobs:
         uses: ./.github/actions/einrichten
         with:
           browser: 'true'
+          zwischenspeicher: 'true'
 
       - name: Oberflächentests (ohne Netz und ohne Dateien ausserhalb des Repos)
         run: npm run test:app:ci -- --shard=${{ matrix.teil }}/4
@@ -143,6 +145,7 @@ jobs:
         uses: ./.github/actions/einrichten
         with:
           browser: 'true'
+          zwischenspeicher: 'true'
           pruefprogramme: ${{ matrix.teil == 'uebrige' }}
 
       - name: Künstliche Fassung anlegen und Tests ausführen
