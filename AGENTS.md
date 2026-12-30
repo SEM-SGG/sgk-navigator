@@ -42,7 +42,7 @@ Diese Befehle laufen vor jedem Pull Request im Wurzelverzeichnis, `npm ci` vor d
 | `npm run test:export` | `fail 0`; ohne LibreOffice 4 übersprungen |
 | `node build.mjs --version <x> --out dist/SGK-Navigator.html` | `dist/SGK-Navigator.html: … MB \| Daten: data/ …`, ohne `WARNUNG` |
 | `node scripts/build-site.mjs --version <x> --file dist/SGK-Navigator.html --out dist/site` | `Download-Seite dist/site: Version <x> …, Produktdokumentation dokumentation.html, Online-Leseversion online.html` |
-| `npm run test:app:ci` | `154 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
+| `npm run test:app:ci` | `155 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
 | `node scripts/fassungen/probe-fassung.mjs --test` | jede Testgruppe bestanden, Exit-Code 0 |
 
 Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erfundene neue Fassung an und lässt dort dieselben Tests laufen (Job «Tests mit künstlicher neuer Fassung»). Er nimmt das Chromium von Playwright; mit Google Chrome setzt du `SGK_CHROME=/usr/bin/google-chrome` davor. Schlägt nur er fehl, erwartet ein Test den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten. Schreibe Erwartungen deshalb so:
