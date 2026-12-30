@@ -24,7 +24,7 @@ runs:
     - uses: actions/setup-node@v7
       with:
         node-version: 22
-        cache: ${{ inputs.zwischenspeicher == 'true' && '' || 'npm' }}
+        cache: ${{ inputs.zwischenspeicher != 'true' && 'npm' || '' }}
 
     # Was veröffentlicht wird (Workflow «Release»), installiert die Pakete immer frisch mit npm ci und nutzt diesen Speicher nicht.
     - name: npm-Pakete und Chromium aus dem Zwischenspeicher holen
