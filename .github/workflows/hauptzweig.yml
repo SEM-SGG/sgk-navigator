@@ -1,0 +1,49 @@
+# Prüft jeden neuen Stand von main mit dem Workflow «CI» (.github/workflows/ci.yml), ausser der Workflow «Release» tut es schon:
+# «Release» führt vor jeder Veröffentlichung dieselben Prüfungen aus. Ohne diese Weiche liefe nach dem Zusammenführen einer neuen
+# Version alles doppelt.
+name: Hauptzweig
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  umfang:
+    name: Prüft schon «Release»?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.pfade.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Dieselben Pfade wie der Auslöser in release.yml (ein Test vergleicht sie). Im Zweifel, zum Beispiel ohne Vorgänger,
+      # laufen die Prüfungen hier.
+      - name: Geänderte Dateien mit dem Auslöser von «Release» vergleichen
+        id: pfade
+        env:
+          VORHER: ${{ github.event.before }}
+        run: |
+          release=false
+          if git fetch --quiet --depth=1 origin "$VORHER"; then
+            geaendert="$(git diff --name-only --no-renames "$VORHER" "$GITHUB_SHA" -- \
+              CHANGELOG.md \
+              docs/sgk-navigator-dokumentation.html \
+              docs/dokumentation \
+              site \
+              scripts/build-site.mjs)"
+            if [ -n "$geaendert" ]; then
+              release=true
+              echo "Der Workflow «Release» prüft diesen Stand." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: Prüfen
+    needs: umfang
+    if: needs.umfang.outputs.release != 'true'
+    uses: ./.github/workflows/ci.yml

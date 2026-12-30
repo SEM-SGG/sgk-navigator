@@ -2,12 +2,8 @@
 // Alle Varianten ausser denen für den Versionshinweis ohne Quelle für neue Versionen (--update-source none), damit die
 // bestehenden Tests «keine Netzanfragen» weiterhin gelten. Der Auslieferungsbuild (npm run build) nutzt die Vorgabe aus
 // src/app/config/update-source.js.
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { buildNavigator } from '../../build.mjs';
 import { FEST, UNTIL_STAGE } from '../fester-stand.mjs';
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export default async function () {
   if (process.env.SKIP_BUILD) return;
   const jobs = [];
@@ -30,13 +26,6 @@ export default async function () {
   run(['--online', '--until-stage', UNTIL_STAGE, '--version', '2026.11.18', '--out', 'test/app/out/sgk-navigator-online.html']);
   // Vorgabe aus src/app/config/update-source.js (Manifest auf GitHub Pages SEM-SGG, ersatzweise Releases-API), wie der Auslieferungsbuild
   run(['--update-source', 'default', '--version', '2026.11.18', '--out', 'test/app/out/sgk-navigator-update-default.html']);
-  // je Variante ein eigener Prozess, vier gleichzeitig
-  const exec = promisify(execFile);
-  const next = async () => {
-    for (let args = jobs.shift(); args; args = jobs.shift()) {
-      const { stdout, stderr } = await exec('node', ['build.mjs', ...args], { cwd: root, encoding: 'utf8' });
-      console.log((stdout + stderr).trim());
-    }
-  };
-  await Promise.all([next(), next(), next(), next()]);
+  // alle in einem Prozess: gleiche Teile (Daten, pdf.js) bündelt und komprimiert build.mjs nur einmal
+  await Promise.all(jobs.map((args) => buildNavigator(args)));
 }

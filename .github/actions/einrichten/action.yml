@@ -1,12 +1,18 @@
 # Gemeinsame Vorbereitung aller Workflows: Node.js, npm-Pakete, auf Wunsch der Testbrowser und die Prüfprogramme pdftotext (PDF)
-# und xmllint (Word).
+# und xmllint (Word). Die Prüfprogramme brauchen nur die Einheitstests und die Exporttests, nicht die Oberflächentests.
 # Der Workflow holt das Repository vorher selbst (actions/checkout), sonst findet GitHub diese Datei nicht.
 name: Arbeitsumgebung einrichten
 description: Node.js 22 und npm-Pakete, auf Wunsch Chromium für Playwright, pdftotext und xmllint
 
 inputs:
   browser:
-    description: "'true': zusätzlich Chromium (ohne Fenster) für Playwright, pdftotext und xmllint installieren"
+    description: "'true': zusätzlich Chromium (ohne Fenster) für Playwright installieren"
+    default: 'false'
+  pruefprogramme:
+    description: "'true': zusätzlich pdftotext und xmllint installieren"
+    default: 'false'
+  zwischenspeicher:
+    description: "'true' (nur für Prüfungen): installierte npm-Pakete und Chromium aus dem Zwischenspeicher von GitHub holen; braucht browser: 'true'"
     default: 'false'
   npm-ci-options:
     description: Zusätzliche Optionen für npm ci
@@ -18,20 +24,36 @@ runs:
     - uses: actions/setup-node@v7
       with:
         node-version: 22
-        cache: npm
+        cache: ${{ inputs.zwischenspeicher != 'true' && 'npm' || '' }}
+
+    # Was veröffentlicht wird (Workflow «Release»), installiert die Pakete immer frisch mit npm ci und nutzt diesen Speicher nicht.
+    - name: npm-Pakete und Chromium aus dem Zwischenspeicher holen
+      if: inputs.zwischenspeicher == 'true'
+      id: speicher
+      uses: actions/cache@v6
+      with:
+        path: |
+          node_modules
+          ~/.cache/ms-playwright
+        key: pruefung-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package-lock.json') }}
 
     - name: Abhängigkeiten installieren
+      if: steps.speicher.outputs.cache-hit != 'true'
       shell: bash
       env:
         OPTIONS: ${{ inputs.npm-ci-options }}
       run: npm ci $OPTIONS
 
-    # Ohne --with-deps: Die Systembibliotheken bringt der Runner mit, die Schriften stecken im Navigator. Die Paketlisten nur
-    # laden, wenn die mitgelieferten veraltet sind.
-    - name: Chromium für Playwright, pdftotext und xmllint installieren
-      if: inputs.browser == 'true'
+    # Ohne --with-deps: Die Systembibliotheken bringt der Runner mit, die Schriften stecken im Navigator.
+    - name: Chromium für Playwright installieren
+      if: inputs.browser == 'true' && steps.speicher.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --only-shell chromium
+
+    # Die Paketlisten nur laden, wenn die mitgelieferten veraltet sind.
+    - name: pdftotext und xmllint installieren
+      if: inputs.pruefprogramme == 'true'
       shell: bash
       run: |
-        npx playwright install --only-shell chromium
         pruefprogramme() { sudo apt-get install --yes --no-install-recommends poppler-utils libxml2-utils; }
         pruefprogramme || { sudo apt-get update && pruefprogramme; }

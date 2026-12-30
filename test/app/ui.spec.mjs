@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
-import { outDir, layoutCheck } from './helpers.mjs';
+import { outDir, layoutCheck, settle } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = outDir();
@@ -21,12 +21,8 @@ async function open(page, hash = '') {
   await page.waitForFunction(() => window.__sgk && window.__sgk.ready, null, { timeout: 30000 });
   return log;
 }
-/** Navigation ohne Neuladen (schnell): Hash setzen und auf Darstellung warten. */
-async function nav(page, hash) {
-  await page.evaluate((h) => { location.hash = h; }, hash);
-  await page.waitForTimeout(60);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-}
+/** Navigation ohne Neuladen: Hash setzen und warten, bis die Ansicht ruhig ist. */
+const nav = (page, hash) => settle(page, hash);
 
 const VIEWS = (u = 'art_8', k = 'p3.a.i') => [
   ['uebersicht', '#/uebersicht'],
@@ -76,36 +72,38 @@ const uiText = (page) => page.evaluate(() => {
   return out.join('\n');
 });
 
-test('Oberflächensprache DE/FR unabhängig vom Rechtstext DE/FR/EN, ohne fehlende Schlüssel und ohne deutsche Reste in FR', async ({ page }) => {
+for (const ui of ['de', 'fr']) test(`Oberflächensprache ${ui.toUpperCase()} unabhängig vom Rechtstext DE/FR/EN, ohne fehlende Schlüssel und ohne deutsche Reste in FR`, async ({ page }) => {
   test.setTimeout(240000);
-  const log = await open(page, '#/uebersicht?ui=de');
+  const log = await open(page, `#/uebersicht?ui=${ui}`);
   const found = [];
-  for (const ui of ['de', 'fr']) {
-    for (const l of ['de', 'fr', 'en']) {
-      await nav(page, withUi(`#/lesen?u=art_8&k=p3.a.i`, ui, l));
-      await expect(page.locator('html')).toHaveAttribute('lang', ui === 'fr' ? 'fr-CH' : 'de-CH');
-      await expect(page.locator('.legal-read')).toHaveAttribute('lang', l);
-      await expect(page.locator('.panel-title')).toHaveText(ui === 'fr' ? 'art. 8, par. 3, point a) i), CFS' : 'Art. 8 Abs. 3 Bst. a Ziff. i SGK');
-      await expect(page.locator('.views a[aria-current="page"]')).toHaveText(ui === 'fr' ? 'Lecture' : 'Lesen');
-      expect(new URL(page.url()).hash).toContain('ui=' + ui);
-      for (const [name, h] of VIEWS()) {
-        await nav(page, withUi(h, ui, l));
-        const txt = await uiText(page);
-        const body = await page.evaluate(() => document.body.innerText);
-        expect(body, `${ui}/${l} ${name}: fehlender Schlüssel`).not.toContain('⟦');
-        if (ui === 'fr') {
-          for (const w of DE_WORDS) {
-            const re = new RegExp(`(^|[^\\p{L}])${w.replace('.', '\\.')}(?=$|[^\\p{L}])`, 'u');
-            const m = re.exec(txt);
-            if (m) found.push(`${l} ${name}: «${w}» in «${txt.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\n/g, ' ')}»`);
-          }
+  for (const l of ['de', 'fr', 'en']) {
+    await nav(page, withUi(`#/lesen?u=art_8&k=p3.a.i`, ui, l));
+    await expect(page.locator('html')).toHaveAttribute('lang', ui === 'fr' ? 'fr-CH' : 'de-CH');
+    await expect(page.locator('.legal-read')).toHaveAttribute('lang', l);
+    await expect(page.locator('.panel-title')).toHaveText(ui === 'fr' ? 'art. 8, par. 3, point a) i), CFS' : 'Art. 8 Abs. 3 Bst. a Ziff. i SGK');
+    await expect(page.locator('.views a[aria-current="page"]')).toHaveText(ui === 'fr' ? 'Lecture' : 'Lesen');
+    expect(new URL(page.url()).hash).toContain('ui=' + ui);
+    for (const [name, h] of VIEWS()) {
+      await nav(page, withUi(h, ui, l));
+      const txt = await uiText(page);
+      const body = await page.evaluate(() => document.body.innerText);
+      expect(body, `${ui}/${l} ${name}: fehlender Schlüssel`).not.toContain('⟦');
+      if (ui === 'fr') {
+        for (const w of DE_WORDS) {
+          const re = new RegExp(`(^|[^\\p{L}])${w.replace('.', '\\.')}(?=$|[^\\p{L}])`, 'u');
+          const m = re.exec(txt);
+          if (m) found.push(`${l} ${name}: «${w}» in «${txt.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\n/g, ' ')}»`);
         }
       }
     }
   }
   expect(found, found.join('\n')).toEqual([]);
-  // Umschalter in der Kopfzeile: Wahl bleibt erhalten (localStorage), Rechtstext unverändert
-  await nav(page, '#/lesen?u=art_8&l=en&ui=de');
+  expect(log.errors).toEqual([]);
+  expect(log.requests).toEqual([]);
+});
+
+test('Umschalter der Oberflächensprache in der Kopfzeile: Wahl bleibt erhalten, Rechtstext unverändert', async ({ page }) => {
+  const log = await open(page, '#/lesen?u=art_8&l=en&ui=de');
   await page.locator('.head-lang button', { hasText: 'FR' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CH');
   expect(new URL(page.url()).hash).toContain('ui=fr');
@@ -130,7 +128,7 @@ test('Startsprache: Browsersprache fr → FR, sonst DE', async ({ browser }) => 
 });
 
 // ------------------------------------------------------------------ Rohes Markup
-test('Kein rohes "<b>" oder "&amp;" in sichtbarem Text, Optionen, Titeln (alle Einheiten, DE und FR)', async ({ page }) => {
+for (const ui of ['de', 'fr']) for (const l of ['de', 'fr']) test(`Kein rohes "<b>" oder "&amp;" in sichtbarem Text, Optionen, Titeln (alle Einheiten, Oberfläche ${ui.toUpperCase()}, Rechtstext ${l.toUpperCase()})`, async ({ page }) => {
   test.setTimeout(240000);
   await open(page, '#/lesen?ui=de');
   const units = await page.evaluate(() => window.__sgk.data().unitOrder);
@@ -147,19 +145,19 @@ test('Kein rohes "<b>" oder "&amp;" in sichtbarem Text, Optionen, Titeln (alle E
     return bad;
   }, RAW.source);
   const bad = [];
-  for (const ui of ['de', 'fr']) {
-    for (const l of ['de', 'fr']) {
-      for (const u of units) {
-        await nav(page, `#/lesen?u=${u}&l=${l}&ui=${ui}`);
-        for (const b of await scan()) bad.push(`${ui}/${l} ${u}: ${b}`);
-      }
-      for (const h of ['#/uebersicht', '#/chronik?u=anx_VII&k=*', '#/vergleich?u=anx_VII&sc=full', '#/vergleich?u=anx_VII&cm=sprache', '#/lesen?q=Sonderbestimmungen', '#/lesen?q=Anhang%20VII', '#/info', '#/anleitung']) {
-        await nav(page, withUi(h, ui, l));
-        for (const b of await scan()) bad.push(`${ui}/${l} ${h}: ${b}`);
-      }
-    }
+  for (const u of units) {
+    await nav(page, `#/lesen?u=${u}&l=${l}&ui=${ui}`);
+    for (const b of await scan()) bad.push(`${ui}/${l} ${u}: ${b}`);
+  }
+  for (const h of ['#/uebersicht', '#/chronik?u=anx_VII&k=*', '#/vergleich?u=anx_VII&sc=full', '#/vergleich?u=anx_VII&cm=sprache', '#/lesen?q=Sonderbestimmungen', '#/lesen?q=Anhang%20VII', '#/info', '#/anleitung']) {
+    await nav(page, withUi(h, ui, l));
+    for (const b of await scan()) bad.push(`${ui}/${l} ${h}: ${b}`);
   }
   expect(bad, bad.slice(0, 20).join('\n')).toEqual([]);
+});
+
+test('Überschriften der Anhänge: ohne doppelte Fettung, Anhänge ohne Titel mit abgeleitetem Kurzbeschrieb', async ({ page }) => {
+  await open(page, '#/lesen?ui=de');
   // Überschrift: Titel ohne doppelte Fettung, Kleinschreibung wie im Amtsblatt
   await nav(page, '#/lesen?u=anx_II&l=de&ui=de');
   await expect(page.locator('h1.unit-title')).toHaveText('Erfassung von informationen');
@@ -174,19 +172,16 @@ test('Kein rohes "<b>" oder "&amp;" in sichtbarem Text, Optionen, Titeln (alle E
 });
 
 // ------------------------------------------------------------------ Überlauf und Überlappung
-for (const width of [1024, 1280, 1440, 1920]) {
-  test(`Überlauf und Überlappung bei ${width} px (DE, FR, Rechtstext DE und FR, Panel offen, Upload-Stand simuliert)`, async ({ page }) => {
+for (const width of [1024, 1280, 1440, 1920]) for (const ui of ['de', 'fr']) {
+  test(`Überlauf und Überlappung bei ${width} px (${ui.toUpperCase()}, Rechtstext DE und FR, Panel offen, Upload-Stand simuliert)`, async ({ page }) => {
     test.setTimeout(240000);
     await page.setViewportSize({ width, height: 900 });
     const log = await open(page, '#/uebersicht?ui=de');
     const all = [];
-    for (const ui of ['de', 'fr']) {
-      for (const l of ['de', 'fr']) {
-        for (const [name, h] of VIEWS()) {
-          await nav(page, withUi(h, ui, l));
-          await page.waitForTimeout(40);
-          for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui}/${l} ${name}: ${i}`);
-        }
+    for (const l of ['de', 'fr']) {
+      for (const [name, h] of VIEWS()) {
+        await nav(page, withUi(h, ui, l));
+        for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui}/${l} ${name}: ${i}`);
       }
     }
     // zusätzlicher Stand (wie nach einem Upload): Standleiste mit einem Eintrag mehr als in den Daten, mit und ohne Panel
@@ -198,7 +193,7 @@ for (const width of [1024, 1280, 1440, 1920]) {
       if (!d.acts.has(extra.act)) { const a = d.synthAct(extra.act, { date: '2099-10-02' }); d.acts.set(a.celex, a); d.colors.set(a.celex, '#882255'); }
       return d.stages.length;
     });
-    for (const ui of ['de', 'fr']) for (const h of ['#/lesen?u=art_8', '#/lesen?u=art_8&k=p3.a.i', '#/lesen?u=anx_V&k=*']) {
+    for (const h of ['#/lesen?u=art_8', '#/lesen?u=art_8&k=p3.a.i', '#/lesen?u=anx_V&k=*']) {
       await nav(page, withUi(h, ui, 'fr'));
       expect(await page.locator('.stagebar .stg').count()).toBe(stages);
       for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} +Upload ${h}: ${i}`);

@@ -1,19 +1,19 @@
-# Prüft jeden Pull Request und jeden Stand von main, dazu jede Version vor der Veröffentlichung (der Workflow «Release» ruft
-# diese Datei auf). Ein Push auf einen anderen Zweig löst nichts aus; dort prüft der Pull Request.
-#   Tests und Build           Changelog, Version, Code (ESLint), Einheitstests, Word- und PDF-Exporte, Build, Download-Seite
-#   Oberflächentests          Playwright, Chromium ohne Fenster; auf zwei Maschinen verteilt
+# Prüft jeden Pull Request, dazu jede Version vor der Veröffentlichung (der Workflow «Release» ruft diese Datei auf) und die übrigen
+# Stände von main (Workflow «Hauptzweig»). Ein Push auf einen anderen Zweig löst nichts aus; dort prüft der Pull Request.
+#   Tests und Build           Changelog, Version, Code (ESLint), Einheitstests, Build, Download-Seite
+#   Exporte und Verhandlung   Einheitstests des Moduls Verhandlung, Word- und PDF-Exporte
+#   Oberflächentests          Playwright, Chromium ohne Fenster; auf vier Maschinen verteilt
 #   Tests mit künstlicher neuer Fassung
 #                             hängt in einer Kopie jedem Rechtsakt eine künstliche neue Fassung an und lässt dieselben Tests
 #                             laufen (scripts/fassungen/probe-fassung.mjs). Zeigt, ob der Workflow «Fassungen» die nächste
-#                             echte Fassung einbauen kann; ebenfalls auf zwei Maschinen verteilt
+#                             echte Fassung einbauen kann; vier Maschinen für die Oberflächentests, eine für alles Übrige
 #   CI bestanden              fasst alles zusammen: eine einzige Prüfung für den Schutz von main
 # Nicht in dieser Auswahl: Tests mit Netz (@netz), mit Dateien ausserhalb des Repos (@daten: raw/, raw-neg/,
 # test/app/fixtures-live/) und reine Bildschirmfotos (@bilder). Tests mit Netz und Originaldateien: Workflow «Datentests».
+# Ein Lauf braucht 12 Maschinen. GitHub lässt im Gratisangebot 20 gleichzeitig zu, weitere warten.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -21,7 +21,7 @@ on:
 permissions:
   contents: read
 
-# github.workflow ist beim Aufruf durch «Release» dessen Name: Die beiden Läufe auf main brechen sich nicht gegenseitig ab.
+# github.workflow ist beim Aufruf durch «Release» oder «Hauptzweig» deren Name: Die Läufe brechen sich nicht gegenseitig ab.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -40,8 +40,6 @@ jobs:
 
       - name: Arbeitsumgebung einrichten
         uses: ./.github/actions/einrichten
-        with:
-          browser: 'true'
 
       - name: Version und Changelog prüfen
         run: node scripts/release-info.mjs
@@ -57,12 +55,6 @@ jobs:
 
       - name: Einheitstests Anwendung
         run: npm run test:app:unit
-
-      - name: Einheitstests Modul Verhandlung
-        run: npm run test:neg
-
-      - name: Exporte (Word, PDF, Zwischenablage)
-        run: npm run test:export
 
       - name: Build und Download-Seite (Probe)
         run: |
@@ -81,14 +73,10 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  oberflaeche:
-    name: Oberflächentests (${{ matrix.teil }}/2)
+  exporte:
+    name: Exporte und Verhandlung
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2]
     steps:
       - uses: actions/checkout@v7
 
@@ -96,9 +84,34 @@ jobs:
         uses: ./.github/actions/einrichten
         with:
           browser: 'true'
+          zwischenspeicher: 'true'
+          pruefprogramme: 'true'
+
+      - name: Einheitstests Modul Verhandlung
+        run: npm run test:neg
+
+      - name: Exporte (Word, PDF, Zwischenablage)
+        run: npm run test:export
+
+  oberflaeche:
+    name: Oberflächentests (${{ matrix.teil }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Arbeitsumgebung einrichten
+        uses: ./.github/actions/einrichten
+        with:
+          browser: 'true'
+          zwischenspeicher: 'true'
 
       - name: Oberflächentests (ohne Netz und ohne Dateien ausserhalb des Repos)
-        run: npm run test:app:ci -- --shard=${{ matrix.teil }}/2
+        run: npm run test:app:ci -- --shard=${{ matrix.teil }}/4
 
       - name: Ergebnisse der Oberflächentests sichern (nur bei Fehlern)
         if: failure()
@@ -113,13 +126,18 @@ jobs:
           retention-days: 7
 
   neue-fassung:
-    name: Tests mit künstlicher neuer Fassung (${{ matrix.teil }}/2)
+    name: Tests mit künstlicher neuer Fassung (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2]
+        include:
+          - { name: 1/4, teil: 1/4, ablage: 1 }
+          - { name: 2/4, teil: 2/4, ablage: 2 }
+          - { name: 3/4, teil: 3/4, ablage: 3 }
+          - { name: 4/4, teil: 4/4, ablage: 4 }
+          - { name: Einheitstests und Exporte, teil: uebrige, ablage: uebrige }
     steps:
       - uses: actions/checkout@v7
 
@@ -127,15 +145,17 @@ jobs:
         uses: ./.github/actions/einrichten
         with:
           browser: 'true'
+          zwischenspeicher: 'true'
+          pruefprogramme: ${{ matrix.teil == 'uebrige' }}
 
       - name: Künstliche Fassung anlegen und Tests ausführen
-        run: node scripts/fassungen/probe-fassung.mjs --test --shard ${{ matrix.teil }}/2 --out "$RUNNER_TEMP/probe"
+        run: node scripts/fassungen/probe-fassung.mjs --test --shard ${{ matrix.teil }} --out "$RUNNER_TEMP/probe"
 
       - name: Ergebnisse sichern (nur bei Fehlern)
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: probe-neue-fassung-${{ matrix.teil }}
+          name: probe-neue-fassung-${{ matrix.ablage }}
           path: |
             ${{ runner.temp }}/probe/ergebnis/
             ${{ runner.temp }}/probe/repo/test-results/
@@ -145,7 +165,7 @@ jobs:
 
   ergebnis:
     name: CI bestanden
-    needs: [test, oberflaeche, neue-fassung]
+    needs: [test, exporte, oberflaeche, neue-fassung]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

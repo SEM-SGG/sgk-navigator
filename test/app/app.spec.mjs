@@ -5,7 +5,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
-import { outDir, fulfillSparql, endpointReachable } from './helpers.mjs';
+import { outDir, fulfillSparql, endpointReachable, settle } from './helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = outDir();
@@ -181,11 +181,18 @@ async function exportVia(page, scope, item) {
   return { file: f, buf: readFileSync(f), name: dl.suggestedFilename() };
 }
 
-test('Ablauf 5: Karte als PNG und PDF (A4, 16:9) und Sammelkorb als ein PDF', async ({ page }) => {
+/** Öffnet die Karte der Bestimmung aus target(): Chronologie (Lesen) oder Vergleich, wahlweise der ganzen Einheit. */
+async function openCard(page, view) {
   const log = await open(page, '#/lesen');
   const t = await target(page);
-  await page.goto(`${APP}#/lesen?u=${t.u}&k=${t.k}`);
-  await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
+  const i = await info(page);
+  await page.goto(APP + (view === 'chronologie' ? `#/lesen?u=${t.u}&k=${t.k}` : `#/vergleich?u=${t.u}${view === 'bestimmung' ? '&k=' + t.k : ''}&a=${i.first}&b=${i.latest}`));
+  await settle(page);
+  return { log, t };
+}
+
+test('Ablauf 5: Chronologie als PNG (A4, 16:9)', async ({ page }) => {
+  const { log } = await openCard(page, 'chronologie');
   const png = await exportVia(page, '.panel', 'PNG A4');
   const s = pngSize(png.buf);
   expect(s.w).toBe(794 * 2);
@@ -195,6 +202,12 @@ test('Ablauf 5: Karte als PNG und PDF (A4, 16:9) und Sammelkorb als ein PDF', as
   const png169 = await exportVia(page, '.panel', 'PNG 16:9');
   expect(pngSize(png169.buf).w).toBe(1280 * 2);
   writeFileSync(join(SHOTS, 'export-chronologie-16x9.png'), png169.buf);
+  expect(log.errors).toEqual([]);
+  expect(log.requests).toEqual([]);
+});
+
+test('Ablauf 5: Chronologie als PDF (A4)', async ({ page }) => {
+  const { log } = await openCard(page, 'chronologie');
   const pdf = await exportVia(page, '.panel', 'PDF A4');
   const doc = await PDFDocument.load(pdf.buf);
   expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
@@ -202,29 +215,46 @@ test('Ablauf 5: Karte als PNG und PDF (A4, 16:9) und Sammelkorb als ein PDF', as
   expect(Math.round(width)).toBe(595);
   expect(Math.round(height)).toBe(842);
   writeFileSync(join(OUT, 'export-chronologie-a4.pdf'), pdf.buf);
-  // Vergleichskarte 16:9 als PDF
-  const i = await info(page);
-  await page.goto(`${APP}#/vergleich?u=${t.u}&a=${i.first}&b=${i.latest}`);
-  await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
+  expect(log.errors).toEqual([]);
+  expect(log.requests).toEqual([]);
+});
+
+test('Ablauf 5: Vergleich als PDF (16:9)', async ({ page }) => {
+  const { log } = await openCard(page, 'einheit');
   const pdf169 = await exportVia(page, '.view-compare', 'PDF 16:9');
   const d169 = await PDFDocument.load(pdf169.buf);
   const p0 = d169.getPage(0).getSize();
   expect(p0.width).toBeGreaterThan(p0.height);
   writeFileSync(join(OUT, 'export-vergleich-16x9.pdf'), pdf169.buf);
-  // ganzer Artikel als PDF A4: mehrseitig
+  expect(log.errors).toEqual([]);
+  expect(log.requests).toEqual([]);
+});
+
+// ganzer Artikel: mehrseitig
+test('Ablauf 5: Vergleich als PDF (A4)', async ({ page }) => {
+  const { log } = await openCard(page, 'einheit');
   const pdfLong = await exportVia(page, '.view-compare', 'PDF A4');
   const dl2 = await PDFDocument.load(pdfLong.buf);
   console.log('Vergleich ganze Einheit, PDF A4:', dl2.getPageCount(), 'Seiten');
   writeFileSync(join(OUT, 'export-vergleich-einheit-a4.pdf'), pdfLong.buf);
-  // eine Bestimmung als PNG
-  await page.goto(`${APP}#/vergleich?u=${t.u}&k=${t.k}&a=${i.first}&b=${i.latest}`);
-  await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
+  expect(log.errors).toEqual([]);
+  expect(log.requests).toEqual([]);
+});
+
+test('Ablauf 5: Vergleich einer Bestimmung als PNG (A4, 16:9)', async ({ page }) => {
+  const { log } = await openCard(page, 'bestimmung');
   const cmpPng = await exportVia(page, '.view-compare', 'PNG A4');
   expect(pngSize(cmpPng.buf).w).toBe(1588);
   writeFileSync(join(SHOTS, 'export-vergleich-a4.png'), cmpPng.buf);
   const cmpPng169 = await exportVia(page, '.view-compare', 'PNG 16:9');
   writeFileSync(join(SHOTS, 'export-vergleich-16x9.png'), cmpPng169.buf);
-  // Sammelkorb: zwei Karten, ein PDF
+  expect(log.errors).toEqual([]);
+  expect(log.requests).toEqual([]);
+});
+
+// zwei Karten, ein PDF
+test('Ablauf 5: Sammelkorb als ein PDF', async ({ page }) => {
+  const { log, t } = await openCard(page, 'bestimmung');
   await page.locator('.view-compare .export-menu > button').click();
   await page.getByRole('menuitem', { name: 'In Sammelkorb (A4)' }).click();
   await page.goto(`${APP}#/lesen?u=${t.u}&k=${t.k}`);

@@ -142,3 +142,46 @@ export async function endpointReachable(page) {
     return r.ok();
   } catch { return false; }
 }
+
+/**
+ * Wartet, bis die Ansicht ruhig ist: Schriften geladen, kein «Wird geladen», drei Bilder in Folge ohne Änderung im DOM.
+ * Mit hash wechselt es vorher die Ansicht (ohne Neuladen). Ersetzt feste Wartezeiten: Ein Wechsel dauert rund 35 ms.
+ */
+export const settle = (page, hash = null) => page.evaluate(async (h) => {
+  if (h !== null && location.hash !== h) {
+    const changed = new Promise((r) => { addEventListener('hashchange', r, { once: true }); setTimeout(r, 1000); });
+    location.hash = h;
+    await changed;
+  }
+  await document.fonts.ready;
+  let dirty = false;
+  const watch = new MutationObserver(() => { dirty = true; });
+  watch.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const until = performance.now() + 10000;
+  for (let quiet = 0; quiet < 3;) {
+    if (performance.now() > until) throw new Error('Ansicht kommt nicht zur Ruhe: ' + location.hash);
+    dirty = false;
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    quiet = dirty || document.querySelector('.loading') ? 0 : quiet + 1;
+  }
+  watch.disconnect();
+}, hash);
+
+/** Schliesst die Meldung der letzten Aktion mit ihrer Schaltfläche, statt 6 s zu warten, bis sie von selbst verschwindet. */
+export async function closeToasts(page) {
+  await page.waitForSelector('.toast');
+  await page.evaluate(() => { for (const b of document.querySelectorAll('.toast button')) b.click(); });
+  await page.waitForSelector('.toast', { state: 'detached' });
+}
+
+/** Text einer PDF-Datei (pdf.js), Leerräume zusammengefasst: { pages, text }. Prüfung mit Poppler: test/export/pdf.test.mjs. */
+export async function pdfText(buf, max = 8) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, verbosity: 0 });
+  const doc = await task.promise;
+  let text = '';
+  for (let i = 1; i <= Math.min(doc.numPages, max); i++) text += (await (await doc.getPage(i)).getTextContent()).items.map((x) => x.str).join(' ') + '\n';
+  const pages = doc.numPages;
+  await task.destroy();
+  return { pages, text: text.replace(/\s+/g, ' ') };
+}

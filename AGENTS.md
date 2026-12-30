@@ -42,7 +42,7 @@ Diese Befehle laufen vor jedem Pull Request im Wurzelverzeichnis, `npm ci` vor d
 | `npm run test:export` | `fail 0`; ohne LibreOffice 4 übersprungen |
 | `node build.mjs --version <x> --out dist/SGK-Navigator.html` | `dist/SGK-Navigator.html: … MB \| Daten: data/ …`, ohne `WARNUNG` |
 | `node scripts/build-site.mjs --version <x> --file dist/SGK-Navigator.html --out dist/site` | `Download-Seite dist/site: Version <x> …, Produktdokumentation dokumentation.html, Online-Leseversion online.html` |
-| `npm run test:app:ci` | `123 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
+| `npm run test:app:ci` | `154 passed` (oder mehr, wenn du Tests ergänzt hast), kein `failed` |
 | `node scripts/fassungen/probe-fassung.mjs --test` | jede Testgruppe bestanden, Exit-Code 0 |
 
 Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erfundene neue Fassung an und lässt dort dieselben Tests laufen (Job «Tests mit künstlicher neuer Fassung»). Er nimmt das Chromium von Playwright; mit Google Chrome setzt du `SGK_CHROME=/usr/bin/google-chrome` davor. Schlägt nur er fehl, erwartet ein Test den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten. Schreibe Erwartungen deshalb so:
@@ -54,6 +54,12 @@ Der letzte Befehl hängt in einer Kopie des Repositorys jedem Rechtsakt eine erf
 Die Oberflächentests erwarten Google Chrome unter `/usr/bin/google-chrome` oder das Chromium von Playwright (`npx playwright install chromium` und `SGK_CHROME=bundled`). Fehlt beides, schreibe das im Pull Request unter «Testing»; der Lauf «CI» führt sie aus.
 
 Die Oberflächentests laufen gleichzeitig, auch innerhalb einer Datei (`test/app/playwright.config.mjs`). Ein Test darf deshalb nicht auf einen anderen aufbauen. Dateien schreibt er in den Ordner aus `outDir()` (`test/app/helpers.mjs`); Tests, die nur Bildschirmfotos erzeugen, tragen das Tag `@bilder` und laufen nicht in der CI.
+
+Damit die CI schnell bleibt:
+
+- Warte nie eine feste Zeit (`waitForTimeout`), sondern auf das Ergebnis: `settle()` nach einem Wechsel der Ansicht, `closeToasts()` nach einer Meldung (beide in `test/app/helpers.mjs`), sonst `expect(…)`. Ausnahme: Der Test belegt, dass etwas nicht geschieht.
+- Teile Tests auf, die länger als rund 10 Sekunden laufen, zum Beispiel je Sprache oder Rechtsakt. Die CI verteilt ganze Tests auf vier Maschinen; der längste bestimmt die Dauer mit.
+- `pdftotext` und `xmllint` gibt es in den Oberflächentests der CI nicht. PDF-Text liest dort `pdfText()` aus `test/app/helpers.mjs`.
 
 Wenn du Daten oder Code in `src/core/` oder `scripts/` der Datenpipeline änderst, lädst du zusätzlich die Rohdaten und führst die Datentests aus:
 

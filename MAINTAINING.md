@@ -11,8 +11,9 @@ Inhalt: [Wie alles zusammenhängt](#wie-alles-zusammenhängt) · [Neue Version v
 - Im Repository liegen nur der **Quellcode** und die **Daten** (`data/`). Die Datei `SGK-Navigator.html`, die Nutzende herunterladen, entsteht bei jeder Release (veröffentlichte Version unter **Releases**) automatisch daraus und liegt nur dort.
 - Die **Version** steht im obersten Abschnitt von [`CHANGELOG.md`](CHANGELOG.md). Sie richtet sich nach dem Datum, zum Beispiel `2026.12.02`; eine zweite Version am selben Tag heisst `2026.12.02-2`.
 - Die **Download-Seite** https://sem-sgg.github.io/sgk-navigator/ und die **Produktdokumentation** https://sem-sgg.github.io/sgk-navigator/dokumentation.html entstehen bei jeder Release neu. Die Seite enthält die Datei `version.json`; der Navigator liest sie höchstens einmal pro Tag und zeigt einen Hinweis, wenn es eine neuere Version gibt.
-- Vier **Workflows** (automatische Abläufe unter GitHub **Actions**) laufen von selbst:
+- Fünf **Workflows** (automatische Abläufe unter GitHub **Actions**) laufen von selbst:
   - **CI** (kurz für Continuous Integration, automatische Prüfung) prüft jede Änderung: Changelog, Produktdokumentation, Tests und Bau der Datei. Die Tests laufen auf mehrere Maschinen verteilt; die Zeile «CI bestanden» fasst alles zusammen. Ein grüner Haken dort heisst: in Ordnung.
+  - **Hauptzweig** wiederholt die Prüfungen von «CI» nach dem Zusammenführen auf `main`. Entsteht dabei eine neue Version, übernimmt das der Workflow «Release»; «Hauptzweig» überspringt die Prüfungen dann (grauer Eintrag «Prüfen», kein Fehler).
   - **Release** veröffentlicht eine neue Version, sobald ein neuer oberster Abschnitt in `CHANGELOG.md` auf den Hauptzweig `main` zusammengeführt ist und alle Prüfungen von «CI» bestanden sind.
   - **Fassungen** prüft jeden Montag, ob es neue Fassungen gibt. Neue konsolidierte Fassungen (bereinigte Gesamttexte von EUR-Lex mit eingearbeiteten Änderungen) baut er selbst ein und eröffnet dazu einen Pull Request. Neue Akte und Vorschläge meldet er zur Information im Issue (Eintrag unter **Issues**) «Neue Fassungen auf EUR-Lex».
   - **Datentests** prüft am 5. jedes Monats mit den Originaldateien von EUR-Lex und des Rats, ob sich die Quellen noch einlesen lassen. Er ändert nichts (Abschnitt [Datentests](#datentests)).
@@ -142,7 +143,7 @@ Ein rotes Kreuz bei einem Pull Request oder Lauf heisst: Eine Prüfung ist fehlg
 | Fehler im Schritt «Code prüfen (ESLint)» | Der Programmcode enthält zum Beispiel einen unbekannten oder ungenutzten Namen | Dem Agenten, der den Pull Request eröffnet hat, die Meldung geben |
 | `CHANGELOG.md hat keinen Abschnitt «## … (Datum)»` | Release von Hand mit einer Version ohne Abschnitt | Abschnitt im Changelog ergänzen oder das Feld für die Version leer lassen |
 | Fehler im Schritt «Auf GitHub Pages veröffentlichen» | Download-Seite ist nicht eingerichtet | Abschnitt «Einmalige Einrichtung» |
-| «Tests mit künstlicher neuer Fassung» ist rot, «Tests und Build» und «Oberflächentests» sind grün | Ein Test erwartet den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten | Einem Agenten den Pull Request zur Korrektur geben (`AGENTS.md`, Abschnitt «Prüfbefehle») |
+| «Tests mit künstlicher neuer Fassung» ist rot, alle anderen Prüfungen sind grün | Ein Test erwartet den heutigen Datenstand und würde den nächsten automatischen Einbau aufhalten | Einem Agenten den Pull Request zur Korrektur geben (`AGENTS.md`, Abschnitt «Prüfbefehle») |
 | Ein Test schlägt fehl (`✘`, `not ok`) | Die Änderung hat ein Verhalten verändert | Änderung zurücknehmen oder berichtigen; bei Unklarheit ein Issue eröffnen und einem Agenten den Auftrag «Behebe den Fehler aus Issue #…» (`AGENTS.md`) geben |
 | Lauf «Fassungen» rot, Pull Request ist ein Entwurf | Einbau, Prüfung oder Test gescheitert | Abschnitt «Wenn der Pull Request ein Entwurf ist» |
 | Lauf «Fassungen» rot im Schritt «Mit EUR-Lex vergleichen und Issue nachführen»: `Kein Rechtsakt konnte geprüft werden` | Der Endpunkt des Amts für Veröffentlichungen war nicht erreichbar | Später über **Run workflow** neu starten oder die nächste Woche abwarten |
@@ -150,7 +151,7 @@ Ein rotes Kreuz bei einem Pull Request oder Lauf heisst: Eine Prüfung ist fehlg
 | `GitHub Actions is not permitted to create or approve pull requests` | Einstellung für Pull Requests fehlt | Abschnitt «Einmalige Einrichtung», Schritt 4 |
 | Am Montag ist kein Lauf «Fassungen» erschienen | GitHub hat den zeitgesteuerten Lauf verzögert, ausgelassen oder abgeschaltet | Abschnitt «Zeitgesteuerter Lauf: Übergabe, Verspätung, Start von Hand» |
 
-3. Bei fehlgeschlagenen Oberflächentests liegt unter **Summary** → **Artifacts** das Paket `playwright-ergebnisse-1` oder `-2` mit Bildschirmfotos.
+3. Bei fehlgeschlagenen Oberflächentests liegt unter **Summary** → **Artifacts** das Paket `playwright-ergebnisse-1` bis `-4` mit Bildschirmfotos (die Nummer ist jene des roten Teils).
 4. Ist die Ursache unklar oder liegt sie ausserhalb des Repositorys (zum Beispiel ist GitHub gestört oder der Download von Chromium fehlgeschlagen), wähle oben rechts **Re-run jobs**. Bleibt der Lauf rot, eröffne ein Issue mit dem Link zum Lauf und gib einem Agenten den Auftrag «Behebe den Fehler aus Issue #…» (`AGENTS.md`).
 
 ## Datentests

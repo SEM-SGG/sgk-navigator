@@ -322,13 +322,31 @@ test('Produktdokumentation: gebaute Datei nennt die Version und braucht keine we
   assert.throws(() => buildDoc('x', 'neu', ROOT), /nicht die Form/);
 });
 
-test('Tests auf mehreren Maschinen: Teil 1 enthält alles ausser dem Rest der Oberflächentests', () => {
-  const [a, b] = ['1/2', '2/2'].map((s) => testsFor(s));
-  assert.deepEqual(a.map((t) => t.id), TESTS.map((t) => t.id));
+test('Tests auf mehreren Maschinen: Oberflächentests aufgeteilt, «uebrige» enthält alles andere', () => {
+  const [a, b] = ['uebrige', '2/4'].map((s) => testsFor(s));
+  assert.deepEqual([...a, ...b].map((t) => t.id).sort(), TESTS.map((t) => t.id).sort());
   assert.deepEqual(b.map((t) => t.id), ['browser']);
-  assert.deepEqual(b[0].args.slice(-2), ['--', '--shard=2/2']);
+  assert.deepEqual(b[0].args.slice(-2), ['--', '--shard=2/4']);
   assert.equal(testsFor(undefined), TESTS);
   for (const s of ['3/2', '0/2', 'x']) assert.throws(() => testsFor(s), /--shard/);
+});
+
+test('Workflows «CI», «Hauptzweig» und «Release»: alle Teile der Tests laufen; main wird genau einmal geprüft', () => {
+  const wf = (n) => readFileSync(join(ROOT, '.github/workflows', n), 'utf8');
+  const ci = wf('ci.yml');
+  // jeder Teil i/n genau einmal, dazu die übrigen Tests
+  const n = Number(/--shard=\$\{\{ matrix\.teil \}\}\/(\d+)/.exec(ci)[1]);
+  const all = Array.from({ length: n }, (_, i) => i + 1);
+  assert.deepEqual(/teil: \[([\d, ]+)\]/.exec(ci)[1].split(',').map(Number), all);
+  assert.deepEqual([...ci.matchAll(/, teil: ([\w/]+),/g)].map((m) => m[1]), [...all.map((i) => `${i}/${n}`), 'uebrige']);
+  // «CI bestanden» wartet auf jeden anderen Job
+  const jobs = [...ci.slice(ci.indexOf('\njobs:')).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+  assert.deepEqual(/needs: \[(.+)\]/.exec(ci)[1].split(', '), jobs.filter((j) => j !== 'ergebnis'));
+  // «Hauptzweig» überspringt genau die Stände, die «Release» prüft
+  const release = /paths:\n((?: +- .+\n)+)/.exec(wf('release.yml'))[1].trim().split(/\n */).map((l) => l.slice(2).replace(/\/\*\*$/, ''));
+  const haupt = /"\$GITHUB_SHA" -- \\\n([\s\S]+?)\)"/.exec(wf('hauptzweig.yml'))[1].split(/\s*\\\n\s*/).map((l) => l.trim());
+  assert.deepEqual(haupt, release);
+  assert.doesNotMatch(ci.slice(ci.indexOf('\non:'), ci.indexOf('\npermissions:')), /push:/);
 });
 
 test('Probe mit künstlicher Fassung: ein Stand je Rechtsakt; ohne ihn (fester Stand) wieder die bisherigen Daten', () => {

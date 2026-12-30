@@ -7,7 +7,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
-import { outDir, layoutCheck, buttonCheck } from './helpers.mjs';
+import { outDir, layoutCheck, buttonCheck, settle, closeToasts } from './helpers.mjs';
 import { editDocx, rowsWithId, fillCell, fillGeneral, addComment } from '../neg/helpers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -31,11 +31,7 @@ async function open(page, hash = '#/dossiers?ui=de') {
   await page.waitForFunction(() => window.__sgk && window.__sgk.ready, null, { timeout: 30000 });
   return log;
 }
-async function nav(page, hash) {
-  await page.evaluate((h) => { location.hash = h; }, hash);
-  await page.waitForTimeout(80);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-}
+const nav = (page, hash) => settle(page, hash);
 const dossier = (page) => page.evaluate(() => window.__sgk.neg.dossier());
 const dossierId = (page) => page.evaluate(() => window.__sgk.neg.dossier() && window.__sgk.neg.dossier().id);
 async function loadDemo(page, key = 'demo') {
@@ -601,7 +597,7 @@ const NEG_VIEWS = (id, row, k) => [
 const withUi = (h, ui) => `${h}${h.includes('?') ? '&' : '?'}ui=${ui}`;
 async function demoContext(page) {
   const id = await loadDemo(page);
-  await page.waitForSelector('.toast', { state: 'detached', timeout: 10000 });
+  await closeToasts(page);
   const d = await dossier(page);
   const row = Object.keys(d.positions)[0];
   return { id, row, k: d.consultations[0].id, d };
@@ -760,31 +756,28 @@ test('Synopse 1440 px: Gliederung als Spalte, verdeckt nichts', async ({ page })
 });
 
 // ------------------------------------------------------------------ Überlauf, Überlappung, Schaltflächen
-for (const width of [1024, 1280, 1440, 1920]) {
-  test(`Modul Verhandlung: Überlauf und Überlappung bei ${width} px (DE und FR)`, async ({ page }) => {
+for (const width of [1024, 1280, 1440, 1920]) for (const ui of ['de', 'fr']) {
+  test(`Modul Verhandlung: Überlauf und Überlappung bei ${width} px (${ui.toUpperCase()})`, async ({ page }) => {
     test.setTimeout(240000);
     await page.setViewportSize({ width, height: 900 });
     const log = await open(page);
     const { id, row, k } = await demoContext(page);
     const all = [];
-    for (const ui of ['de', 'fr']) {
-      for (const [name, h] of NEG_VIEWS(id, row, k)) {
-        await nav(page, withUi(h, ui));
-        await page.waitForTimeout(60);
-        for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} ${name}: ${i}`);
-      }
-      for (const tab of ['chron', 'compare', 'edit']) {
-        await nav(page, withUi(`#/synopse?ds=${id}&r=${row}`, ui));
-        await page.locator('#ndt-' + tab).click();
-        for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} zeile-${tab}: ${i}`);
-      }
-      await nav(page, withUi(`#/synopse?ds=${id}&nd=tracks&na=com&nb=agreement`, ui));
-      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} synopse-tracks: ${i}`);
-      await nav(page, withUi(`#/konsultation?ds=${id}`, ui));
-      await page.locator('#cons-new').click();
-      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} dialog-runde: ${i}`);
-      await page.keyboard.press('Escape');
+    for (const [name, h] of NEG_VIEWS(id, row, k)) {
+      await nav(page, withUi(h, ui));
+      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} ${name}: ${i}`);
     }
+    for (const tab of ['chron', 'compare', 'edit']) {
+      await nav(page, withUi(`#/synopse?ds=${id}&r=${row}`, ui));
+      await page.locator('#ndt-' + tab).click();
+      for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} zeile-${tab}: ${i}`);
+    }
+    await nav(page, withUi(`#/synopse?ds=${id}&nd=tracks&na=com&nb=agreement`, ui));
+    for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} synopse-tracks: ${i}`);
+    await nav(page, withUi(`#/konsultation?ds=${id}`, ui));
+    await page.locator('#cons-new').click();
+    for (const i of await page.evaluate(layoutCheck)) all.push(`${width} ${ui} dialog-runde: ${i}`);
+    await page.keyboard.press('Escape');
     expect(all, all.slice(0, 30).join('\n')).toEqual([]);
     expect(log.errors).toEqual([]);
   });

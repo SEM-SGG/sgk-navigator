@@ -3,9 +3,9 @@
 //       entscheidet, ob ein Einbau nötig ist: nein ohne neue konsolidierte Fassung oder wenn ein offener Pull Request des
 //       Workflows denselben Fingerabdruck trägt (auch ein Entwurf, der auf Fachangaben wartet). Schreibt einbau=true|false
 //       und befund nach $GITHUB_OUTPUT. Im Probelauf (PROBELAUF=true) mit REBUILD=true baut er auch ohne Befund.
-//   node scripts/fassungen-pr.mjs tests --out <ordner> [--shard 1/2]
+//   node scripts/fassungen-pr.mjs tests --out <ordner> [--shard 1/4|uebrige]
 //       führt die Tests aus und schreibt <ordner>/tests.json. Endet mit Fehler, wenn ein Test fehlschlägt.
-//       --shard i/n: nur Teil i von n (CI, mehrere Maschinen): Oberflächentests aufgeteilt, alles Übrige in Teil 1.
+//       --shard (CI, mehrere Maschinen): i/n nur Teil i von n der Oberflächentests; uebrige alles ausser den Oberflächentests.
 //   node scripts/fassungen-pr.mjs publish --einbau <ordner>
 //       liest einbau.json (scripts/apply-fassungen.mjs) und tests.json, schreibt <ordner>/pr.md, committet auf den Zweig
 //       fassungen/einbau, pusht und eröffnet oder aktualisiert den Pull Request. Entwurf, wenn Einbau, Prüfung oder Test
@@ -79,12 +79,13 @@ export function plan({ befundFile }) {
   return einbau;
 }
 
-/** Tests für Teil i von n; ohne Angabe alle. */
+/** Tests für einen Teil: i/n (Teil i von n der Oberflächentests) oder uebrige (alles andere); ohne Angabe alle. */
 export function testsFor(shard) {
   if (!shard) return TESTS;
+  if (shard === 'uebrige') return TESTS.filter((t) => t.id !== 'browser');
   const [i, n] = (/^(\d+)\/(\d+)$/.exec(shard) || []).slice(1).map(Number);
-  if (!(i >= 1 && i <= n)) throw new Error(`--shard ${shard}: erwartet wird i/n, zum Beispiel 1/2.`);
-  return TESTS.filter((t) => t.id === 'browser' || i === 1).map((t) => (t.id === 'browser' ? { ...t, args: [...t.args, '--', `--shard=${shard}`] } : t));
+  if (!(i >= 1 && i <= n)) throw new Error(`--shard ${shard}: erwartet wird i/n, zum Beispiel 1/4, oder uebrige.`);
+  return TESTS.filter((t) => t.id === 'browser').map((t) => ({ ...t, args: [...t.args, '--', `--shard=${shard}`] }));
 }
 
 export function tests({ out, shard }) {
@@ -177,6 +178,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (o.cmd === 'plan' && o.befundFile) plan(o);
     else if (o.cmd === 'tests' && o.out) process.exit(tests(o));
     else if (o.cmd === 'publish' && o.einbau) process.exit(publish(o));
-    else { console.error('Aufruf: node scripts/fassungen-pr.mjs plan --befund <datei> | tests --out <ordner> [--shard i/n] | publish --einbau <ordner>'); process.exit(2); }
+    else { console.error('Aufruf: node scripts/fassungen-pr.mjs plan --befund <datei> | tests --out <ordner> [--shard i/n|uebrige] | publish --einbau <ordner>'); process.exit(2); }
   } catch (err) { console.error(err.message); process.exit(1); }
 }

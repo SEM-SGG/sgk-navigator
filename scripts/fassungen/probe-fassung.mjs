@@ -6,9 +6,9 @@
 // Das Repository selbst bleibt unverändert. Ohne Netz, ohne raw/. Läuft bei jedem Pull Request (Workflow «CI»).
 //
 // Aufruf im Wurzelverzeichnis:
-//   node scripts/fassungen/probe-fassung.mjs [--out <ordner>] [--test] [--shard 1/2] [--works sgk,ees] [--date JJJJ-MM-TT]
+//   node scripts/fassungen/probe-fassung.mjs [--out <ordner>] [--test] [--shard 1/4|uebrige] [--works sgk,ees] [--date JJJJ-MM-TT]
 //   --test: danach die Tests im Ordner ausführen; ohne --test nur den Ordner anlegen (zum Nachstellen eines Fehlers)
-//   --shard i/n: nur Teil i von n der Tests (CI, mehrere Maschinen; scripts/fassungen-pr.mjs)
+//   --shard: nur ein Teil der Tests, i/n der Oberflächentests oder uebrige (CI, mehrere Maschinen; scripts/fassungen-pr.mjs)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, cpSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';

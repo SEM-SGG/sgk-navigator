@@ -35,6 +35,7 @@ jobs:
         uses: ./.github/actions/einrichten
         with:
           browser: 'true'
+          pruefprogramme: 'true'
 
       - name: Originaldateien laden und Datensätze neu bauen
         run: |
