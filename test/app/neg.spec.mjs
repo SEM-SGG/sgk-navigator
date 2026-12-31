@@ -569,6 +569,7 @@ test('Entwürfe verschwinden mit gelöschter Zeile und gelöschtem Dossier; kein
   // Löschen rückgängig: Zeile und Entwurf sind wieder da
   await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
   await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.locator('#ndt-position').click();
   await expect(page.locator('#pos-text')).toHaveValue('Text zur Zeile');
   // Dossier löschen, mit offenem Entwurf und offenem Import
   await importToCheck(page, id);
@@ -678,6 +679,7 @@ test('Entwurf einer gelöschten Zeile ist nach mehrfachem «Rückgängig» wiede
   await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === row.id)).toBe(false);
   // eine weitere Änderung nach dem Löschen
   await nav(page, `#/synopse?ds=${id}&r=${other}&ui=de`);
+  await page.locator('#ndt-position').click(); // der Reiter bleibt beim Wechsel der Zeile stehen
   await page.fill('#pos-text', 'Andere Position');
   await page.locator('#pos-save').click();
   await expect.poll(async () => (await saved(page, other))?.text).toBe('Andere Position');
@@ -688,6 +690,7 @@ test('Entwurf einer gelöschten Zeile ist nach mehrfachem «Rückgängig» wiede
   await undo.click();
   await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === row.id)).toBe(true);
   await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.locator('#ndt-position').click();
   await expect(page.locator('#pos-text')).toHaveValue('Text zur Zeile');
 });
 
