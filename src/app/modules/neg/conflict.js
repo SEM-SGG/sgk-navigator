@@ -6,6 +6,7 @@ import { go } from '../../state.js';
 import { Icon } from '../../ui/common.js';
 import { toast } from '../../app.js';
 import { saveStore, dossierStore, readOther, takeOther, keepDeleted, dropLocal } from './store.js';
+import { dropDrafts } from './drafts.js';
 import { mergeStore } from './merge.js';
 import { confirmDialog } from './ui.js';
 
@@ -32,6 +33,7 @@ export function ConflictBar({ route }) {
   const drop = guard(async () => {
     if (!(await confirmDialog({ title: t('neg.conflict.drop'), text: t('neg.conflict.dropText'), ok: t('neg.conflict.drop'), danger: true }))) return;
     await dropLocal(d.id);
+    dropDrafts(d.id);
     go({ view: 'dossiers', ds: null, r: null });
   });
   return html`<div class="notice notice-warning nconflict" id="nconflict" role="note"><${Icon} name="warning" />
