@@ -3,7 +3,7 @@
 import { html } from 'htm/preact';
 import { CardMenu } from './card.js';
 import { changesModel } from './cardmodel.js';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { t, has } from '../../lib/i18n.js';
 import { go } from '../../state.js';
 import { Icon, HelpLink, Notice, Seg } from '../../ui/common.js';
@@ -11,6 +11,7 @@ import { toast } from '../../app.js';
 import { fmtDate, fmtNum } from '../../lib/format.js';
 import { DOC_KINDS, CLASSIFICATIONS, detectDocument, parseFile, planMerge, applyMerge, sha256, removeDocument, addManualDocument, docsByDate, changesBetween, visibleRowId, sanitizeInline, sortedRows } from './core.js';
 import { mutate, dossierStore } from './store.js';
+import { useImportDraft, importDraft, setImportDraft } from './drafts.js';
 import { useDossier, NoDossier, PageHead, DropZone, docLabel, trackName, trackColor, ClassTag, confirmDialog, StatusBadge } from './ui.js';
 
 const MAX = 60 * 1024 * 1024;
@@ -30,11 +31,36 @@ function Stepper({ step }) {
   return html`<ol class="nstepper" aria-label=${t('neg.imp.steps')}>${STEPS.map((s, j) => html`<li class=${j < i ? 'is-done' : j === i ? 'is-current' : ''} aria-current=${j === i ? 'step' : undefined}><span class="nstep-n">${j + 1}</span>${t('neg.imp.step.' + s)}</li>`)}</ol>`;
 }
 
+/** Teile des Dossiers, auf denen der Abgleich beruht. */
+const PLAN_PARTS = ['rows', 'cells', 'documents', 'tracks'];
+const makePlan = (d, st) => ({
+  plan: planMerge(d, st.parsed, Object.fromEntries(Object.entries(st.mapping).filter(([, v]) => v)), { docMeta: { ...st.meta, file: st.file }, ambiguous: 'skip' }),
+  planOf: Object.fromEntries(PLAN_PARTS.map((k) => [k, d[k]])),
+});
+/** Abgleich mit dem geänderten Dossier neu berechnen; Entscheide bleiben, wo sich die Zuordnung der Zeile nicht geändert hat. */
+function replan(d, st) {
+  const next = makePlan(d, st);
+  const sig = (pr) => JSON.stringify([pr.match, pr.rowId, pr.candidates.map((c) => c.rowId), Object.values(pr.cells).map((c) => c.change)]);
+  const ids = new Set(d.rows.map((r) => r.id));
+  const over = {};
+  let changed = false;
+  next.plan.rows.forEach((pr, i) => {
+    const o = st.over[pr.idx];
+    const same = sig(pr) === sig(st.plan.rows[i]) && !(o && o.rowId && o.rowId !== 'new' && !ids.has(o.rowId));
+    if (!same) changed = true; else if (o) over[pr.idx] = o;
+  });
+  return { ...st, ...next, over, replanned: st.replanned || changed };
+}
+
 function Importer({ d, route }) {
-  const [st, setSt] = useState({ step: 'file' });
+  // Zustand je Dossier ausserhalb der Ansicht (drafts.js): bleibt beim Wechsel der Ansicht
+  const { st, busy } = useImportDraft(d.id); // busy: { phase, done, total }
+  const setSt = (x) => setImportDraft(d.id, { st: x });
+  const setBusy = (x) => setImportDraft(d.id, { busy: x });
+  const outdated = st.step === 'check' && PLAN_PARTS.some((k) => st.planOf[k] !== d[k]);
+  useLayoutEffect(() => { if (outdated) setSt(replan(d, st)); }, [outdated, d]);
   useEffect(() => { const el = document.querySelector('.nstepper'); const v = el && el.closest('.view'); if (v && st.step !== 'file') v.scrollTop += el.getBoundingClientRect().top - v.getBoundingClientRect().top - 16; }, [st.step]);
-  const [busy, setBusy] = useState(null); // { phase, done, total }
-  const reset = () => { setSt({ step: 'file' }); setBusy(null); };
+  const reset = () => setSt({ step: 'file' });
 
   const onFiles = async (files) => {
     const file = files[0];
@@ -50,7 +76,8 @@ function Importer({ d, route }) {
       const dup = d.documents.find((x) => x.file && x.file.sha256 && x.file.sha256 === hash);
       if (dup && !(await confirmDialog({ title: t('neg.imp.dupTitle'), text: t('neg.imp.dupText', { doc: docLabel(dup) }), ok: t('neg.imp.dupOk') }))) { setBusy(null); return; }
       let parser = type === 'html' ? 'proposal' : det.guess && /^(compromise|mandate)$/.test(det.guess.kind) ? 'text' : 'four-column';
-      const onProgress = (p) => setBusy({ phase: p.phase || 'pages', done: p.done || 0, total: p.total || 0 });
+      const gone = () => !importDraft(d.id).busy; // Dossier unterdessen gelöscht
+      const onProgress = (p) => !gone() && setBusy({ phase: p.phase || 'pages', done: p.done || 0, total: p.total || 0 });
       let parsed = await parseFile({ bytes, type, parser, onProgress });
       // Kein Tabellenraster gefunden: als fortlaufenden Text lesen
       if (parser === 'four-column' && (!parsed.rows || parsed.rows.length === 0 || (parsed.columns || []).length < 2)) {
@@ -58,6 +85,7 @@ function Importer({ d, route }) {
         const p2 = await parseFile({ bytes, type, parser, onProgress });
         if (p2.rows && p2.rows.length) parsed = { ...p2, warnings: [...(p2.warnings || []), { code: 'fallback-text', message: t('neg.imp.fallbackText') }] };
       }
+      if (gone()) return;
       const g = det.guess || {};
       const pm = parsed.meta || {};
       const meta = {
@@ -76,10 +104,8 @@ function Importer({ d, route }) {
   };
 
   const toCheck = () => {
-    const mapping = Object.fromEntries(Object.entries(st.mapping).filter(([, v]) => v));
-    if (!Object.keys(mapping).length) { toast(t('neg.imp.err.noMapping'), 'warning'); return; }
-    const plan = planMerge(d, st.parsed, mapping, { docMeta: { ...st.meta, file: st.file }, ambiguous: 'skip' });
-    setSt({ ...st, step: 'check', plan, over: {} });
+    if (!Object.values(st.mapping).some(Boolean)) { toast(t('neg.imp.err.noMapping'), 'warning'); return; }
+    setSt({ ...st, step: 'check', ...makePlan(d, st), over: {}, replanned: false });
   };
   const apply = () => {
     const overrides = { rows: st.over, doc: { ...st.meta, file: st.file }, ambiguous: 'skip' };
@@ -205,6 +231,7 @@ function CheckStep({ d, st, setSt, onApply, onBack, onCancel }) {
   const fig = (k, v, warn) => html`<button type="button" class=${'nsum-item' + (show === k ? ' is-on' : '') + (warn && v ? ' is-warn' : '')} aria-pressed=${show === k ? 'true' : 'false'} onClick=${() => setShow(k)}><span class="nsum-v">${fmtNum(v)}</span><span class="nsum-l">${t('neg.imp.sum.' + k)}</span></button>`;
   return html`<div class="nimp-sec">
     <h2 class="nd-h">${t('neg.imp.checkHead', { doc: st.meta.ref || st.file.name })}</h2>
+    ${st.replanned ? html`<div id="imp-changed"><${Notice} kind="warning">${t('neg.imp.replanned')}</${Notice}></div>` : null}
     <div class="nsum" role="group" aria-label=${t('neg.imp.checkHead', { doc: '' })}>
       ${fig('unchanged', cnt.unchanged)}${fig('changed', cnt.changed)}${fig('new', cnt.new)}
       <div class="nsum-item is-static"><span class="nsum-v">${fmtNum(plan.missing.length)}</span><span class="nsum-l">${t('neg.imp.sum.missing')}</span></div>

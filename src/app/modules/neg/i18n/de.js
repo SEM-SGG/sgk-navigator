@@ -90,6 +90,8 @@ const base = {
       stance: 'Haltung', priority: 'Priorität', text: 'Position und Begründung', proposal: 'Textvorschlag (EN)', proposalShort: 'Textvorschlag', fallback: 'Rückfallposition',
       owner: 'Zuständige Stelle', ownerPh: 'z. B. SEM/SGG', basis: 'Bezug auf Fassung', basisAuto: 'jüngste Fassung (automatisch)', basisNoText: 'ohne Text in dieser Zeile', updated: 'Geändert',
       save: 'Position speichern', discard: 'Verwerfen', unsaved: 'Nicht gespeicherte Änderungen',
+      changedTitle: 'Die gespeicherte Position hat sich geändert, während dein Entwurf offen war.',
+      changedText: '«Position speichern» ersetzt sie durch deinen Entwurf, «Verwerfen» behält sie. Jetzt gespeichert:',
       history: 'Verlauf ({n} Einträge)', src: { manual: 'manuell erfasst', bulk: 'Massenbearbeitung', basis: 'Bezug aktualisiert', consultation: 'übernommen aus {title}' },
       staleTitle: 'Text seit Positionsbezug geändert.', staleShort: 'veraltet', staleTip: 'Der Text der Bezugsspur hat sich seit dem Bezug der Position geändert.',
       staleText: 'Spur {track}: Die Position bezieht sich auf {from}; inzwischen gilt {to}. Änderungen:', refreshBasis: 'Bezug aktualisieren',
@@ -104,6 +106,7 @@ const base = {
       toSynopsis: 'Zur Synopse',
     },
     imp: {
+      replanned: 'Das Dossier hat sich seit dem Abgleich geändert. Der Abgleich ist neu berechnet; Entscheide zu Zeilen mit geänderter Zuordnung sind zurückgesetzt.',
       lead: 'Neue Fassung ablegen: Das Tool erkennt Art und Spalten, gleicht die Zeilen mit dem Dossier ab und zeigt vor der Übernahme alles zur Prüfung.',
       mode: 'Art der Erfassung', modeFile: 'Datei importieren', modeManual: 'Fassung manuell anlegen', steps: 'Schritte des Imports',
       step: { file: 'Datei', map: 'Erkennung und Spalten', check: 'Prüfung', done: 'Was ist neu' },
@@ -255,7 +258,7 @@ const base = {
           '[[neg.nav.import]] öffnen und die neue Fassung ablegen. Bei grossen PDF zeigt ein Balken den Fortschritt.',
           'Angaben und Spaltenzuordnung prüfen, dann [[neg.imp.toCheck]].',
           'Die Prüfmaske zählt unveränderte, geänderte, neue, entfallene und mehrdeutige Zeilen. Unter **zu prüfen** jede mehrdeutige Zeile einer bestehenden Zeile zuordnen oder als neue übernehmen; neue Zeilen bestätigen.',
-          'Hinweise des Parsers lesen (z. B. erkannte Durchstreichungen) und [[neg.imp.apply]].',
+          'Hinweise des Parsers lesen (z. B. erkannte Durchstreichungen) und [[neg.imp.apply]]. Bis dahin kannst du in andere Ansichten wechseln, der angefangene Import bleibt; beim Schliessen des Fensters geht er verloren.',
         ], after: 'Falsch importiert? Unter **Fassungen im Dossier** mit dem Papierkorb die Fassung entfernen oder in der Dossierleiste [[neg.undo.label]] wählen.' },
         neu: { title: 'Änderungen einer Fassung ansehen', steps: [
           'Nach der Übernahme erscheint **Was ist neu**: je Spur die geänderten, neuen und entfallenen Zeilen mit Wort-Diff.',
@@ -278,7 +281,7 @@ const base = {
         position: { title: 'Position erfassen', steps: [
           'In der Synopse die Zeile öffnen, Bereich [[neg.detail.tab.position]].',
           '[[neg.pos.stance]] und [[neg.pos.priority]] wählen, [[neg.pos.text]], [[neg.pos.proposal]] und [[neg.pos.fallback]] eintragen, [[neg.pos.owner]] angeben.',
-          '[[neg.pos.basis]] hält fest, auf welche Fassung sich die Position bezieht. [[neg.pos.save]].',
+          '[[neg.pos.basis]] hält fest, auf welche Fassung sich die Position bezieht. [[neg.pos.save]]. Bis dahin bleibt der Entwurf beim Wechsel von Reiter, Zeile oder Ansicht erhalten; beim Schliessen des Fensters geht er verloren, der Browser fragt vorher nach.',
           'Ändert eine neue Fassung den Text, erscheint die Warnung «Text seit Positionsbezug geändert» mit den Änderungen. Position prüfen, dann [[neg.pos.refreshBasis]].',
           '[[neg.nav.position]] zeigt alle Positionen mit Kennzahlen; mehrere Zeilen auswählen und Haltung oder Priorität gemeinsam setzen.',
         ], after: 'Jede Speicherung kommt in den Verlauf. [[neg.undo.label]] in der Dossierleiste macht die letzte Änderung rückgängig.' },

@@ -7,6 +7,7 @@ import { Icon, HelpLink, Notice } from '../../ui/common.js';
 import { toast } from '../../app.js';
 import { fmtDate } from '../../lib/format.js';
 import { listStore, loadList, addDossier, deleteDossier, loadDemo, readDossier, readProjectFile, exportProjectFile, openDossier, dossierStore } from './store.js';
+import { dropDrafts } from './drafts.js';
 import { newDossier, hasEmbeddedDemo, demoList } from './core.js';
 import { ClassTag, confirmDialog, PageHead, Modal } from './ui.js';
 
@@ -32,7 +33,7 @@ export function DossiersView({ route }) {
     setPicker(false);
     setBusy(true);
     try {
-      if (ex) await deleteDossier(ex.id);
+      if (ex) { await deleteDossier(ex.id); dropDrafts(ex.id); }
       const d = await loadDemo(key);
       toast(t('neg.dossiers.demoLoaded'), 'success', 2500);
       go({ view: 'synopse', ds: d.id, r: null });
@@ -63,6 +64,7 @@ export function DossiersView({ route }) {
     const ok = await confirmDialog({ title: t('neg.dossiers.deleteTitle'), text: t(it.demo ? 'neg.dossiers.deleteDemoText' : 'neg.dossiers.deleteText', { title: it.short || it.title }), ok: t('neg.dossiers.deleteOk'), danger: true });
     if (!ok) return;
     await deleteDossier(it.id);
+    dropDrafts(it.id);
     toast(t('neg.dossiers.deleted'), 'success', 3000);
     if (route.ds === it.id) go({ ds: null, r: null }, { replace: true });
   };

@@ -2,6 +2,20 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.31 (31. Dezember 2026)
+
+- Modul Verhandlung: Eine angefangene Position bleibt erhalten, wenn du den Reiter, die Zeile oder die Ansicht wechselst. Sie kommt erst mit «Position speichern» ins Dossier; «Verwerfen» löscht sie.
+- Modul Verhandlung: Ändert sich die gespeicherte Position, während dein Entwurf offen ist, zum Beispiel durch «Rückgängig» oder die Massenbearbeitung, bleibt der Entwurf stehen und ein Hinweis zeigt den neuen gespeicherten Stand.
+- Modul Verhandlung: Ein angefangener Import bleibt mit allen Zuordnungen erhalten, wenn du zwischendurch in die Synopse wechselst. Ändert sich das Dossier in dieser Zeit, wird der Abgleich neu berechnet.
+- Vor dem Schliessen des Fensters fragt der Browser nach, wenn noch eine Position oder ein Import offen ist.
+
+### Français
+
+- Module Négociation : une position commencée est conservée lors d’un changement d’onglet, de ligne ou de vue. Elle n’entre dans le dossier qu’avec « Enregistrer la position » ; « Rejeter » la supprime.
+- Module Négociation : si la position enregistrée change pendant la saisie, par exemple avec « Annuler » ou une modification groupée, la saisie est conservée et un avertissement affiche le nouvel état enregistré.
+- Module Négociation : un import commencé est conservé avec toutes ses attributions lors d’un passage à la synopse. Si le dossier change entre-temps, le rapprochement est recalculé.
+- Avant la fermeture de la fenêtre, le navigateur demande confirmation si une position ou un import est encore en cours.
+
 ## 2026.12.30 (30. Dezember 2026)
 
 - Der Export als Bild-PDF ist nochmals deutlich schneller: Der Vergleich eines ganzen Artikels über 20 Seiten braucht statt rund 10 noch rund 2 Sekunden. Die Bilder bleiben Pixel für Pixel gleich, die Datei wird 10 bis 25 Prozent grösser.

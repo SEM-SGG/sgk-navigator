@@ -89,6 +89,8 @@ const base = {
       stance: 'Appréciation', priority: 'Priorité', text: 'Position et motifs', proposal: 'Proposition de texte (EN)', proposalShort: 'Proposition de texte', fallback: 'Position de repli',
       owner: 'Service responsable', ownerPh: 'p. ex. SEM/SGG', basis: 'Version de référence', basisAuto: 'version la plus récente (automatique)', basisNoText: 'sans texte pour cette ligne', updated: 'Modifié',
       save: 'Enregistrer la position', discard: 'Rejeter', unsaved: 'Modifications non enregistrées',
+      changedTitle: 'La position enregistrée a changé alors que votre saisie était en cours.',
+      changedText: '« Enregistrer la position » la remplace par votre saisie, « Rejeter » la conserve. État enregistré :',
       history: 'Historique ({n} entrées)', src: { manual: 'saisie manuelle', bulk: 'modification groupée', basis: 'référence actualisée', consultation: 'repris de : {title}' },
       staleTitle: 'Texte modifié depuis la prise de position.', staleShort: 'à revoir', staleTip: 'Le texte du volet de référence a changé depuis la prise de position.',
       staleText: 'Volet {track} : la position se réfère à {from} ; le texte en vigueur est désormais {to}. Modifications :', refreshBasis: 'Actualiser la référence',
@@ -103,6 +105,7 @@ const base = {
       toSynopsis: 'Vers la synopse',
     },
     imp: {
+      replanned: 'Le dossier a changé depuis le rapprochement. Celui-ci a été recalculé ; les décisions relatives aux lignes dont l’attribution a changé sont réinitialisées.',
       lead: 'Déposer une nouvelle version : l’outil reconnaît le type et les colonnes, rapproche les lignes de celles du dossier et soumet le tout à contrôle avant la reprise.',
       mode: 'Mode de saisie', modeFile: 'Importer un fichier', modeManual: 'Créer une version manuellement', steps: 'Étapes de l’import',
       step: { file: 'Fichier', map: 'Reconnaissance et colonnes', check: 'Contrôle', done: 'Nouveautés' },
@@ -254,7 +257,7 @@ const base = {
           'Ouvrir [[neg.nav.import]] et déposer la nouvelle version. Pour les PDF volumineux, une barre indique l’avancement.',
           'Vérifier les indications et l’attribution des colonnes, puis [[neg.imp.toCheck]].',
           'Le masque de contrôle dénombre les lignes inchangées, modifiées, nouvelles, disparues et ambiguës. Sous **à contrôler**, rattacher chaque ligne ambiguë à une ligne existante ou la reprendre comme nouvelle ; confirmer les nouvelles lignes.',
-          'Lire les remarques de l’analyse (p. ex. passages barrés détectés), puis [[neg.imp.apply]].',
+          'Lire les remarques de l’analyse (p. ex. passages barrés détectés), puis [[neg.imp.apply]]. D’ici là, il est possible de passer à d’autres vues, l’import commencé est conservé ; il est perdu à la fermeture de la fenêtre.',
         ], after: 'Import erroné ? Sous **Versions du dossier**, retirer la version avec la corbeille ou choisir [[neg.undo.label]] dans la barre du dossier.' },
         neu: { title: 'Voir les modifications d’une version', steps: [
           'Après la reprise s’affichent les **Nouveautés** : pour chaque volet, les lignes modifiées, nouvelles et disparues, avec les différences mot à mot.',
@@ -277,7 +280,7 @@ const base = {
         position: { title: 'Saisir une position', steps: [
           'Dans la synopse, ouvrir la ligne, rubrique [[neg.detail.tab.position]].',
           'Choisir [[neg.pos.stance]] et [[neg.pos.priority]], saisir [[neg.pos.text]], [[neg.pos.proposal]] et [[neg.pos.fallback]], indiquer le [[neg.pos.owner]].',
-          'La [[neg.pos.basis]] indique à quelle version la position se rapporte. [[neg.pos.save]].',
+          'La [[neg.pos.basis]] indique à quelle version la position se rapporte. [[neg.pos.save]]. D’ici là, la saisie est conservée lors d’un changement d’onglet, de ligne ou de vue ; elle est perdue à la fermeture de la fenêtre, le navigateur demande confirmation au préalable.',
           'Si une nouvelle version modifie le texte, l’avertissement « Texte modifié depuis la prise de position » s’affiche avec les modifications. Vérifier la position, puis [[neg.pos.refreshBasis]].',
           '[[neg.nav.position]] présente toutes les positions avec des chiffres clés ; sélectionner plusieurs lignes pour définir ensemble la position ou la priorité.',
         ], after: 'Chaque enregistrement figure dans l’historique. [[neg.undo.label]] dans la barre du dossier annule la dernière modification.' },

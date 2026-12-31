@@ -14,6 +14,7 @@ import { NegGuideView } from './guide.js';
 import { html } from 'htm/preact';
 import { DossierBar, ConfirmHost } from './ui.js';
 import { ByHost } from './by.js';
+import { DraftsHost } from './drafts.js';
 import { MergeView } from './merge.js';
 import { DelegationsView } from './deleg.js';
 import { ImpactView } from './impact.js';
@@ -42,7 +43,7 @@ export const negModule = {
     { id: 'wirkung', labelKey: 'neg.nav.wirkung', component: ImpactView, hidden: true },
   ],
   Bar: DossierBar,
-  Host: () => html`<${ConfirmHost} /><${ByHost} />`,
+  Host: () => html`<${ConfirmHost} /><${ByHost} /><${DraftsHost} />`,
   init: loadList,
   /** Testzugang (window.__sgk.neg) */
   api: { core: negCore, dossier: () => dossierStore.get(), list: () => listStore.get(), cards: (rowId) => cardsForRow(dossierStore.get(), rowId) },
