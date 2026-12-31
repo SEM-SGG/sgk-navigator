@@ -15,6 +15,16 @@ export default {
     note: 'Les initiales restent enregistrées dans ce navigateur seulement. Modifiables dans la barre du dossier.',
     none: 'Initiales', setTip: 'Définir les initiales pour l’historique', changeTip: 'Modifier les initiales {by}', who: 'Initiales : {by}', decidedAt: 'Date de la décision',
   },
+  conflict: {
+    title: 'Ce dossier a été modifié dans une autre fenêtre.',
+    text: 'Les modifications faites dans cette fenêtre ne sont pas enregistrées et seront perdues à la fermeture. Fusionner les deux états ou recharger l’état enregistré ; dans ce cas, les modifications de cette fenêtre sont abandonnées.',
+    deletedTitle: 'Ce dossier a été supprimé dans une autre fenêtre.',
+    deletedText: 'Les modifications faites dans cette fenêtre ne sont pas enregistrées et seront perdues à la fermeture. Enregistrer de nouveau le dossier ou l’abandonner ici aussi.',
+    merge: 'Fusionner les états', reload: 'Recharger', reloadText: 'L’état enregistré par l’autre fenêtre remplace celui de cette fenêtre. Les modifications non enregistrées de cette fenêtre sont abandonnées, sans possibilité d’annuler.', reloadOk: 'Abandonner les modifications et recharger',
+    keep: 'Enregistrer de nouveau', drop: 'Abandonner le dossier', dropText: 'L’état de cette fenêtre est abandonné. Le dossier n’existera plus, sans possibilité d’annuler.',
+    theirs: 'État de l’autre fenêtre', base: 'Dernier état commun',
+    toast: '« {title} » non enregistré : modifié ou supprimé dans une autre fenêtre. Ouvrir le dossier et choisir.', readFailed: 'L’état enregistré n’a pas pu être lu.',
+  },
   merge: {
     short: 'Fusionner', tip: 'Fusionner le fichier de projet d’une ou d’un collègue avec ce dossier', of: 'Fusionner un fichier de projet avec {title}',
     title: 'Fusionner un fichier de projet',
@@ -207,6 +217,7 @@ export default {
       '**Pas de fenêtre privée :** en navigation privée (Incognito, InPrivate), le navigateur supprime les données à la fermeture.',
       '**Les données du navigateur sont conservées :** la suppression des données de site, ou un navigateur qui les efface à la fermeture, fait perdre les dossiers.',
       '**Le fichier HTML reste au même endroit :** selon le navigateur, les données peuvent ne plus être disponibles si le fichier est déplacé, renommé ou remplacé à un autre endroit par une version plus récente.',
+      '**Plusieurs fenêtres :** chaque double-clic sur le fichier ouvre une fenêtre supplémentaire avec les mêmes données. Si une autre fenêtre a modifié le dossier entre-temps, l’outil n’écrase rien et l’indique sous la barre du dossier : [[neg.conflict.merge]] reprend les deux états, [[neg.conflict.reload]] abandonne les modifications de cette fenêtre. Tant qu’aucun choix n’est fait, l’état n’est pas enregistré. Travailler de préférence dans une seule fenêtre.',
     ],
     saveAdviceHead: 'Recommandation',
     saveAdvice: [

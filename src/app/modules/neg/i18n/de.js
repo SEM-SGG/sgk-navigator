@@ -29,7 +29,7 @@ const base = {
     },
     conf: { title: 'Vertraulich.', text: 'Dossiers bleiben im Browser dieses Geräts; nichts wird übertragen. Projektdateien und Word-Dokumente enthalten alle Inhalte, auch interne Positionen: wie Verhandlungsunterlagen der höchsten Einstufung behandeln.' },
     bar: { label: 'Aktives Dossier', all: 'Alle Dossiers' },
-    save: { saving: 'Wird gespeichert …', saved: 'Gespeichert {time}', stored: 'Gespeichert', error: 'Nicht gespeichert', errorTip: 'Speichern im Browser nicht möglich. Projektdatei exportieren, um Daten zu sichern.' },
+    save: { saving: 'Wird gespeichert …', saved: 'Gespeichert {time}', stored: 'Gespeichert', error: 'Nicht gespeichert', changed: 'Nicht gespeichert: in einem anderen Fenster geändert', deleted: 'Nicht gespeichert: in einem anderen Fenster gelöscht', errorTip: 'Speichern im Browser nicht möglich. Projektdatei exportieren, um Daten zu sichern.' },
     undo: {
       label: 'Rückgängig', none: 'Nichts rückgängig zu machen', tip: 'Rückgängig: {what}', done: 'Rückgängig gemacht: {what}',
       position: 'Position {id}', basis: 'Bezug {id}', bulk: 'Massenbearbeitung ({n} Zeilen)', cell: 'Zelle {id}', row: 'Zeile {id}', addRow: 'Zeile hinzugefügt',

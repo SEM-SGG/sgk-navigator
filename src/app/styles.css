@@ -872,6 +872,10 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .nsave.is-ok .ico { color: var(--success-text); }
 .nsave.is-error { color: var(--error-text); font-weight: 600; }
 .nsave.is-error .ico { color: var(--error-text); }
+/* Dossier in einem anderen Fenster geändert oder gelöscht (conflict.js) */
+.nconflict { flex: none; align-items: center; flex-wrap: wrap; padding-left: var(--space-xl); padding-right: var(--space-xl); }
+.nconflict > div:not(.neg-actions) { flex: 1 1 420px; min-width: 0; }
+.nconflict .neg-actions { margin: 0; }
 .nsave-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-subtle); }
 .nsave-dot.is-busy { background: var(--pending-text); }
 
@@ -1354,7 +1358,7 @@ h2.nsec-h .nsec-n:first-child { display: inline-flex; align-items: center; justi
 @media print {
   @page { size: A4; margin: 14mm; }
   body { font-size: 11pt; }
-  .update-bar, .modbar, .workbar, .app-head, .toc, .chron-side, .reader-tools, .panel, .toasts, .drawer, .drawer-scrim, .unit-actions, .hint, .unit-nav, .view-tools, .fixture-bar, .btn, .seg, .help-link, .blk-go { display: none !important; }
+  .update-bar, .modbar, .workbar, .nconflict, .app-head, .toc, .chron-side, .reader-tools, .panel, .toasts, .drawer, .drawer-scrim, .unit-actions, .hint, .unit-nav, .view-tools, .fixture-bar, .btn, .seg, .help-link, .blk-go { display: none !important; }
   .app { height: auto; display: block; }
   .view, .reader { overflow: visible !important; height: auto; display: block !important; }
   .view-read { display: block !important; }
