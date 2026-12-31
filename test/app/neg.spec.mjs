@@ -510,6 +510,7 @@ test('Import: Schritt «Prüfung» und Entscheide bleiben beim Wechsel in die Sy
   expect((await dossier(page)).rows).toHaveLength(6);
   await nav(page, `#/import?ds=${id}&ui=de`);
   await expect(page.locator('.nstepper .is-current')).toContainText('Datei');
+  await expect(page.locator('.nsave.is-ok')).toBeVisible(); // das verzögerte Speichern ist abgeschlossen
   expect(await tryReload(page)).toBeNull();
   expect(log.errors).toEqual([]);
 });
