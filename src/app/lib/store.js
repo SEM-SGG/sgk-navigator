@@ -34,6 +34,20 @@ export async function kvSet(key, value) {
   });
 }
 
+/** Wert im selben Vorgang lesen und ändern (fn(alt) -> neu), damit die Änderung eines anderen Fensters erhalten bleibt. Liefert den neuen Wert. */
+export async function kvUpdate(key, fn) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = store.get(key);
+    let next;
+    req.onsuccess = () => { next = fn(req.result); store.put(next, key); };
+    tx.oncomplete = () => resolve(next);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 // Ein zweites Fenster darf einen neueren Bibliotheksstand nicht unbemerkt überschreiben.
 export async function saveLibrary(revision, next) {
   const db = await open();

@@ -15,6 +15,7 @@ import { html } from 'htm/preact';
 import { DossierBar, ConfirmHost } from './ui.js';
 import { ByHost } from './by.js';
 import { MergeView } from './merge.js';
+import { ConflictBar } from './conflict.js';
 import { DelegationsView } from './deleg.js';
 import { ImpactView } from './impact.js';
 import { loadList, dossierStore, listStore } from './store.js';
@@ -41,7 +42,7 @@ export const negModule = {
     { id: 'zusammenfuehren', labelKey: 'neg.nav.zusammenfuehren', component: MergeView, hidden: true },
     { id: 'wirkung', labelKey: 'neg.nav.wirkung', component: ImpactView, hidden: true },
   ],
-  Bar: DossierBar,
+  Bar: ({ route }) => html`<${DossierBar} route=${route} /><${ConflictBar} route=${route} />`,
   Host: () => html`<${ConfirmHost} /><${ByHost} />`,
   init: loadList,
   /** Testzugang (window.__sgk.neg) */

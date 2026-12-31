@@ -28,7 +28,7 @@ const base = {
     },
     conf: { title: 'Confidentiel.', text: 'Les dossiers restent dans le navigateur de cet appareil ; rien n’est transmis. Les fichiers de projet et les documents Word contiennent l’ensemble des contenus, y compris les positions internes : les traiter comme des documents de négociation du plus haut niveau de classification.' },
     bar: { label: 'Dossier actif', all: 'Tous les dossiers' },
-    save: { saving: 'Enregistrement …', saved: 'Enregistré à {time}', stored: 'Enregistré', error: 'Non enregistré', errorTip: 'Enregistrement impossible dans ce navigateur. Exporter le fichier de projet pour sauvegarder les données.' },
+    save: { saving: 'Enregistrement …', saved: 'Enregistré à {time}', stored: 'Enregistré', error: 'Non enregistré', changed: 'Non enregistré : modifié dans une autre fenêtre', deleted: 'Non enregistré : supprimé dans une autre fenêtre', errorTip: 'Enregistrement impossible dans ce navigateur. Exporter le fichier de projet pour sauvegarder les données.' },
     undo: {
       label: 'Annuler', none: 'Rien à annuler', tip: 'Annuler : {what}', done: 'Annulé : {what}',
       position: 'position {id}', basis: 'référence {id}', bulk: 'modification groupée ({n} lignes)', cell: 'cellule {id}', row: 'ligne {id}', addRow: 'ligne ajoutée',
