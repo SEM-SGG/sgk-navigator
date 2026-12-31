@@ -171,7 +171,7 @@ export function DropZone({ accept, multiple, onFiles, label, hint, busy, id }) {
     <${Icon} name="upload" />
     <p>${label}</p>
     ${hint ? html`<p class="small muted">${hint}</p>` : null}
-    <input type="file" class="sr" id=${id} ref=${inp} accept=${accept} multiple=${multiple} disabled=${busy} onChange=${(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) onFiles(f); }} />
+    <input type="file" hidden id=${id} ref=${inp} accept=${accept} multiple=${multiple} disabled=${busy} onChange=${(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) onFiles(f); }} />
     <button type="button" class="btn btn-secondary" disabled=${busy} onClick=${() => inp.current.click()}><${Icon} name="file" />${t('neg.common.chooseFile')}</button>
   </div>`;
 }

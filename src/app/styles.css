@@ -448,12 +448,11 @@ mark { background: var(--highlight); color: inherit; padding: 0 1px; box-shadow:
 .legal-read { font-size: 17px; line-height: 1.7; max-width: calc(var(--size-margin-gutter) + 2.4em + var(--size-measure)); }
 .blocks { position: relative; }
 .blk { position: relative; display: grid; grid-template-columns: 2.4em minmax(0, 1fr); column-gap: .35em; padding: .3em 1.9em .3em calc(var(--size-margin-gutter) + var(--d) * 40px); margin: 0; border-radius: var(--radius-none); cursor: default; }
-.blk[role="button"] { cursor: pointer; }
-.blk[role="button"]:hover { background: var(--canvas-hover); }
-.blk[role="button"]:focus-visible { outline-offset: -2px; background: var(--canvas-hover); }
-.blk-go { position: absolute; right: .45em; top: .45em; color: var(--ink-muted); opacity: 0; transition: opacity var(--motion-fast); }
+.blk.is-clickable { cursor: pointer; }
+.blk.is-clickable:hover, .blk.is-clickable:has(> .blk-go:focus-visible) { background: var(--canvas-hover); }
+.btn-icon.blk-go { position: absolute; right: 0; top: 0; color: var(--ink-muted); opacity: 0; transition: opacity var(--motion-fast); user-select: none; }
 .blk-go .ico { width: 15px; height: 15px; }
-.blk[role="button"]:hover .blk-go, .blk[role="button"]:focus-visible .blk-go, .blk.is-sel .blk-go { opacity: 1; }
+.blk.is-clickable:hover .blk-go, .blk-go:focus-visible, .blk.is-sel .blk-go { opacity: 1; }
 .blk.is-sel { background: var(--highlight); }
 .blk .lbl { text-align: left; white-space: nowrap; font-family: var(--font-sans); font-size: .88em; padding-top: .1em; color: var(--ink-muted); }
 .blk.ty-heading { display: block; padding-top: 1em; }
@@ -1371,7 +1370,7 @@ h2.nsec-h .nsec-n:first-child { display: inline-flex; align-items: center; justi
   .cstep, .cmp-row { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
-.blk { scroll-margin-top: 220px; }
+.blk, .blk-go { scroll-margin-top: 220px; }
 
 /* Synopse: Spalte Position CH bleibt beim horizontalen Scrollen am rechten Rand sichtbar. */
 .syn-row > .syn-pos { position: sticky; right: 0; z-index: 2; background: var(--surface-1); box-shadow: -1px 0 0 var(--hairline); }
@@ -1624,7 +1623,7 @@ a.workbar-info .ico { width: 14px; height: 14px; }
   .view-read.has-panel .unit { padding-bottom: 65vh; }
   /* Exportmenü im Bogen: ganze Breite am unteren Rand, sonst ragt es aus dem Bild */
   .view-read.has-panel .panel .export-menu .menu-pop { position: fixed; top: auto; left: var(--space-md); right: var(--space-md); bottom: var(--space-md); min-width: 0; max-height: calc(100vh - 64px); overflow-y: auto; }
-  .blk { scroll-margin-top: var(--space-xs); }
+  .blk, .blk-go { scroll-margin-top: var(--space-xs); }
   .toolbar { gap: var(--space-sm) var(--space-md); }
   .toolbar > .field, .toolbar > .tool-cluster { max-width: 100%; }
   .tool-cluster { flex-wrap: wrap; }
@@ -1641,7 +1640,8 @@ a.workbar-info .ico { width: 14px; height: 14px; }
   .affected-s { display: inline; }
   .reader-tools .stagebar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-xxs); }
   .reader-tools .stagebar .stg { flex: none; }
-  .blk { padding-left: calc(var(--space-md) + var(--d) * 16px); padding-right: var(--space-md); grid-template-columns: 2.2em minmax(0, 1fr); }
+  .blk { padding-left: calc(var(--space-md) + var(--d) * 16px); padding-right: var(--space-lg); grid-template-columns: 2.2em minmax(0, 1fr); }
+  .btn-icon.blk-go { width: var(--space-lg); }
   .mark { width: 6px; }
   .mark-code { display: none; }
   .fns { margin-left: var(--space-md); }

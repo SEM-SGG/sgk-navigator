@@ -241,7 +241,7 @@ test('Schaltflächen: Form ohne Hover erkennbar, Mindestgrösse, Fokusring', asy
   expect(await tag.evaluate((e) => { const s = getComputedStyle(e); const r = e.getBoundingClientRect(); return [s.cursor, parseFloat(s.borderRadius) <= 2, s.boxShadow, s.borderStyle, r.height < 31]; })).toEqual(['auto', true, 'none', 'none', true]);
   // Anklickbarer Block: Hinweis über dem Text und Symbol bei Hover
   await expect(page.locator('.hint')).toBeVisible();
-  const blk = page.locator('.blk[role="button"]').nth(2);
+  const blk = page.locator('.blk.is-clickable').nth(2);
   await blk.hover();
   await page.waitForTimeout(300);
   expect(Number(await blk.locator('.blk-go').evaluate((e) => getComputedStyle(e).opacity))).toBeGreaterThan(0.9);

@@ -76,7 +76,7 @@ export function DossiersView({ route }) {
     <div class="toolbar nd-toolbar">
       <button type="button" class="btn btn-primary" id="btn-new-dossier" onClick=${() => setForm({ title: '', short: '', procedure: '' })} aria-expanded=${form ? 'true' : 'false'}><${Icon} name="plus" />${t('neg.dossiers.new')}</button>
       <button type="button" class="btn btn-tertiary" disabled=${busy} title=${t('neg.project.importTip')} onClick=${() => fileRef.current.click()}><${Icon} name="upload" />${t('neg.project.import')}</button>
-      <input type="file" class="sr" id="neg-project-file" accept=".json,application/json" ref=${fileRef} onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); }} />
+      <input type="file" hidden id="neg-project-file" accept=".json,application/json" ref=${fileRef} onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); }} />
       ${hasEmbeddedDemo() ? html`<button type="button" class="btn btn-tertiary" id="btn-demo" disabled=${busy} onClick=${() => setPicker(true)}><${Icon} name="book" />${t('neg.dossiers.demo')}</button>` : null}
     </div>
 
