@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { importDossier, validateDossier, setPosition, setDecision, sortedRows, latestCell, exportDossier } from '../../src/neg/model.js';
+import { importDossier, validateDossier, addConsultation, setPosition, setDecision, sortedRows, latestCell, exportDossier } from '../../src/neg/model.js';
 import { planMerge, applyMerge } from '../../src/neg/merge.js';
 import { importResponse } from '../../src/neg/consultation.js';
 import { addMeeting, setStance, addIntervention, updateIntervention, removeIntervention, setOutcome } from '../../src/neg/delegations.js';
@@ -232,4 +232,108 @@ test('Entscheide (resolutions): "theirs", "mine" und eigener Wert; danach keine 
   // Ergebnis zurück an beide: merge(Ergebnis, Ergebnis) idempotent, merge(Ergebnis, a) mit base=Ergebnis ohne Konflikte
   assert.equal(mergeDossiers(r.merged, r.merged).conflicts.length, 0);
   assert.equal(mergeDossiers(r.merged, r.merged, { base: r.merged }).conflicts.length, 0);
+});
+
+// ------------------------------------------------------------------ Konsultationsrunden: `created` ist die Identität
+const RK1 = '2026-12-01T08:00:00.000Z', RK2 = '2026-12-02T08:00:00.000Z';
+/** Beispiel-Dossier ohne Konsultationsrunde (Stand, bevor zwei Personen je ihre erste anlegen) */
+const NOROUND = { ...BASE, consultations: [], positions: {} };
+const NROWS = sortedRows(BASE).slice(0, 6).map((r) => r.id);
+/** eine Person legt ihre erste Runde an, verschickt sie, liest eine Rückmeldung ein, entscheidet und übernimmt sie in die Position */
+function withRound(d, { who, created, deadline, scope, office, title = 'Ämterkonsultation 1' }) {
+  const n = addConsultation(d, { title, created, deadline, scope, offices: [{ id: 'o1', ...office }] });
+  let x = { ...n.dossier, consultations: n.dossier.consultations.map((k) => (k.id === n.id ? { ...k, exports: [{ at: created, office: 'o1' }] } : k)) };
+  const p = { ...resp([scope[0]], who, null), consultationId: n.id };
+  x = importResponse(x, n.id, p, { office: 'o1', now: created, file: { name: `${who}.docx`, sha256: `sha-${who}` } }).dossier;
+  x = setPosition(x, scope[0], { text: `Position nach Rückmeldung ${who}` }, { at: created, by: who, source: `consultation:${n.id}` });
+  return setDecision(x, n.id, 'a1-1', { decision: 'accepted', reply: `Antwort ${who}`, at: created, by: who });
+}
+const BJ = { abbr: 'BJ', name: 'Bundesamt für Justiz' }, FP = { abbr: 'fedpol', name: 'Bundesamt für Polizei' };
+const roundA = (d = NOROUND, o = {}) => withRound(d, { who: 'AA', created: RK1, deadline: '2026-12-10', scope: NROWS.slice(0, 3), office: BJ, ...o });
+const roundB = (d = NOROUND, o = {}) => withRound(d, { who: 'BB', created: RK2, deadline: '2026-12-20', scope: NROWS.slice(3, 6), office: FP, ...o });
+const byCreated = (d, c) => d.consultations.filter((k) => k.created === c);
+const noId = (k) => { const x = { ...k }; delete x.id; return x; };
+/** beide Runden stehen je einmal und unverändert im Ergebnis; der Verlauf der Position nennt die richtige Runde */
+function assertBothRounds(m, a, b, msg) {
+  assert.equal(m.consultations.length, 2, `${msg}: zwei Runden`);
+  assert.equal(new Set(m.consultations.map((k) => k.id)).size, 2, `${msg}: verschiedene Ids`);
+  for (const [src, created] of [[a, RK1], [b, RK2]]) {
+    const want = byCreated(src, created)[0], got = byCreated(m, created);
+    assert.equal(got.length, 1, `${msg}: Runde ${created}`);
+    assert.deepEqual(noId(got[0]), noId(want), `${msg}: Runde ${created} unverändert (Stellen, Rückmeldungen, Entscheide, Frist, Umfang, Versand)`);
+    const hist = m.positions[want.scope[0]].history.filter((h) => /^consultation:/.test(h.source || ''));
+    assert.deepEqual(hist.map((h) => h.source), [`consultation:${got[0].id}`], `${msg}: Herkunft der Position`);
+  }
+  assert.deepEqual(validateDossier(m).errors, [], msg);
+}
+
+test('Zwei unabhängig angelegte Runden gleichen Titels bleiben zwei Runden (mit und ohne Stammdatei, beide Richtungen)', () => {
+  const a = roundA();
+  // andere Stelle und anderer Umfang; gleiche Stelle und gleicher Umfang
+  for (const b of [roundB(), roundB(NOROUND, { office: BJ }), roundB(NOROUND, { title: 'Zweite Ämterkonsultation' })]) for (const base of [null, NOROUND]) for (const [x, y, dir] of [[a, b, 'A mit B'], [b, a, 'B mit A']]) {
+    const msg = `${dir}, ${base ? 'mit' : 'ohne'} Stammdatei`;
+    const r = mergeDossiers(x, y, { base });
+    assert.deepEqual(r.conflicts.map((c) => c.path), [], `${msg}: kein Konflikt`);
+    assert.equal(r.merged.consultations[0].id, 'k1', `${msg}: mein Stand behält seine Id`);
+    assert.equal(r.merged.consultations[0].created, x.consultations[0].created);
+    assertBothRounds(r.merged, a, b, msg);
+  }
+});
+
+test('Runden: nochmaliges Zusammenführen und Rückgabe an die andere Person erzeugen keine weitere Runde und keine Konflikte', () => {
+  const a = roundA(), b = roundB();
+  for (const base of [null, NOROUND]) {
+    const ab = mergeDossiers(a, b, { base }).merged;
+    const back = mergeDossiers(b, ab, { base }).merged;                 // Rückgabe an B, dessen Runde k1 heisst
+    // jeder Stand mit jedem, dazu der gemeinsame Stand als Stammdatei
+    const all = { a, b, ab, back };
+    for (const [nx, x] of Object.entries(all)) for (const [ny, y] of Object.entries(all)) {
+      if (nx === ny || (nx === 'a' && ny === 'b') || (nx === 'b' && ny === 'a')) continue;
+      const r = mergeDossiers(x, y, { base });
+      const msg = `${nx} mit ${ny}, ${base ? 'mit' : 'ohne'} Stammdatei`;
+      assert.deepEqual(r.conflicts.map((c) => c.path), [], msg);
+      assertBothRounds(r.merged, a, b, msg);
+      if (nx === 'ab' || nx === 'back') assert.ok(diffDossiers(x, r.merged).same, `${msg}: nichts Neues`);
+    }
+  }
+});
+
+test('Runden mit Stammdatei, in der dieselbe Runde eine andere Id trägt: Änderungen und Löschungen treffen die richtige Runde', () => {
+  const a = roundA(), b = roundB();
+  const ab = mergeDossiers(a, b).merged;                                // k1 = A, k2 = B
+  const back = mergeDossiers(b, ab).merged;                             // k1 = B, A unter anderer Id
+  const idB = byCreated(ab, RK2)[0].id;
+  const ab2 = setDecision(ab, idB, 'a1-1', { decision: 'rejected', reply: 'neu entschieden', at: T1, by: 'AA' });
+  const r = mergeDossiers(back, ab2, { base: ab });
+  assert.deepEqual(r.conflicts.map((c) => c.path), []);
+  assert.equal(r.merged.consultations.length, 2);
+  assert.equal(byCreated(r.merged, RK2)[0].decisions['a1-1'].reply, 'neu entschieden');
+  assert.equal(byCreated(r.merged, RK1)[0].decisions['a1-1'].reply, 'Antwort AA');
+  // A löscht die Runde von B
+  const del = mergeDossiers(back, { ...ab, consultations: ab.consultations.filter((k) => k.id !== idB) }, { base: ab });
+  assert.deepEqual(del.conflicts.map((c) => c.path), []);
+  assert.deepEqual(del.merged.consultations.map((k) => k.created), [RK1]);
+  // Runde der Stammdatei gelöscht und eine neue angelegt, die wieder k1 heisst: die neue ist nicht die alte
+  const neu = roundB({ ...a, consultations: [] });
+  for (const [x, y] of [[neu, a], [a, neu]]) {
+    const n = mergeDossiers(x, y, { base: a });
+    assert.deepEqual(n.conflicts.map((c) => c.path), []);
+    assert.deepEqual(n.merged.consultations.map(noId), neu.consultations.map(noId));
+  }
+});
+
+test('Dieselbe Runde (gleiches created) mit anderem Titel oder anderer Frist bleibt eine Runde mit Konflikt; ohne created wie bisher', () => {
+  const a = roundA();
+  const edit = (d, patch) => ({ ...d, consultations: d.consultations.map((k) => ({ ...k, ...patch })) });
+  for (const [pa, pb] of [[{ title: 'Titel A' }, { title: 'Titel B' }], [{ deadline: '2027-01-10' }, { deadline: '2027-01-20' }]]) for (const base of [null, a]) {
+    const r = mergeDossiers(edit(a, pa), edit(a, pb), { base });
+    assert.deepEqual(r.conflicts.map((c) => c.path), ['consultations/k1']);
+    assert.equal(r.merged.consultations.length, 1);
+  }
+  // ohne created auf beiden Seiten: gleiche Id = dieselbe Runde, Kopf im Konflikt
+  const o = edit(a, { created: undefined });
+  const r = mergeDossiers(o, edit(o, { title: 'Titel B' }));
+  assert.deepEqual(r.conflicts.map((c) => c.path), ['consultations/k1']);
+  assert.equal(r.merged.consultations.length, 1);
+  assert.deepEqual(mergeDossiers(o, o).merged.consultations, o.consultations);
 });
