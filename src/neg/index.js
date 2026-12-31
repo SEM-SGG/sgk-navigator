@@ -15,7 +15,7 @@
 export {
   SCHEMA, DEFAULT_TRACKS, STANCES, PRIORITIES, DECISIONS, DOC_KINDS, CLASSIFICATIONS,
   createDossier, exportDossier, importDossier, validateDossier, docsByDate, sortedRows, cellsOf, latestCell,
-  setPosition, defaultBasis, addConsultation, findConsultation, setDecision,
+  setPosition, defaultBasis, addConsultation, deleteConsultation, consultationSeq, keepConsultationSeq, findConsultation, setDecision,
 } from './model.js';
 // Import
 export { detectDocument } from './detect.js';

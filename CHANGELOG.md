@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31 (31. Dezember 2026)
+## 2026.12.31-2 (31. Dezember 2026)
 
 - In «Lesen» ist der Wortlaut für Screenreader neu als Text ausgezeichnet. Bisher war der ganze Absatz eine Schaltfläche mit dem Namen «Chronologie anzeigen», der den Wortlaut überdeckte. Neu ist das Uhrsymbol rechts im Absatz die Schaltfläche; mit der Tabulatortaste steuerst du sie an, mit Enter öffnest du die Chronologie. Der Klick auf den Absatz funktioniert wie bisher.
 - Die Tabulatortaste hält nicht mehr auf unsichtbaren Datei-Feldern in «Aktualisieren» und im Modul Verhandlung. Die Schaltflächen zur Dateiauswahl bleiben.
@@ -13,6 +13,20 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Dans « Lecture », le texte des dispositions est désormais déclaré comme texte pour les lecteurs d’écran. Jusqu’ici, tout le paragraphe était un bouton nommé « afficher la chronologie », qui masquait le texte. Désormais, le bouton est l’horloge à droite du paragraphe : l’atteindre avec la touche de tabulation, puis ouvrir la chronologie avec Entrée. Le clic sur le paragraphe fonctionne comme avant.
 - La touche de tabulation ne s’arrête plus sur des champs de fichier invisibles dans « Mise à jour » et dans le module Négociation. Les boutons de choix de fichier restent.
 - Dans « Info », le tableau des actes peut être déplacé avec les touches fléchées sur les écrans étroits.
+
+## 2026.12.31 (31. Dezember 2026)
+
+- Modul Verhandlung, Konsultation: Die Antwort an eine Stelle bleibt bei ihrer Bemerkung. Bisher konnte sie mit gesetztem Filter, zum Beispiel «unbearbeitet», im Feld der nächsten Bemerkung erscheinen und dort gespeichert werden. Prüfe Antworten, die du mit einem Filter erfasst hast.
+- Die Antwort eines Sammelentscheids steht sofort in allen gewählten Bemerkungen und wird beim Durchgehen der Felder nicht mehr mit dem alten Text überschrieben.
+- Beim Wechsel der Konsultationsrunde beginnen die Auswahl der Bemerkungen und die Liste der noch nicht zugeordneten Rückmeldungen neu.
+- Nach dem Löschen einer Konsultationsrunde lässt sich wieder eine neue anlegen. Jede Runde erhält eine eigene Nummer, die auch nach dem Löschen nicht wieder vergeben wird. Gelingt das Anlegen nicht, erscheint eine Meldung.
+
+### Français
+
+- Module Négociation, consultation : la réponse à un office reste attachée à sa remarque. Jusqu’ici, avec un filtre actif, par exemple « non traitées », elle pouvait apparaître dans le champ de la remarque suivante et y être enregistrée. Les réponses saisies avec un filtre sont à vérifier.
+- La réponse d’une décision groupée apparaît immédiatement dans toutes les remarques sélectionnées et n’est plus remplacée par l’ancien texte lorsque l’on parcourt les champs.
+- Lors du changement de tour de consultation, la sélection des remarques et la liste des réponses non encore attribuées sont remises à zéro.
+- Après la suppression d’un tour de consultation, il est de nouveau possible d’en créer un. Chaque tour reçoit son propre numéro, qui n’est pas réattribué après une suppression. Si la création échoue, un message s’affiche.
 
 ## 2026.12.30 (30. Dezember 2026)
 

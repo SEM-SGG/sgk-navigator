@@ -451,6 +451,181 @@ test('Konsultation: Runde anlegen, Word exportieren (gültiges ZIP), Rückmeldun
 });
 
 // ------------------------------------------------------------------ Ausgaben und Druckansichten
+/**
+ * Beispiel-Dossier mit zwei offenen Runden als Projektdatei laden. Runde k1: fünf Bemerkungen in drei Zeilen (zwei in der ersten),
+ * drei nicht zuordenbare Texte, davon zwei gleichlautend. Runde k2: gleiche Bemerkungen, also gleiche Ids wie in k1.
+ */
+async function loadRounds(page, name, change = () => {}) {
+  const d = JSON.parse(readFileSync(join(ROOT, 'data/neg-demo-screening.json'), 'utf8'));
+  const k = d.consultations[0];
+  const item = (id, row) => ({ id, row, comment: 'Bemerkung ' + id, proposal: '', source: 'cell' });
+  const [r1, r2, r3] = d.rows.filter((r) => k.scope.includes(r.id)).sort((a, b) => a.order - b.order).map((r) => r.id);
+  Object.assign(k, { title: 'Runde eins', decisions: {}, responses: [
+    { ...k.responses[0], items: [item('a1-1', r1), item('a1-2', r2), item('a1-3', r3)], unmatched: [] },
+    { ...k.responses[1], items: [item('a2-1', r1), item('a2-2', r2)], unmatched: ['Gleicher Text', 'Anderer Text', 'Gleicher Text'] },
+  ] });
+  d.consultations.push({ ...structuredClone(k), id: 'k2', title: 'Runde zwei' });
+  d.id = 'd-runden';
+  change(d);
+  const f = join(OUT, name + '.json');
+  writeFileSync(f, JSON.stringify(d));
+  await nav(page, '#/dossiers?ui=de');
+  await page.setInputFiles('#neg-project-file', f);
+  await page.waitForSelector('.syn-row:not(.syn-headrow)');
+  return d.id;
+}
+const decisionsOf = async (page, kid = 'k1') => (await dossier(page)).consultations.find((x) => x.id === kid).decisions;
+const itemOf = (page, id) => page.locator('.nitem').filter({ has: page.getByText('Bemerkung ' + id, { exact: true }) });
+
+test('Konsultation: Antwort und Entscheid mit Filter «unbearbeitet» gehen nicht auf die nächste Bemerkung über', async ({ page }) => {
+  const log = await open(page);
+  const id = await loadRounds(page, 'runden-filter');
+  await nav(page, `#/konsultation?ds=${id}&nk=k1&nkt=agg&nkf=open&ui=de`);
+  const items = page.locator('.nitem');
+  await expect(items).toHaveCount(5);
+  // Einmal bleibt die Zeile bestehen (zweite Bemerkung folgt), einmal fällt sie ganz weg
+  for (const left of [4, 3]) {
+    const text = 'Antwort zu Bemerkung ' + (5 - left);
+    await items.first().locator('textarea').fill(text);
+    await items.first().locator('.nitem-sel').focus();   // wie beim Klick: Das Textfeld verliert den Fokus vor dem Entscheid
+    await items.first().locator('.nitem-sel').selectOption('accepted');
+    await expect(items).toHaveCount(left);
+    const next = items.first().locator('textarea');
+    await expect(next).toHaveValue('');
+    const before = await decisionsOf(page);
+    expect(Object.values(before).filter((x) => x.decision === 'accepted' && x.reply === text)).toHaveLength(1);
+    await next.focus();
+    await page.keyboard.press('Tab');
+    await expect(next).not.toBeFocused();
+    expect(await decisionsOf(page)).toEqual(before);
+  }
+  const all = await decisionsOf(page);
+  expect(Object.keys(all).sort()).toEqual(['a1-1', 'a2-1']);
+  expect(log.errors).toEqual([]);
+});
+
+test('Konsultation: Antwort des Sammelentscheids steht in allen Feldern, Durchgehen mit Tab ändert nichts', async ({ page }) => {
+  const log = await open(page);
+  const id = await loadRounds(page, 'runden-sammel', (d) => { d.consultations[0].decisions = { 'a1-1': { decision: 'partly', reply: 'Alte Antwort', at: '2026-11-12T12:00:00.000Z', applied: false } }; });
+  await nav(page, `#/konsultation?ds=${id}&nk=k1&nkt=agg&ui=de`);
+  const fields = page.locator('.nitem textarea');
+  await expect(fields).toHaveCount(5);
+  await expect(itemOf(page, 'a1-1').locator('textarea')).toHaveValue('Alte Antwort');
+  await page.locator('.nbulk input[type=checkbox]').check();
+  await page.selectOption('#agg-bulk-dec', 'noted');
+  await page.fill('.nbulk-reply', 'Gemeinsame Antwort');
+  await page.locator('#agg-bulk-apply').click();
+  await expect(page.locator('.nitem.ni-noted')).toHaveCount(5);
+  const before = await decisionsOf(page);
+  expect(Object.values(before).map((x) => x.reply)).toEqual(Array(5).fill('Gemeinsame Antwort'));
+  for (let i = 0; i < 5; i++) {
+    await expect(fields.nth(i)).toHaveValue('Gemeinsame Antwort');
+    await fields.nth(i).focus();
+    await page.keyboard.press('Tab');
+    await expect(fields.nth(i)).not.toBeFocused();
+  }
+  expect(await decisionsOf(page)).toEqual(before);
+  // Getippter Text bleibt, wenn unmittelbar danach der Entscheid im Auswahlfeld wechselt; Rückgängig zeigt wieder den alten Text
+  const a = itemOf(page, 'a1-2');
+  await a.locator('textarea').fill('Eigene Antwort');
+  await a.locator('.nitem-sel').focus();
+  await a.locator('.nitem-sel').selectOption('rejected');
+  await expect(a.locator('textarea')).toHaveValue('Eigene Antwort');
+  expect((await decisionsOf(page))['a1-2']).toMatchObject({ decision: 'rejected', reply: 'Eigene Antwort' });
+  const undo = page.locator('.dbar button', { hasText: 'Rückgängig' });
+  await undo.click();
+  await undo.click();
+  await expect(a.locator('textarea')).toHaveValue('Gemeinsame Antwort');
+  expect(await decisionsOf(page)).toEqual(before);
+  expect(log.errors).toEqual([]);
+});
+
+test('Konsultation: Wechsel der Runde setzt Auswahl und pendente Rückmeldungen zurück', async ({ page }) => {
+  const log = await open(page);
+  const id = await loadRounds(page, 'runden-wechsel');
+  await nav(page, `#/konsultation?ds=${id}&nk=k1&ui=de`);
+  // Neutrales Word-Dokument ohne Stelle: Die Rückmeldung wartet auf die Zuordnung
+  const neutral = await download(page, () => page.locator('#cons-word').click());
+  const row = rowsWithId(docxXml(neutral.bytes))[0].id;
+  const f = join(OUT, 'Antwort_ohne_Stelle.docx');
+  writeFileSync(f, editDocx(neutral.bytes, (c) => { c.set('word/document.xml', fillCell(c.get('word/document.xml'), row, 4, 'Ohne Stelle.')); }));
+  await page.setInputFiles('#cons-response-files', f);
+  await expect(page.locator('.npend-list li')).toHaveCount(1);
+  await page.selectOption('#cons-round', 'k2');
+  await expect(page).toHaveURL(/nk=k2/);
+  await settle(page);
+  await expect(page.locator('.npend-list li')).toHaveCount(0);
+  // Auswahl in der Übersicht der Entscheide: gleiche Ids der Bemerkungen in beiden Runden
+  await nav(page, `#/konsultation?ds=${id}&nk=k1&nkt=agg&ui=de`);
+  await page.locator('.nbulk input[type=checkbox]').check();
+  await expect(page.locator('.nitem.is-sel')).toHaveCount(5);
+  await nav(page, `#/konsultation?ds=${id}&nk=k2&nkt=agg&ui=de`);
+  await expect(page.locator('.nitem')).toHaveCount(5);
+  await expect(page.locator('.nitem.is-sel')).toHaveCount(0);
+  await expect(page.locator('#agg-bulk-apply')).toBeDisabled();
+  expect(log.errors).toEqual([]);
+});
+
+test('Konsultation: nicht zuordenbare Texte behalten ihre eigene Zeilenwahl, auch gleichlautende', async ({ page }) => {
+  const log = await open(page);
+  const id = await loadRounds(page, 'runden-zuordnen');
+  await nav(page, `#/konsultation?ds=${id}&nk=k1&ui=de`);
+  const li = page.locator('.nun-item');
+  await expect(li).toHaveCount(3);
+  const [r1, r2] = (await dossier(page)).consultations[0].scope;
+  await li.nth(0).locator('select').selectOption(r1);
+  await li.nth(2).locator('select').selectOption(r2);
+  await li.nth(0).locator('button').click();
+  await expect(li).toHaveCount(2);
+  await expect(li.nth(0)).toContainText('Anderer Text');
+  await expect(li.nth(0).locator('select')).toHaveValue('');
+  await expect(li.nth(1)).toContainText('Gleicher Text');
+  await expect(li.nth(1).locator('select')).toHaveValue(r2);
+  const k = (await dossier(page)).consultations[0];
+  expect(k.responses[1].items.slice(-1)[0]).toMatchObject({ row: r1, comment: 'Gleicher Text' });
+  expect(log.errors).toEqual([]);
+});
+
+test('Konsultation: nach dem Löschen oder Rückgängigmachen einer Runde entsteht eine neue mit eigener Id', async ({ page }) => {
+  const log = await open(page);
+  const id = await loadRounds(page, 'runden-loeschen');
+  await nav(page, `#/konsultation?ds=${id}&nk=k1&ui=de`);
+  await page.locator('.nround-acts button', { hasText: 'Runde löschen' }).click();
+  await page.locator('.modal .btn-danger').click();
+  await expect(page.locator('#cons-round option')).toHaveCount(1);
+  const ids = async () => (await dossier(page)).consultations.map((k) => k.id);
+  const create = async () => {
+    await page.locator('#cons-new').click();
+    const title = await page.locator('#round-title').inputValue();
+    await page.locator('#round-create').click();
+    await expect(page.locator('#round-create')).toHaveCount(0);
+    await expect(page.locator('#cons-round option:checked')).toHaveText(title);
+    return title;
+  };
+  expect(await create()).toBe('Ämterkonsultation 3');
+  expect(await ids()).toEqual(['k2', 'k3']);
+  await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
+  await expect.poll(ids).toEqual(['k2']);
+  await nav(page, `#/konsultation?ds=${id}&nk=k2&ui=de`);
+  await create();
+  expect(await ids()).toEqual(['k2', 'k4']);
+  expect(log.errors).toEqual([]);
+});
+
+for (const [ui, msg] of [['de', 'Runde konnte nicht angelegt werden'], ['fr', 'Impossible de créer le tour']]) {
+  test(`Konsultation: scheitert das Anlegen einer Runde, erscheint eine Meldung und der Dialog bleibt offen (${ui})`, async ({ page }) => {
+    await open(page);
+    // Höchste darstellbare Nummer: Die nächste Id lässt sich nicht mehr bilden
+    const id = await loadRounds(page, 'runden-fehler-' + ui, (d) => { d.consultations[1].id = 'k9007199254740992'; });
+    await nav(page, `#/konsultation?ds=${id}&nk=k1&ui=${ui}`);
+    await page.locator('#cons-new').click();
+    await page.locator('#round-create').click();
+    await expect(page.locator('.toast-error')).toContainText(msg);
+    await expect(page.locator('#round-create')).toBeVisible();
+    expect((await dossier(page)).consultations).toHaveLength(2);
+  });
+}
+
 test('Briefing und Konsultationsbericht als Word; Druckansichten als PDF (Druckmedien)', async ({ page }) => {
   test.setTimeout(240000);
   const log = await open(page);
