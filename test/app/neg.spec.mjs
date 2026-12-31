@@ -924,6 +924,65 @@ test('Konsultation: Wechsel der Runde setzt Auswahl und pendente Rückmeldungen 
   expect(log.errors).toEqual([]);
 });
 
+// Zwei Personen haben je eine Runde k1 angelegt; nach dem Zusammenführen heisst jene der anderen Person k2. Ihr Word-Dokument trägt k1.
+for (const { ui, old, texts } of [
+  { ui: 'de', old: false, texts: ['Diese Rückmeldung gehört nach ihren Angaben zur Runde «Ämterkonsultation 1 (Nr. 2, Frist 4. Dezember 2026)»', 'In «Ämterkonsultation 1 (Nr. 2, Frist 4. Dezember 2026)» einlesen', 'Trotzdem hier einlesen'] },
+  { ui: 'de', old: true, texts: ['Diese Rückmeldung gehört nach ihren Angaben zur Runde «Ämterkonsultation 1 (Nr. 2, Frist 4. Dezember 2026)»', 'In «Ämterkonsultation 1 (Nr. 2, Frist 4. Dezember 2026)» einlesen', 'Trotzdem hier einlesen'] },
+  { ui: 'fr', old: true, texts: ['cette réponse appartient au tour', 'Importer dans', 'Importer quand même ici'] },
+]) {
+  test(`Konsultation: Rückmeldung aus einer umnummerierten Runde wartet mit Hinweis auf die richtige Runde (${ui}, ${old ? 'altes' : 'neues'} Dokument)`, async ({ page }) => {
+    const log = await open(page);
+    const name = `runden-falsch-${ui}-${old ? 'alt' : 'neu'}`;
+    const id = await loadRounds(page, name, (d) => {
+      const [a, b] = d.consultations;
+      Object.assign(a, { title: 'Ämterkonsultation 1', created: '2026-11-12T08:00:00.000Z', responses: [], offices: [{ id: 'o1', abbr: 'BJ', name: 'Bundesamt für Justiz' }] });
+      Object.assign(b, { title: 'Ämterkonsultation 1', created: '2026-11-12T09:30:00.000Z', responses: [], offices: [{ id: 'o1', abbr: 'fedpol', name: 'Bundesamt für Polizei' }] });
+    });
+    await nav(page, `#/konsultation?ds=${id}&nk=k2&ui=${ui}`);
+    await page.locator('.nround .menu > button').click();
+    const doc = await download(page, () => page.getByRole('menuitem', { name: /^fedpol/ }).click());
+    const row = rowsWithId(docxXml(doc.bytes))[0].id;
+    const f = join(OUT, name + '.docx');
+    writeFileSync(f, editDocx(doc.bytes, (c) => {
+      c.set('word/document.xml', fillCell(c.get('word/document.xml'), row, 4, 'fedpol: Vorbehalt.').replace(/\[k2\]/g, '[k1]'));
+      let p = c.get('docProps/custom.xml').replace('<vt:lpwstr>k2<', '<vt:lpwstr>k1<');
+      if (old) p = p.replace(/<property [^>]*name="(?:sgkConsultationCreated|sgkOfficeAbbr|sgkOfficeName)">[\s\S]*?<\/property>/g, '');
+      c.set('docProps/custom.xml', p);
+      c.set('word/footer1.xml', c.get('word/footer1.xml').replace(/ k2 /, ' k1 '));
+    }));
+    const responses = async () => (await dossier(page)).consultations.map((k) => k.responses.map((r) => `${k.offices.find((o) => o.id === r.office).abbr}: ${r.items.length}`));
+    // Falsche Runde: nichts abgelegt, Hinweis mit der richtigen Runde
+    await nav(page, `#/konsultation?ds=${id}&nk=k1&ui=${ui}`);
+    await page.setInputFiles('#cons-response-files', f);
+    const li = page.locator('.npend-list li');
+    await expect(li.or(page.locator('.nprogt .nrecv'))).toHaveCount(1);
+    expect(await responses()).toEqual([[], []]);
+    await expect(li).toHaveCount(1);
+    for (const x of texts) await expect(li).toContainText(x);
+    // Gleiche Titel sind in der Auswahl unterscheidbar
+    const options = await page.locator('#cons-round option').allTextContents();
+    expect(new Set(options).size).toBe(2);
+    await expect(li).toContainText(/Nr\. 2|n° 2/);
+    await li.locator('select').selectOption('o1');
+    await expect(li.locator('button', { hasText: texts[2] })).toBeEnabled();
+    // Ein Klick liest sie in der richtigen Runde ein
+    await li.locator('.npend-there').click();
+    await expect(li).toHaveCount(0);
+    await expect.poll(responses).toEqual([[], ['fedpol: 1']]);
+    // Direkt in der richtigen Runde: ohne Hinweis und ohne Rückfrage
+    await page.locator('.dbar button', { hasText: ui === 'fr' ? 'Annuler' : 'Rückgängig' }).click();
+    await expect.poll(responses).toEqual([[], []]);
+    await closeToasts(page);
+    await nav(page, `#/konsultation?ds=${id}&nk=k2&ui=${ui}`);
+    await page.setInputFiles('#cons-response-files', f);
+    await expect.poll(responses).toEqual([[], ['fedpol: 1']]);
+    await expect(page.locator('.toast-success')).toHaveCount(1);
+    await expect(page.locator('.toast-warning')).toHaveCount(0);
+    await expect(li).toHaveCount(0);
+    expect(log.errors).toEqual([]);
+  });
+}
+
 test('Konsultation: nicht zuordenbare Texte behalten ihre eigene Zeilenwahl, auch gleichlautende', async ({ page }) => {
   const log = await open(page);
   const id = await loadRounds(page, 'runden-zuordnen');

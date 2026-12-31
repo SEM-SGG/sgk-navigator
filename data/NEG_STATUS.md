@@ -65,7 +65,8 @@ Die Prüfmaske sollte für jede mehrdeutige Zeile einen Entscheid (`rows[idx].ro
 | `setDecision(d, kId, itemId, { decision, reply, applied }) -> d` | stabil |
 | `consultationRows(d, kId, { otherTracks? })` (Daten für Druck-/Leseversion) | stabil |
 | `buildConsultationDocx(d, kId, { office?, lang?, otherTracks? }) -> Uint8Array` | stabil |
-| `parseConsultationDocx(bytes) -> { consultationId, dossierId, office, items:[{rowId,comment,proposal,proposalHtml?,source,author?}], general, unmatched:[{text,…}], warnings }` | stabil |
+| `parseConsultationDocx(bytes) -> { consultationId, dossierId, office, items:[{rowId,comment,proposal,proposalHtml?,source,author?}], general, unmatched:[{text,…}], round:{created,meta}, rows:[rowId], warnings }` | stabil |
+| `matchResponse(d, kId, parsed) -> { ask, reason:"other-round"\|"unknown-round"\|"office"\|null, round, office, note }` (Runde und Stelle einer Rückmeldung; `ask`: zuerst die Person entscheiden lassen) | stabil |
 | `importResponse(d, kId, parsed, { office?, file?, now? }) -> { dossier, responseId, warnings }` | stabil |
 | `aggregateConsultation(d, kId) -> { consultation, rows:[{rowId,num,label,items:[{responseId,itemId,office,comment,proposal,source,decision,reply,applied}],counts,position}], offices:[{id,abbr,name,responded,items,decided}], stats, general, unmatched }` | stabil |
 | `buildPositionDocx(d, { variant:"briefing"\|"full"\|"consultation-report", lang?, rows?, filter?:{stance?,priority?,onlyOpen?,stale?,withPosition?,group?}, sort?, consultationId? }) -> Uint8Array` | stabil |
@@ -210,7 +211,7 @@ Reihenfolge der Dokumente im Array ist die Importreihenfolge; zeitlich sortieren
 - Prüfmaske: `plan.rows` mit `match` ≠ "matched" zeigen (Kandidaten mit `score`/`reason`), ausserdem `labelSource:"derived"` kennzeichnen,
   `plan.missing` (Zeilen, die in der neuen Fassung fehlen) anzeigen, `plan.doc.warnings` oben ausgeben.
 - Typische Warnungscodes: `strike-detected`, `colors-not-read`, `no-table`, `no-header`, `row-without-number`, `column-unknown`, `footnote-unattached`,
-  `tracked-changes`, `colored-text`, `auto-numbering`, `ambiguous-as-new`, `round-mismatch`, `dossier-mismatch`, `office-added`, `roles-guessed`.
+  `tracked-changes`, `colored-text`, `auto-numbering`, `ambiguous-as-new`, `round-mismatch`, `office-mismatch`, `dossier-mismatch`, `office-added`, `roles-guessed`.
 - Status `agreed|provisional|open` je Zelle (Farbe) und je Zeile (`rowStatus`).
 - Leseversion (PDF) der Konsultation: Daten aus `consultationRows`; Briefing-Druck aus `positionRows`/`positionStats`.
 

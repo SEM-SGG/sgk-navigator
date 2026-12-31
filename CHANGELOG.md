@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-5 (31. Dezember 2026)
+## 2026.12.31-6 (31. Dezember 2026)
 
 - Modul Verhandlung, Projektdateien zusammenführen: Haben zwei Personen unabhängig voneinander je eine Konsultationsrunde angelegt, bleiben es zwei Runden, auch bei gleichem Titel. Bisher vermischte das Zusammenführen die Rückmeldungen und Entscheide in einer Runde; Frist, Grundlage und Versandliste der anderen Runde gingen verloren. Prüfe Runden, die du mit einer früheren Version zusammengeführt hast.
 - Wird dieselbe Datei nochmals zusammengeführt oder der gemeinsame Stand zurückgegeben, entsteht keine zweite Kopie einer Runde.
@@ -11,6 +11,18 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 
 - Module Négociation, fusion de fichiers de projet : lorsque deux personnes ont créé chacune de leur côté un tour de consultation, les deux tours restent distincts, même s’ils portent le même titre. Jusqu’ici, la fusion mélangeait les réponses et les décisions dans un seul tour ; le délai, la base et la liste d’envoi de l’autre tour étaient perdus. Les tours fusionnés avec une version antérieure sont à vérifier.
 - Fusionner à nouveau le même fichier ou reprendre l’état commun ne crée pas de copie d’un tour.
+
+## 2026.12.31-5 (31. Dezember 2026)
+
+- Modul Verhandlung, Konsultation: Eine Word-Rückmeldung landet nicht mehr unbemerkt in der falschen Runde oder bei der falschen Stelle. Das konnte geschehen, wenn nach dem Zusammenführen zweier Dossiers eine Runde eine neue Nummer trug. Gehört die Datei zu einer anderen Runde, nennt das Tool diese Runde und liest die Datei erst nach deinem Entscheid ein. Hast du Dossiers mit Konsultationsrunden zusammengeführt, prüfe die danach eingelesenen Rückmeldungen.
+- Neue Word-Dokumente tragen dafür eine eindeutige Kennung der Runde. Bereits verschickte Dokumente lassen sich weiterhin einlesen; das Tool vergleicht bei ihnen Titel, Frist, Stelle, Grundlage und Umfang. Stimmen alle diese Angaben in zwei Runden überein, kann es sie nicht unterscheiden.
+- Konsultationsrunden mit gleichem Titel stehen in der Auswahl mit Nummer und Frist.
+
+### Français
+
+- Module Négociation, consultation : une réponse Word n’est plus classée à votre insu dans le mauvais tour ou sous le mauvais office. Cela pouvait se produire lorsqu’un tour avait reçu un nouveau numéro après la fusion de deux dossiers. Si le fichier appartient à un autre tour, l’outil indique ce tour et n’importe le fichier qu’après votre décision. Si vous avez fusionné des dossiers contenant des tours de consultation, vérifiez les réponses importées depuis.
+- Les nouveaux documents Word portent à cet effet un identifiant unique du tour. Les documents déjà envoyés peuvent toujours être importés ; l’outil compare alors le titre, le délai, l’office, la base et l’étendue. Si toutes ces indications sont identiques dans deux tours, il ne peut pas les distinguer.
+- Les tours de consultation portant le même titre sont affichés avec leur numéro et leur délai dans la liste de choix.
 
 ## 2026.12.31-4 (31. Dezember 2026)
 

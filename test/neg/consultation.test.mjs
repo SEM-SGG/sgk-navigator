@@ -6,6 +6,7 @@ import { parseXml } from '../../src/neg/xml.js';
 import { createDossier, setPosition, addConsultation, setDecision } from '../../src/neg/model.js';
 import { planMerge, applyMerge } from '../../src/neg/merge.js';
 import { buildConsultationDocx, parseConsultationDocx, importResponse, aggregateConsultation, consultationRows } from '../../src/neg/consultation.js';
+import * as KONS from '../../src/neg/consultation.js';
 import { buildPositionDocx } from '../../src/neg/outputs.js';
 import { editDocx, fillCell, trackChange, addComment, deleteRow, moveRowToEnd, fillGeneral, hasSoffice, soffice, rowsWithId } from './helpers.mjs';
 
@@ -159,4 +160,138 @@ test('consultationRows liefert Daten für Druckansicht', () => {
   assert.match(rows[1].diffHtml, /<ins>without delay<\/ins>/);
   assert.equal(rows[1].position.stance, 'support-with-changes');
   assert.equal(rows[0].others[0].track, 'council');
+});
+
+// ------------------------------------------------------------------ Rückmeldung und Runde
+
+/** Word-Dokument, wie es vor der Kennung der Runde verschickt wurde (nur Nummer der Runde und Id der Stelle) */
+const oldDoc = (bytes) => editDocx(bytes, (c) => c.set('docProps/custom.xml', c.get('docProps/custom.xml').replace(/<property [^>]*name="(?:sgkConsultationCreated|sgkOfficeAbbr|sgkOfficeName)">[\s\S]*?<\/property>/g, '')));
+const BJ = { abbr: 'BJ', name: 'Bundesamt für Justiz' }, FEDPOL = { abbr: 'fedpol', name: 'Bundesamt für Polizei' };
+
+/**
+ * Zwei Personen haben je eine Runde k1 angelegt; nach dem Zusammenführen heisst die Runde von B k2. Rückgabe: Dossier und ein Dokument
+ * aus der Runde von B, erstellt vor dem Zusammenführen (trägt k1). `a` und `b` überschreiben Angaben der Runden.
+ */
+function merged({ a = {}, b = {}, office = 'o1', change = (x) => x } = {}) {
+  const { d: d0, ids } = fixture();
+  const empty = { ...d0, consultations: [], consultationSeq: 0 };
+  const common = { id: 'k1', title: 'Ämterkonsultation 1', deadline: '2026-03-01', lang: 'de', basis: { track: 'agreement', doc: 'doc2', compareTo: 'doc1' }, scope: ids };
+  const A = addConsultation(empty, { ...common, offices: [{ id: 'o1', ...BJ }, { id: 'o2', ...FEDPOL }], created: '2026-02-12T08:00:00.000Z', ...a }).dossier;
+  const B = addConsultation(empty, { ...common, offices: [{ id: 'o1', ...FEDPOL }], created: '2026-02-12T09:30:00.000Z', ...b }).dossier;
+  const bytes = editDocx(buildConsultationDocx(B, 'k1', { office }), (c) => c.set('word/document.xml', fillCell(c.get('word/document.xml'), ids[1], 4, 'Vorbehalt.')));
+  return { ids, bytes, d: change({ ...A, consultations: [A.consultations[0], { ...B.consultations[0], id: 'k2' }] }) };
+}
+const imported = (d, kid, bytes) => {
+  const r = importResponse(d, kid, parseConsultationDocx(bytes));
+  const k = r.dossier.consultations.find((x) => x.id === kid);
+  const resp = k.responses.find((x) => x.id === r.responseId);
+  assert.deepEqual(resp.items.map((i) => i.comment), ['Vorbehalt.'], 'keine Bemerkung verloren');
+  return { office: k.offices.find((o) => o.id === resp.office), offices: k.offices, codes: r.warnings.map((w) => w.code) };
+};
+
+for (const [kind, doc] of [['neues Dokument', (x) => x], ['altes Dokument ohne Kennung der Runde', oldDoc]]) {
+  for (const [titles, b] of [['gleicher Titel', {}], ['verschiedene Titel', { title: 'Zweite Meinung' }]]) {
+    test(`Runde nach dem Zusammenführen umnummeriert, ${kind}, ${titles}: falsche Runde mit Hinweis, richtige ohne`, () => {
+      const { d, bytes } = merged({ b });
+      const wrong = imported(d, 'k1', doc(bytes));
+      assert.equal(wrong.office.abbr, 'fedpol', 'nicht beim BJ');
+      assert.equal(wrong.offices.length, 2, 'bestehende Stelle gleichen Namens, keine zweite');
+      assert.ok(wrong.codes.includes('round-mismatch'), wrong.codes.join());
+      const right = imported(d, 'k2', doc(bytes));
+      assert.equal(right.office.abbr, 'fedpol');
+      assert.deepEqual(right.codes, []);
+    });
+  }
+}
+
+test('Zuordnung nennt die richtige Runde; Frist, Umfang und Grundlage unterscheiden alte Dokumente', () => {
+  const same = { offices: [{ id: 'o1', ...FEDPOL }] };
+  const { ids } = fixture();
+  for (const [what, a, b] of [['Frist', same, { deadline: '2026-04-15' }], ['Umfang', same, { scope: ids.slice(1) }], ['Umfang, weiter', { ...same, scope: ids.slice(0, 2) }, {}], ['Grundlage', same, { basis: { track: 'agreement', doc: 'doc2', compareTo: null } }]]) {
+    const { d, bytes } = merged({ a, b });
+    const p = parseConsultationDocx(oldDoc(bytes));
+    const wrong = KONS.matchResponse(d, 'k1', p);
+    assert.deepEqual([wrong.ask, wrong.reason, wrong.round && wrong.round.id], [true, 'other-round', 'k2'], what);
+    const right = KONS.matchResponse(d, 'k2', p);
+    assert.deepEqual([right.ask, right.office, right.note], [false, 'o1', false], what);
+  }
+});
+
+test('Grenze: gleicher Titel, gleiche Stelle, gleicher Umfang: altes Dokument wie bisher, neues eindeutig', () => {
+  const { d, bytes } = merged({ a: { offices: [{ id: 'o1', ...FEDPOL }] } });
+  assert.deepEqual(imported(d, 'k1', oldDoc(bytes)).codes, []);
+  assert.deepEqual(imported(d, 'k2', oldDoc(bytes)).codes, ['round-mismatch']);
+  assert.equal(KONS.matchResponse(d, 'k2', parseConsultationDocx(oldDoc(bytes))).ask, false);
+  const m = KONS.matchResponse(d, 'k1', parseConsultationDocx(bytes));
+  assert.deepEqual([m.ask, m.round.id], [true, 'k2']);
+  assert.deepEqual(imported(d, 'k2', bytes).codes, []);
+});
+
+test('Runde des Dokuments nicht im Dossier: Rückfrage, auch wenn Nummer und Stelle passen', () => {
+  const { d, bytes } = merged({ a: { offices: [{ id: 'o1', ...FEDPOL }] }, b: { title: 'Zweite Meinung' } });
+  const only = { ...d, consultations: [d.consultations[0]] };
+  for (const x of [bytes, oldDoc(bytes)]) {
+    const m = KONS.matchResponse(only, 'k1', parseConsultationDocx(x));
+    assert.deepEqual([m.ask, m.reason, m.round], [true, 'unknown-round', null]);
+  }
+});
+
+test('Runde und Stelle nach dem Versand umbenannt: mit Kennung kein Hinweis, altes Dokument höchstens eine Rückfrage', () => {
+  const rename = (x) => ({ ...x, consultations: x.consultations.map((k) => (k.id === 'k2' ? { ...k, title: 'Neuer Titel', deadline: '2026-05-01', offices: [{ id: 'o1', abbr: 'FP', name: 'Polizei' }] } : k)) });
+  const { d, bytes } = merged({ change: rename });
+  const ok = imported(d, 'k2', bytes);
+  assert.deepEqual([ok.office.abbr, ok.codes], ['FP', []]);
+  assert.equal(KONS.matchResponse(d, 'k2', parseConsultationDocx(oldDoc(bytes))).ask, true);
+  assert.ok(imported(d, 'k2', oldDoc(bytes)).codes.length > 0);
+});
+
+test('Stelle derselben Runde nach dem Zusammenführen unter anderer Id: über Kürzel und Name gefunden', () => {
+  const swap = (x) => ({ ...x, consultations: x.consultations.map((k) => (k.id === 'k2' ? { ...k, offices: [{ id: 'o1', ...BJ }, { id: 'o2', ...FEDPOL }] } : k)) });
+  const { d, bytes } = merged({ change: swap });
+  const r = imported(d, 'k2', bytes);
+  assert.deepEqual([r.office.id, r.codes], ['o2', []]);
+  // Altes Dokument: Stelle gleicher Id heisst anders, Titel passt. Nicht dieser Stelle zuordnen
+  const m = KONS.matchResponse({ ...d, consultations: [d.consultations[1]] }, 'k2', parseConsultationDocx(oldDoc(bytes)));
+  assert.deepEqual([m.ask, m.reason, m.office], [true, 'office', null]);
+});
+
+test('Normalfall mit einer Runde: Dokument je Stelle, neutral, von Hand eingetragene Stelle, ohne Eigenschaften, DE und FR', () => {
+  const { d } = fixture();
+  const strip = (b) => editDocx(b, (c) => c.set('docProps/custom.xml', '<?xml version="1.0"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"/>'));
+  const m = (b) => { const x = KONS.matchResponse(d, 'k1', parseConsultationDocx(b)); return [x.ask, x.office, x.note]; };
+  for (const lang of ['de', 'fr']) {
+    const perOffice = buildConsultationDocx(d, 'k1', { office: 'o2', lang }), neutral = buildConsultationDocx(d, 'k1', { lang });
+    const typed = editDocx(neutral, (c) => c.set('word/document.xml', c.get('word/document.xml').replace(/\(bitte eintragen\)|\(à compléter\)/, 'Amt B')));
+    for (const v of [(x) => x, oldDoc]) {
+      assert.deepEqual(m(v(perOffice)), [false, 'o2', false], lang);
+      assert.deepEqual(m(v(neutral)), [false, null, false], lang);
+      assert.deepEqual(m(v(typed)), [false, 'o2', false], lang);
+    }
+    assert.deepEqual(m(strip(perOffice)), [false, null, false], lang);
+    assert.deepEqual(m(strip(typed)), [false, 'o2', false], lang);
+  }
+});
+
+test('Kennung der Runde: als Eigenschaft, sichtbarer Inhalt unverändert; ohne Datum der Runde keine Eigenschaft', () => {
+  const { d } = fixture();
+  const files = unzipSync(buildConsultationDocx(d, 'k1', { office: 'o1' }));
+  const custom = strFromU8(files['docProps/custom.xml']);
+  assert.match(custom, /name="sgkConsultationCreated"><vt:lpwstr>2026-02-12T00:00:00Z</);
+  assert.match(custom, /name="sgkOfficeAbbr"><vt:lpwstr>A</);
+  assert.match(custom, /name="sgkOfficeName"><vt:lpwstr>Amt A</);
+  assert.doesNotMatch(strFromU8(files['word/document.xml']) + strFromU8(files['word/footer1.xml']), /2026-02-12T/);
+  const undated = { ...d, consultations: d.consultations.map(({ created, ...k }) => (created ? k : k)) };
+  const b = buildConsultationDocx(undated, 'k1', { office: 'o1' });
+  assert.doesNotMatch(strFromU8(unzipSync(b)['docProps/custom.xml']), /sgkConsultationCreated/);
+  assert.equal(KONS.matchResponse(undated, 'k1', parseConsultationDocx(b)).office, 'o1');
+});
+
+test('LibreOffice behält die Kennung der Runde und die Angaben im Kopf', { skip: !hasSoffice && 'soffice fehlt', timeout: 240000 }, () => {
+  const { d, bytes } = merged({ b: { deadline: '2026-04-15' } });
+  const p = parseConsultationDocx(soffice(bytes, 'docx', 'antwort.docx'));
+  assert.equal(p.round.created, '2026-02-12T09:30:00.000Z');
+  assert.deepEqual([KONS.matchResponse(d, 'k1', p).round.id, KONS.matchResponse(d, 'k2', p).office], ['k2', 'o1']);
+  const old = parseConsultationDocx(soffice(oldDoc(bytes), 'docx', 'antwort.docx'));
+  assert.equal(old.round.created, null);
+  assert.deepEqual([KONS.matchResponse(d, 'k1', old).round.id, KONS.matchResponse(d, 'k2', old).office], ['k2', 'o1']);
 });
