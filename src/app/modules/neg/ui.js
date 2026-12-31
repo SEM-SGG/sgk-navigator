@@ -95,6 +95,7 @@ export function NoDossier({ route }) {
 function SaveState() {
   const s = saveStore.use();
   const dbOk = listStore.use().dbOk;
+  if (s.state === 'conflict') return html`<span class="nsave is-error" role="status"><${Icon} name="warning" />${t(s.kind === 'deleted' ? 'neg.save.deleted' : 'neg.save.changed')}</span>`;
   if (!dbOk || s.state === 'error') return html`<span class="nsave is-error" role="status" title=${t('neg.save.errorTip')}><${Icon} name="warning" />${t('neg.save.error')}</span>`;
   if (s.state === 'dirty' || s.state === 'saving') return html`<span class="nsave" role="status"><span class="nsave-dot is-busy" aria-hidden="true"></span>${t('neg.save.saving')}</span>`;
   if (s.state === 'saved') return html`<span class="nsave is-ok" role="status"><${Icon} name="check" />${t('neg.save.saved', { time: fmtTime(s.at) })}</span>`;

@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-2 (31. Dezember 2026)
+## 2026.12.31-3 (31. Dezember 2026)
 
 - In «Lesen» ist der Wortlaut für Screenreader neu als Text ausgezeichnet. Bisher war der ganze Absatz eine Schaltfläche mit dem Namen «Chronologie anzeigen», der den Wortlaut überdeckte. Neu ist das Uhrsymbol rechts im Absatz die Schaltfläche; mit der Tabulatortaste steuerst du sie an, mit Enter öffnest du die Chronologie. Der Klick auf den Absatz funktioniert wie bisher.
 - Die Tabulatortaste hält nicht mehr auf unsichtbaren Datei-Feldern in «Aktualisieren» und im Modul Verhandlung. Die Schaltflächen zur Dateiauswahl bleiben.
@@ -13,6 +13,18 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Dans « Lecture », le texte des dispositions est désormais déclaré comme texte pour les lecteurs d’écran. Jusqu’ici, tout le paragraphe était un bouton nommé « afficher la chronologie », qui masquait le texte. Désormais, le bouton est l’horloge à droite du paragraphe : l’atteindre avec la touche de tabulation, puis ouvrir la chronologie avec Entrée. Le clic sur le paragraphe fonctionne comme avant.
 - La touche de tabulation ne s’arrête plus sur des champs de fichier invisibles dans « Mise à jour » et dans le module Négociation. Les boutons de choix de fichier restent.
 - Dans « Info », le tableau des actes peut être déplacé avec les touches fléchées sur les écrans étroits.
+
+## 2026.12.31-2 (31. Dezember 2026)
+
+- Modul Verhandlung: Zwei offene Fenster überschreiben sich nicht mehr gegenseitig. Hat ein anderes Fenster dasselbe Dossier inzwischen geändert oder gelöscht, zeigt der Navigator «Nicht gespeichert» und lässt dir die Wahl: beide Stände zusammenführen oder den gespeicherten Stand neu laden. Neu angelegte Dossiers aus allen Fenstern bleiben in der Liste.
+- Sammelkorb und hochgeladene Fassungen: Karten und Fassungen aus mehreren Fenstern bleiben erhalten. Fassungen aus einer importierten Projektdatei bleiben auch nach dem Neustart gespeichert.
+- Beim Schliessen fragt der Browser nach, solange Änderungen an einem Dossier noch nicht gespeichert sind.
+
+### Français
+
+- Module Négociation : deux fenêtres ouvertes ne s’écrasent plus mutuellement. Si une autre fenêtre a modifié ou supprimé le même dossier entre-temps, le Navigator affiche « Non enregistré » et propose de fusionner les deux états ou de recharger l’état enregistré. Les nouveaux dossiers de toutes les fenêtres restent dans la liste.
+- Panier et versions importées : les fiches et les versions de plusieurs fenêtres sont conservées. Les versions reprises d’un fichier de projet restent enregistrées après un redémarrage.
+- À la fermeture, le navigateur demande une confirmation tant que des modifications d’un dossier ne sont pas enregistrées.
 
 ## 2026.12.31 (31. Dezember 2026)
 
