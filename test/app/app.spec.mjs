@@ -278,6 +278,29 @@ test('Ablauf 5: Sammelkorb als ein PDF', async ({ page }) => {
   expect(log.requests).toEqual([]);
 });
 
+// Die gespeicherten Karten treffen beim Start kurz nach dem ersten Zeichnen ein. Mehrere Neustarts, weil der Zeitpunkt schwankt;
+// mit festem Zeitpunkt: test/app/state.test.mjs.
+test('Sammelkorb nach dem Neustart: Zähler und Karte sind bei jedem Start da', async ({ page }) => {
+  const log = await open(page);
+  const { u, k } = await target(page);
+  await page.goto(`${APP}#/lesen?u=${u}&k=${k}`);
+  await page.locator('.panel .export-menu > button').click();
+  await page.locator('#x-basket-a4').click();
+  await expect(page.locator('#btn-basket .badge')).toHaveText('1');
+  const seen = [];
+  for (let i = 0; i < 5; i++) {
+    await page.reload();
+    await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
+    await settle(page);
+    const badge = await page.locator('#btn-basket .badge').allTextContents();
+    await page.locator('#btn-basket').click();
+    await expect(page.locator('.drawer')).toBeVisible();
+    seen.push(`Zähler ${badge.join() || 'fehlt'}, Karten ${await page.locator('.bk-item').count()}`);
+  }
+  expect(seen).toEqual(Array(5).fill('Zähler 1, Karten 1'));
+  expect(log.errors).toEqual([]);
+});
+
 // ------------------------------------------------------------------ 6 Anwendbar per Datum, alle beschlossenen
 test('Ablauf 6: Sicht anwendbares Recht per Datum (berechnet) und alle beschlossenen Änderungen', async ({ page }) => {
   await open(page, '#/lesen?u=art_8&m=datum&d=2020-01-01');

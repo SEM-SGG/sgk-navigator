@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-3 (31. Dezember 2026)
+## 2026.12.31-4 (31. Dezember 2026)
 
 - In «Lesen» ist der Wortlaut für Screenreader neu als Text ausgezeichnet. Bisher war der ganze Absatz eine Schaltfläche mit dem Namen «Chronologie anzeigen», der den Wortlaut überdeckte. Neu ist das Uhrsymbol rechts im Absatz die Schaltfläche; mit der Tabulatortaste steuerst du sie an, mit Enter öffnest du die Chronologie. Der Klick auf den Absatz funktioniert wie bisher.
 - Die Tabulatortaste hält nicht mehr auf unsichtbaren Datei-Feldern in «Aktualisieren» und im Modul Verhandlung. Die Schaltflächen zur Dateiauswahl bleiben.
@@ -13,6 +13,14 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Dans « Lecture », le texte des dispositions est désormais déclaré comme texte pour les lecteurs d’écran. Jusqu’ici, tout le paragraphe était un bouton nommé « afficher la chronologie », qui masquait le texte. Désormais, le bouton est l’horloge à droite du paragraphe : l’atteindre avec la touche de tabulation, puis ouvrir la chronologie avec Entrée. Le clic sur le paragraphe fonctionne comme avant.
 - La touche de tabulation ne s’arrête plus sur des champs de fichier invisibles dans « Mise à jour » et dans le module Négociation. Les boutons de choix de fichier restent.
 - Dans « Info », le tableau des actes peut être déplacé avec les touches fléchées sur les écrans étroits.
+
+## 2026.12.31-3 (31. Dezember 2026)
+
+- Der Sammelkorb zeigt nach dem erneuten Öffnen des Navigators immer die gespeicherten Karten. Bisher erschien er zeitweise leer, bis du eine weitere Karte abgelegt hast; die Karten selbst waren nicht verloren.
+
+### Français
+
+- Après la réouverture du Navigator, le panier affiche toujours les cartes enregistrées. Jusqu’ici, il apparaissait parfois vide jusqu’à l’ajout d’une nouvelle carte ; les cartes elles-mêmes n’étaient pas perdues.
 
 ## 2026.12.31-2 (31. Dezember 2026)
 
