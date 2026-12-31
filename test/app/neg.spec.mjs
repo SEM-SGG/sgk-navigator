@@ -373,6 +373,364 @@ test('Position erfassen, nach Neuladen wiederfinden; veraltete Position nach neu
   expect(log.errors).toEqual([]);
 });
 
+// ------------------------------------------------------------------ Entwürfe
+/** Neues Dossier mit einer Fassung (sechs Zeilen); öffnet «Recital 1» im Detail. */
+async function draftDossier(page, title = 'Entwurf') {
+  const log = await open(page);
+  const id = await newDossier(page, title, '2099/0002(COD)');
+  await importFile(page, join(FIX, 'neg-fourcol.docx'));
+  const row = (await dossier(page)).rows.find((r) => r.label === 'Recital 1');
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  return { log, id, row };
+}
+const saved = (page, rowId) => page.evaluate((r) => window.__sgk.neg.dossier().positions[r] || null, rowId);
+/** Seite neu laden; liefert die Art des Dialogs (abgebrochen, die Seite bleibt) oder null, wenn sie ohne Rückfrage lädt. */
+async function tryReload(page) {
+  await page.evaluate(() => { window.__vorher = true; });
+  // Bei abgebrochenem Neuladen wartet page.reload() weiter: Es zählt, was zuerst eintritt
+  let onDialog;
+  const dialog = new Promise((done) => { onDialog = async (dlg) => { await dlg.dismiss(); done(dlg.type()); }; page.once('dialog', onDialog); });
+  const seen = await Promise.race([dialog, page.reload().then(() => null, () => null)]);
+  page.off('dialog', onDialog);
+  await page.waitForFunction(() => window.__sgk && window.__sgk.ready);
+  expect(await page.evaluate(() => !!window.__vorher)).toBe(seen !== null);
+  return seen;
+}
+/** Zweite Fassung bis zum Schritt «Prüfung»; Zeile «Recital 2a» nicht übernehmen. Liefert das Auswahlfeld. */
+async function importToCheck(page, id) {
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await page.setInputFiles('#neg-import-file', join(FIX, 'neg-fourcol-2.docx'));
+  await page.locator('#imp-next').click();
+  const sel = page.locator('.nchk-item.k-new select');
+  await sel.selectOption('skip');
+  return sel;
+}
+
+test('Entwurf der Position: bleibt beim Wechsel von Reiter, Ansicht und Modul', async ({ page }) => {
+  const { log, id, row } = await draftDossier(page);
+  await page.fill('#pos-text', 'Angefangener Text');
+  await page.selectOption('#pos-stance', 'reservation');
+  await page.locator('#ndt-chron').click();
+  await expect(page.locator('#pos-text')).toHaveCount(0);
+  await page.locator('#ndt-position').click();
+  await expect(page.locator('#pos-text')).toHaveValue('Angefangener Text');
+  await expect(page.locator('#pos-stance')).toHaveValue('reservation');
+  await expect(page.locator('.nform .warn-text')).toBeVisible();
+  await nav(page, '#/lesen?u=art_1&ui=de');
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await expect(page.locator('#pos-text')).toHaveValue('Angefangener Text');
+  expect(await saved(page, row.id)).toBeNull(); // nichts automatisch übernommen
+  expect(log.errors).toEqual([]);
+});
+
+test('Entwurf der Position: bleibt beim Blättern je Zeile; Verwerfen und Speichern leeren ihn', async ({ page }) => {
+  const { row } = await draftDossier(page);
+  const next = page.locator('.panel-tools button', { hasText: 'Nächste' });
+  const prev = page.locator('.panel-tools button', { hasText: 'Vorherige' });
+  await page.fill('#pos-text', 'Text eins');
+  await next.click();
+  await expect(page.locator('#pos-text')).toHaveValue('');
+  await page.fill('#pos-text', 'Text zwei');
+  await prev.click();
+  await expect(page.locator('#pos-text')).toHaveValue('Text eins');
+  await page.locator('.nform-actions button', { hasText: 'Verwerfen' }).click();
+  await expect(page.locator('#pos-text')).toHaveValue('');
+  await next.click();
+  await expect(page.locator('#pos-text')).toHaveValue('Text zwei');
+  await prev.click();
+  await expect(page.locator('#pos-text')).toHaveValue('');
+  await page.fill('#pos-text', 'Gespeichert ');
+  await page.locator('#pos-save').click();
+  await expect(page.locator('.nd-hist summary')).toContainText('1');
+  await expect(page.locator('#pos-save')).toBeDisabled();
+  expect((await saved(page, row.id)).text).toBe('Gespeichert');
+  await next.click();
+  await prev.click();
+  await expect(page.locator('#pos-text')).toHaveValue('Gespeichert');
+  await expect(page.locator('#pos-save')).toBeDisabled();
+});
+
+test('Entwurf der Position: Ändert sich der gespeicherte Stand, bleibt der Entwurf und ein Hinweis zeigt den neuen Stand', async ({ page }) => {
+  const { id, row } = await draftDossier(page);
+  const back = () => nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.fill('#pos-text', 'Mein Entwurf');
+  await page.locator('.npanel .seg button', { hasText: 'rote Linie' }).click();
+  // Sammelbearbeitung setzt Haltung und Priorität aller Zeilen
+  await nav(page, `#/position?ds=${id}&ui=de`);
+  await page.selectOption('#pos-scope', 'all');
+  await page.locator('.npos thead input[type=checkbox]').check();
+  await page.selectOption('#bulk-stance', 'oppose');
+  await page.selectOption('#bulk-prio', 'low');
+  await page.locator('#bulk-apply').click();
+  await expect.poll(async () => (await saved(page, row.id))?.priority).toBe('low');
+  await back();
+  // unberührtes Feld folgt dem neuen Stand, bearbeitete Felder bleiben; der Hinweis nennt nur das doppelt geänderte Feld
+  await expect(page.locator('#pos-stance')).toHaveValue('oppose');
+  await expect(page.locator('#pos-text')).toHaveValue('Mein Entwurf');
+  await expect(page.locator('.npanel .seg button[aria-pressed="true"]')).toHaveText('rote Linie');
+  await expect(page.locator('#pos-changed li')).toHaveText(['Priorität: tief']);
+  // Rückgängig bei offenem Formular: Entwurf bleibt, kein Widerspruch mehr
+  await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
+  await expect(page.locator('#pos-changed')).toHaveCount(0);
+  await expect(page.locator('#pos-stance')).toHaveValue('none');
+  await expect(page.locator('#pos-text')).toHaveValue('Mein Entwurf');
+  await page.locator('#pos-save').click();
+  await expect.poll(async () => (await saved(page, row.id))?.text).toBe('Mein Entwurf');
+  // Speichern, weiterschreiben, Speichern rückgängig machen: Der Entwurf bleibt, der Hinweis erscheint; Verwerfen zeigt den gespeicherten Stand
+  await page.fill('#pos-text', 'Mein Entwurf, ergänzt');
+  await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
+  await expect(page.locator('#pos-changed')).toContainText('Position und Begründung');
+  await expect(page.locator('#pos-text')).toHaveValue('Mein Entwurf, ergänzt');
+  await page.locator('.nform-actions button', { hasText: 'Verwerfen' }).click();
+  await expect(page.locator('#pos-changed')).toHaveCount(0);
+  await expect(page.locator('#pos-text')).toHaveValue('');
+});
+
+test('Import: Schritt «Prüfung» und Entscheide bleiben beim Wechsel in die Synopse; Abbrechen und Übernahme leeren den Import', async ({ page }) => {
+  const { log, id } = await draftDossier(page);
+  const sel = await importToCheck(page, id);
+  await nav(page, `#/synopse?ds=${id}&ui=de`);
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await expect(page.locator('.nstepper .is-current')).toContainText('Prüfung');
+  await expect(sel).toHaveValue('skip');
+  await expect(page.locator('#imp-changed')).toHaveCount(0);
+  await page.locator('.nimp-sec .nform-actions button', { hasText: 'Abbrechen' }).click();
+  await nav(page, `#/synopse?ds=${id}&ui=de`);
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await expect(page.locator('.nstepper .is-current')).toContainText('Datei');
+  // anderes Dossier: eigener, leerer Import
+  await importToCheck(page, id);
+  await newDossier(page, 'Zweites Dossier');
+  await expect(page.locator('.nstepper .is-current')).toContainText('Datei');
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await expect(sel).toHaveValue('skip');
+  await expect(page.locator('#imp-changed')).toHaveCount(0);
+  await page.locator('#imp-apply').click();
+  await page.waitForSelector('.nchg-sec');
+  expect((await dossier(page)).rows).toHaveLength(6);
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await expect(page.locator('.nstepper .is-current')).toContainText('Datei');
+  await expect(page.locator('.nsave.is-ok')).toBeVisible(); // das verzögerte Speichern ist abgeschlossen
+  expect(await tryReload(page)).toBeNull();
+  expect(log.errors).toEqual([]);
+});
+
+test('Import: Ändert sich das Dossier während der Prüfung, wird der Abgleich neu berechnet', async ({ page }) => {
+  const { log, id } = await draftDossier(page);
+  const sel = await importToCheck(page, id);
+  const unchanged = page.locator('.nsum-v').first();
+  const before = await unchanged.innerText();
+  expect(Number(before)).toBeGreaterThan(0);
+  // Bestehende Fassung entfernen: Alle Zeilen der neuen Fassung sind neu
+  await page.locator('.ndocs .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect(page.locator('#imp-changed')).toBeVisible();
+  await expect(unchanged).toHaveText('0');
+  // Rückgängig in der Synopse: wieder der erste Abgleich
+  await nav(page, `#/synopse?ds=${id}&ui=de`);
+  await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await expect(unchanged).toHaveText(before);
+  await expect(sel).toHaveValue('skip');
+  await page.locator('#imp-apply').click();
+  await page.waitForSelector('.nchg-sec');
+  expect((await dossier(page)).documents).toHaveLength(2);
+  expect(log.errors).toEqual([]);
+});
+
+test('Fenster schliessen: Rückfrage nur bei offenem Entwurf', async ({ page }) => {
+  const { id, row } = await draftDossier(page);
+  await expect(page.locator('.nsave.is-ok')).toBeVisible();
+  // Entwurf, der wieder dem gespeicherten Stand entspricht, zählt nicht
+  await page.fill('#pos-text', 'Text');
+  await page.fill('#pos-text', '');
+  expect(await tryReload(page)).toBeNull();
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.fill('#pos-text', 'Text');
+  expect(await tryReload(page)).toBe('beforeunload');
+  await expect(page.locator('#pos-text')).toHaveValue('Text');
+  await page.locator('.nform-actions button', { hasText: 'Verwerfen' }).click();
+  // offener Import zählt ebenfalls
+  await importToCheck(page, id);
+  expect(await tryReload(page)).toBe('beforeunload');
+  await page.locator('.nimp-sec .nform-actions button', { hasText: 'Abbrechen' }).click();
+  const closed = page.waitForEvent('close');
+  await page.close({ runBeforeUnload: true });
+  await closed;
+});
+
+test('Entwürfe verschwinden mit gelöschter Zeile und gelöschtem Dossier; keine Rückfrage beim Schliessen', async ({ page }) => {
+  const { id, row } = await draftDossier(page);
+  await page.fill('#pos-text', 'Text zur Zeile');
+  await page.locator('#ndt-edit').click();
+  await page.locator('#nd-panel .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect.poll(async () => (await dossier(page)).rows.length).toBe(5);
+  // Löschen rückgängig: Zeile und Entwurf sind wieder da
+  await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.locator('#ndt-position').click();
+  await expect(page.locator('#pos-text')).toHaveValue('Text zur Zeile');
+  // Dossier löschen, mit offenem Entwurf und offenem Import
+  await importToCheck(page, id);
+  await expect(page.locator('.nsave.is-ok')).toBeVisible(); // das verzögerte Speichern ist abgeschlossen
+  await nav(page, '#/dossiers?ui=de');
+  await page.locator('.nlist-act .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect.poll(() => page.evaluate(() => window.__sgk.neg.list().items.length)).toBe(0);
+  expect(await tryReload(page)).toBeNull();
+});
+
+test('Entwurf im Reiter «Bearbeiten»: Zeile und Zelle bleiben beim Wechsel; Speichern und Verwerfen leeren, Rückfrage nur bei offenem Entwurf', async ({ page }) => {
+  const { log, id, row } = await draftDossier(page);
+  const edit = page.locator('#ndt-edit');
+  const label = page.locator('#ed-label');
+  const text = page.locator('#ed-text');
+  await edit.click();
+  const docId = (await dossier(page)).documents[0].id;
+  const cell = async (track) => (await dossier(page)).cells[row.id][track]?.find((c) => c.doc === docId);
+  await label.fill('Recital 1x');
+  await page.selectOption('#ed-track', 'ep');
+  const before = await text.inputValue();
+  await text.fill('Neuer Zellentext');
+  await page.selectOption('#ed-status', 'agreed');
+  // andere Spur: eigener Stand; zurück: Entwurf
+  await page.selectOption('#ed-track', 'com');
+  await expect(text).not.toHaveValue('Neuer Zellentext');
+  await page.selectOption('#ed-track', 'ep');
+  await expect(text).toHaveValue('Neuer Zellentext');
+  // Reiter, Zeile, Ansicht: Der Reiter öffnet wieder die Zelle mit dem Entwurf
+  await page.locator('#ndt-chron').click();
+  await edit.click();
+  await expect(label).toHaveValue('Recital 1x');
+  await expect(text).toHaveValue('Neuer Zellentext');
+  await page.locator('.panel-tools button', { hasText: 'Nächste' }).click();
+  await expect(label).not.toHaveValue('Recital 1x');
+  await expect(text).not.toHaveValue('Neuer Zellentext');
+  await nav(page, `#/position?ds=${id}&ui=de`);
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await edit.click();
+  await expect(label).toHaveValue('Recital 1x');
+  await expect(text).toHaveValue('Neuer Zellentext');
+  await expect(page.locator('#ed-status')).toHaveValue('agreed');
+  expect((await dossier(page)).rows.find((r) => r.id === row.id).label).toBe('Recital 1'); // nichts automatisch übernommen
+  await expect(page.locator('.nsave.is-ok')).toBeVisible();
+  expect(await tryReload(page)).toBe('beforeunload');
+  // Verwerfen und Speichern
+  await page.locator('#ed-discard-row').click();
+  await expect(label).toHaveValue('Recital 1');
+  await expect(page.locator('#ed-discard-row')).toBeDisabled();
+  await page.locator('#ed-save-cell').click();
+  await expect(page.locator('#ed-discard-cell')).toBeDisabled();
+  expect(await cell('ep')).toMatchObject({ text: 'Neuer Zellentext', status: 'agreed' });
+  // Speichern rückgängig, während weitergeschrieben wird: Der Entwurf bleibt, der Hinweis zeigt den gespeicherten Stand
+  await text.fill('Neuer Zellentext, ergänzt');
+  await page.locator('.dbar button', { hasText: 'Rückgängig' }).click();
+  await expect(text).toHaveValue('Neuer Zellentext, ergänzt');
+  await expect(page.locator('#ed-changed-cell li')).toHaveText([`Text (EN): ${before || '–'}`]);
+  await page.locator('#ed-discard-cell').click();
+  await expect(page.locator('#ed-changed-cell')).toHaveCount(0);
+  await expect(text).toHaveValue(before);
+  await expect(page.locator('.nsave.is-ok')).toBeVisible();
+  expect(await tryReload(page)).toBeNull();
+  expect(log.errors).toEqual([]);
+});
+
+test('Entwurf «Fassung manuell anlegen»: bleibt beim Wechsel; Verwerfen und Anlegen leeren, Rückfrage nur bei offenem Entwurf', async ({ page }) => {
+  const log = await open(page);
+  const id = await newDossier(page, 'Manuell');
+  const manual = `#/import?ds=${id}&nkt=manual&ui=de`;
+  await nav(page, manual);
+  const ref = page.getByLabel('Dokumentnummer', { exact: true });
+  const ep = page.locator('.trk-toggles button').nth(1);
+  const discard = page.locator('#man-discard');
+  await ref.fill('ST 1/99');
+  await ep.click();
+  await page.locator('.seg button', { hasText: 'Datei importieren' }).click();
+  await page.locator('.seg button', { hasText: 'Fassung manuell anlegen' }).click();
+  await expect(ref).toHaveValue('ST 1/99');
+  await nav(page, `#/synopse?ds=${id}&ui=de`);
+  await nav(page, manual);
+  await expect(ref).toHaveValue('ST 1/99');
+  await expect(ep).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.nsave.is-ok')).toBeVisible();
+  expect(await tryReload(page)).toBe('beforeunload');
+  await discard.click();
+  await expect(ref).toHaveValue('');
+  await expect(ep).toHaveAttribute('aria-pressed', 'false');
+  await expect(discard).toBeDisabled();
+  await ref.fill('ST 2/99');
+  await page.locator('.nimp-sec .btn-primary').click();
+  await expect.poll(async () => (await dossier(page)).documents.map((x) => x.ref)).toEqual(['ST 2/99']);
+  await nav(page, manual);
+  await expect(ref).toHaveValue('');
+  await expect(page.locator('.nsave.is-ok')).toBeVisible();
+  expect(await tryReload(page)).toBeNull();
+  expect(log.errors).toEqual([]);
+});
+
+test('Entwurf einer gelöschten Zeile ist nach mehrfachem «Rückgängig» wieder da', async ({ page }) => {
+  const { id, row } = await draftDossier(page);
+  const other = (await dossier(page)).rows.find((r) => r.id !== row.id).id;
+  await page.fill('#pos-text', 'Text zur Zeile');
+  await page.locator('#ndt-edit').click();
+  await page.locator('#nd-panel .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === row.id)).toBe(false);
+  // eine weitere Änderung nach dem Löschen
+  await nav(page, `#/synopse?ds=${id}&r=${other}&ui=de`);
+  await page.locator('#ndt-position').click(); // der Reiter bleibt beim Wechsel der Zeile stehen
+  await page.fill('#pos-text', 'Andere Position');
+  await page.locator('#pos-save').click();
+  await expect.poll(async () => (await saved(page, other))?.text).toBe('Andere Position');
+  await settle(page);
+  const undo = page.locator('.dbar button', { hasText: 'Rückgängig' });
+  await undo.click();
+  await expect.poll(() => saved(page, other)).toBeNull();
+  await undo.click();
+  await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === row.id)).toBe(true);
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.locator('#ndt-position').click();
+  await expect(page.locator('#pos-text')).toHaveValue('Text zur Zeile');
+});
+
+test('Entwurf einer gelöschten Zeile oder Fassung geht nicht auf eine neue mit gleicher Kennung über', async ({ page }) => {
+  const { id, row } = await draftDossier(page);
+  const insert = async () => {
+    const ids = (await dossier(page)).rows.map((r) => r.id);
+    await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+    await page.locator('#ndt-edit').click();
+    await page.locator('#nd-panel button', { hasText: 'Zeile darunter einfügen' }).click();
+    await expect.poll(async () => (await dossier(page)).rows.length).toBe(ids.length + 1);
+    await settle(page);
+    return (await dossier(page)).rows.find((r) => !ids.includes(r.id)).id;
+  };
+  const first = await insert();
+  await page.locator('#ndt-edit').click();
+  await page.fill('#ed-text', 'Zelle der alten Zeile');
+  await page.locator('#ndt-position').click();
+  await page.fill('#pos-text', 'Text zur alten Zeile');
+  await page.locator('#ndt-edit').click();
+  await page.locator('#nd-panel .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === first)).toBe(false);
+  expect(await insert()).toBe(first); // gleiche Kennung wieder vergeben
+  await page.locator('#ndt-edit').click();
+  await expect(page.locator('#ed-text')).toHaveValue('');
+  await page.locator('#ndt-position').click();
+  await expect(page.locator('#pos-text')).toHaveValue('');
+  // Fassung entfernen, mit Entwurf einer ihrer Zellen
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await page.locator('#ndt-edit').click();
+  await page.fill('#ed-text', 'Zelle der alten Fassung');
+  await nav(page, `#/import?ds=${id}&ui=de`);
+  await page.locator('.ndocs .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect.poll(async () => (await dossier(page)).documents.length).toBe(0);
+  await expect(page.locator('.nsave.is-ok')).toBeVisible();
+  expect(await tryReload(page)).toBeNull();
+});
+
 // ------------------------------------------------------------------ Konsultation
 test('Konsultation: Runde anlegen, Word exportieren (gültiges ZIP), Rückmeldungen zweier Stellen einlesen, Entscheide setzen, in Position übernehmen', async ({ page }) => {
   test.setTimeout(180000);
