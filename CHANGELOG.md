@@ -2,6 +2,14 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.31 (31. Dezember 2026)
+
+- Der Sammelkorb zeigt nach dem erneuten Öffnen des Navigators immer die gespeicherten Karten. Bisher erschien er zeitweise leer, bis du eine weitere Karte abgelegt hast; die Karten selbst waren nicht verloren.
+
+### Français
+
+- Après la réouverture du Navigator, le panier affiche toujours les cartes enregistrées. Jusqu’ici, il apparaissait parfois vide jusqu’à l’ajout d’une nouvelle carte ; les cartes elles-mêmes n’étaient pas perdues.
+
 ## 2026.12.30 (30. Dezember 2026)
 
 - Der Export als Bild-PDF ist nochmals deutlich schneller: Der Vergleich eines ganzen Artikels über 20 Seiten braucht statt rund 10 noch rund 2 Sekunden. Die Bilder bleiben Pixel für Pixel gleich, die Datei wird 10 bis 25 Prozent grösser.
