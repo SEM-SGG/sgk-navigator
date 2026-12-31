@@ -87,6 +87,7 @@ Kein Netzwerkzugriff des Moduls. Die Oberfläche weist darauf hin, dass Projektd
                               "text": "Position und Begründung", "proposal": "Textvorschlag (EN)", "fallback": "Rückfallposition",
                               "owner": "SEM/SGG", "basis": { "track": "agreement", "doc": "doc3" },
                               "updated": "…", "history": [ { "at": "…", "stance": "…", "text": "…", "source": "manual|consultation:<id>" } ] } },
+  "consultationSeq": 1,        // optional: höchste je vergebene Nummer einer Runde (k1, k2 …), auch gelöschter; Ids werden nicht wiederverwendet
   "consultations": [ { "id": "k1", "title": "Ämterkonsultation 1", "created": "…", "deadline": "…", "lang": "de",
                        "basis": { "track": "agreement", "doc": "doc3", "compareTo": "doc2" }, "scope": ["r000120", "…"],
                        "offices": [ { "id": "o1", "abbr": "BJ", "name": "Bundesamt für Justiz" } ],
