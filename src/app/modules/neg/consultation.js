@@ -8,7 +8,7 @@ import { Icon, HelpLink, Notice, Seg, Menu } from '../../ui/common.js';
 import { toast } from '../../app.js';
 import { fmtDate, todayIso } from '../../lib/format.js';
 import {
-  DECISIONS, sortedRows, docsOfTrack, addConsultation, consultationSeq, buildConsultationDocx, parseConsultationDocx, importResponse, aggregateConsultation,
+  DECISIONS, sortedRows, docsOfTrack, addConsultation, consultationSeq, buildConsultationDocx, parseConsultationDocx, matchResponse, importResponse, aggregateConsultation,
   setDecision, updateConsultation, deleteConsultation, removeResponse, assignUnmatched, setResponseOffice, applyToPosition, hasPosition, visibleRowId, cellFor, sanitizeInline, sha256, docMap,
 } from './core.js';
 import { mutate, selStore } from './store.js';
@@ -25,6 +25,12 @@ export function ConsultationView({ route }) {
 
 const fileSafe = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
+/** Titel einer Runde; tragen mehrere Runden des Dossiers denselben Titel, mit Nummer und Frist. */
+function roundName(d, k) {
+  if (!d.consultations.some((x) => x !== k && x.title === k.title)) return k.title;
+  return k.title + ' (' + t('neg.cons.roundNr', { n: k.id.replace(/^k/, '') }) + (k.deadline ? ', ' + t('neg.cons.deadline') + ' ' + fmtDate(k.deadline) : '') + ')';
+}
+
 function Consultations({ d, route }) {
   const [creating, setCreating] = useState(false);
   const list = d.consultations || [];
@@ -35,7 +41,7 @@ function Consultations({ d, route }) {
       <p class="nhead-lead">${t('neg.cons.lead')}</p>
     </${PageHead}>
     ${list.length ? html`<div class="toolbar nd-toolbar">
-      <label class="field"><span class="field-label">${t('neg.cons.round')}</span><select id="cons-round" value=${k ? k.id : ''} onChange=${(e) => go({ nk: e.target.value, nkt: null, nkf: null }, { replace: true })}>${list.map((x) => html`<option value=${x.id}>${x.title}${x.closed ? ' (' + t('neg.cons.closedShort') + ')' : ''}</option>`)}</select></label>
+      <label class="field"><span class="field-label">${t('neg.cons.round')}</span><select id="cons-round" value=${k ? k.id : ''} onChange=${(e) => go({ nk: e.target.value, nkt: null, nkf: null }, { replace: true })}>${list.map((x) => html`<option value=${x.id}>${roundName(d, x)}${x.closed ? ' (' + t('neg.cons.closedShort') + ')' : ''}</option>`)}</select></label>
       ${k ? html`<${Seg} label=${t('neg.cons.tabs')} value=${tab} onChange=${(v) => go({ nkt: v === 'agg' ? 'agg' : null, nk: k.id }, { replace: true })} options=${[{ value: 'round', label: t('neg.cons.tabRound') }, { value: 'agg', label: t('neg.cons.tabAgg') }]} />` : null}
       <span class="spacer"></span>
       <button type="button" class="btn btn-secondary" id="cons-new" onClick=${() => setCreating(true)}><${Icon} name="plus" />${t('neg.cons.new')}</button>
@@ -113,7 +119,7 @@ function NewRound({ d, route, onClose }) {
 export function downloadDocx(bytes, name) { download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name); }
 
 function Round({ d, k }) {
-  const [pending, setPending] = useState([]); // [{ name, parsed, office, file }]
+  const [pending, setPending] = useState([]); // [{ name, parsed, office, file }]; Hinweise zur Runde liefert matchResponse bei jeder Anzeige
   const [busy, setBusy] = useState(false);
   const agg = useMemo(() => aggregateConsultation(d, k.id), [d, k.id]);
   const dm = docMap(d);
@@ -127,18 +133,18 @@ function Round({ d, k }) {
       toast(t('neg.cons.exported'), 'success', 3000);
     } catch (e) { console.error(e); toast(t('neg.cons.exportFailed', { msg: e.message }), 'error'); }
   };
-  const doImport = (items) => {
+  const doImport = (items, kid = k.id) => {
     let warns = [];
     let n = 0;
     mutate((x) => {
       let y = x;
       for (const it of items) {
-        const r = importResponse(y, k.id, it.parsed, { office: it.office, file: it.file });
-        y = r.dossier; warns = warns.concat(r.warnings || []); n++;
+        const r = importResponse(y, kid, it.parsed, { office: it.office, file: it.file });
+        y = r.dossier; warns = warns.concat((r.warnings || []).filter((w) => !it.asked || !/^(round|office)-mismatch$/.test(w.code))); n++;
       }
       return y;
     }, t('neg.undo.responses', { n: items.length }));
-    toast(t('neg.cons.importedN', { n }) + (warns.length ? ' ' + t('neg.cons.importWarn', { n: warns.length }) : ''), warns.length ? 'warning' : 'success', 6000);
+    toast((kid === k.id ? t('neg.cons.importedN', { n }) : t('neg.cons.importedThere', { round: roundName(d, d.consultations.find((x) => x.id === kid)) })) + (warns.length ? ' ' + t('neg.cons.importWarn', { n: warns.length }) : ''), warns.length ? 'warning' : 'success', 6000);
     if (warns.length) console.info(warns);
   };
   const onFiles = async (files) => {
@@ -151,16 +157,28 @@ function Round({ d, k }) {
         const parsed = parseConsultationDocx(bytes);
         const file = { name: f.name, size: f.size, sha256: await sha256(bytes) };
         if ((k.responses || []).some((r) => r.file && r.file.sha256 && r.file.sha256 === file.sha256)) { toast(t('neg.cons.dup', { name: f.name }), 'warning', 6000); continue; }
-        if (parsed.consultationId && parsed.consultationId !== k.id) toast(t('neg.cons.otherRound', { name: f.name }), 'warning', 6000);
-        const oid = parsed.office && parsed.office.id && (k.offices || []).some((o) => o.id === parsed.office.id) ? parsed.office.id
-          : parsed.office && parsed.office.name ? ((k.offices || []).find((o) => o.name === parsed.office.name || o.abbr === parsed.office.name) || {}).id : null;
-        const entry = { name: f.name, parsed, file, office: oid || '', warnings: parsed.warnings || [] };
-        if (oid) ready.push(entry); else ask.push(entry);
+        const m = matchResponse(d, k.id, parsed);
+        if (m.note) toast(t('neg.cons.otherRound', { name: f.name }), 'warning', 6000);
+        const entry = { name: f.name, parsed, file, office: m.office || '', asked: m.ask, warnings: parsed.warnings || [] };
+        if (m.office) ready.push(entry); else ask.push(entry);
       } catch (e) { toast(t('neg.cons.err.parse', { name: f.name, msg: e.message }), 'error'); }
     }
     if (ready.length) doImport(ready);
     if (ask.length) setPending((p) => [...p, ...ask]);
     setBusy(false);
+  };
+  const drop = (p) => setPending((l) => l.filter((x) => x !== p));
+  // Pendente Dateien: passende Runde oder Stelle nennen; Einlesen in der passenden Runde, wenn dort auch die Stelle feststeht
+  const hints = pending.map((p) => {
+    const m = matchResponse(d, k.id, p.parsed);
+    if (!m.ask) return null;
+    const text = t('neg.cons.ask.' + (m.reason === 'other-round' ? 'other' : m.reason === 'office' ? 'office' : 'unknown'), { round: m.round ? roundName(d, m.round) : '', office: (p.parsed.office && p.parsed.office.name) || '' });
+    return { text, round: m.round, office: m.round && matchResponse(d, m.round.id, p.parsed).office };
+  });
+  const importThere = (p, h) => {
+    if ((h.round.responses || []).some((r) => r.file && r.file.sha256 === p.file.sha256)) toast(t('neg.cons.dup', { name: p.name }), 'warning', 6000);
+    else doImport([{ ...p, office: h.office }], h.round.id);
+    drop(p);
   };
   return html`<div class="nround">
     <section class="nround-head">
@@ -191,12 +209,14 @@ function Round({ d, k }) {
     <section class="nsec" aria-labelledby="cons-in-h">
       <h2 class="nsec-h" id="cons-in-h"><span class="nsec-n">2</span>${t('neg.cons.inHead')}</h2>
       <${DropZone} id="cons-response-files" accept=".docx" multiple=${true} busy=${busy} onFiles=${onFiles} label=${t('neg.cons.drop')} hint=${t('neg.cons.dropHint')} />
-      ${pending.length ? html`<div class="npend"><${Notice} kind="warning" title=${t('neg.cons.pendingTitle')}>${t('neg.cons.pendingText')}</${Notice}>
+      ${pending.length ? html`<div class="npend"><${Notice} kind="warning" title=${t(hints.some(Boolean) ? 'neg.cons.checkTitle' : 'neg.cons.pendingTitle')}>${t(hints.some(Boolean) ? 'neg.cons.checkText' : 'neg.cons.pendingText')}</${Notice}>
         <ul class="npend-list">${pending.map((p, i) => html`<li>
           <span class="npend-name">${p.name}</span><span class="muted small">${t('neg.cons.nItems', { n: p.parsed.items.length })}</span>
-          <select aria-label=${t('neg.cons.chooseOffice')} id=${'pend-off-' + i} value=${p.office} onChange=${(e) => setPending(pending.map((x, j) => (j === i ? { ...x, office: e.target.value } : x)))}><option value="">${t('neg.cons.chooseOffice')}</option>${(k.offices || []).map((o) => html`<option value=${o.id}>${o.abbr}${o.name !== o.abbr ? ' – ' + o.name : ''}</option>`)}</select>
-          <button type="button" class="btn btn-secondary btn-sm" disabled=${!p.office} onClick=${() => { doImport([p]); setPending(pending.filter((_, j) => j !== i)); }}>${t('neg.cons.importOne')}</button>
-          <button type="button" class="btn-icon" aria-label=${t('neg.common.cancel')} title=${t('neg.common.cancel')} onClick=${() => setPending(pending.filter((_, j) => j !== i))}><${Icon} name="close" /></button>
+          ${hints[i] ? html`<p class="npend-hint small" id=${'pend-hint-' + i}>${hints[i].text}</p>` : null}
+          ${hints[i] && hints[i].office ? html`<button type="button" class="btn btn-primary btn-sm npend-there" onClick=${() => importThere(p, hints[i])}>${t('neg.cons.importThere', { round: roundName(d, hints[i].round) })}</button>` : null}
+          <select aria-label=${t('neg.cons.chooseOffice')} aria-describedby=${hints[i] ? 'pend-hint-' + i : undefined} id=${'pend-off-' + i} value=${p.office} onChange=${(e) => setPending(pending.map((x, j) => (j === i ? { ...x, office: e.target.value } : x)))}><option value="">${t('neg.cons.chooseOffice')}</option>${(k.offices || []).map((o) => html`<option value=${o.id}>${o.abbr}${o.name !== o.abbr ? ' – ' + o.name : ''}</option>`)}</select>
+          <button type="button" class="btn btn-secondary btn-sm" disabled=${!p.office} onClick=${() => { doImport([p]); drop(p); }}>${t(hints[i] ? 'neg.cons.importHere' : 'neg.cons.importOne')}</button>
+          <button type="button" class="btn-icon" aria-label=${t('neg.common.cancel')} title=${t('neg.common.cancel')} onClick=${() => drop(p)}><${Icon} name="close" /></button>
         </li>`)}</ul></div>` : null}
     </section>
 
