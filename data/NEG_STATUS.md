@@ -169,6 +169,9 @@ Nicht als Inhalt verglichen: `updated` des Dossiers (Ergebnis: jüngeres), `impo
 `consultationSeq` (Ergebnis: grösserer Zähler), `order` der Zeilen (Reihenfolge: die von mine, neue Zeilen von theirs nach ihrem Vorgänger; nur dann neu nummeriert).
 `resolutions: { <conflictId>: "mine" | "theirs" | { value } }`; ohne Entscheid steht im Ergebnis der Wert von mine (Konflikt bleibt gemeldet).
 Ids in `conflicts` und `merged` sind die von mine; Elemente von theirs mit kollidierender Id (anderer Gegenstand) erhalten neue Ids (`mapping`).
+Konsultationsrunden: `created` ist die Identität. Verschiedenes `created` = zwei Runden, auch bei gleicher Id und gleichem Titel; gleiches `created` =
+dieselbe Runde, auch unter anderer Id. Fehlt `created` auf einer Seite, gelten gleiche Id und gleicher Titel als dieselbe Runde, fehlt es auf beiden, die gleiche Id.
+Erhält eine Runde eine neue Id, folgt ihr die Herkunft `consultation:<id>` im Verlauf der Positionen.
 Ablauf in der Oberfläche: Datei wählen → `mergeDossiers(aktuell, Datei, { base? })` → Konflikte anzeigen (mine/theirs/base) → mit `resolutions` erneut aufrufen → übernehmen.
 Wird die verteilte Stammdatei als `base` mitgegeben, werden einseitige Änderungen und Löschungen sicher erkannt; ohne `base` bleiben gelöschte Elemente erhalten
 und Unterschiede ohne Verlauf sind Konflikte.

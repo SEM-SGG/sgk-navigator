@@ -115,7 +115,8 @@ const byOf = (v) => { if (!v || typeof v !== 'object' || Array.isArray(v)) retur
 function Merge({ d }) {
   const st = mergeStore.use();
   const s = st && st.dossierId === d.id ? st : null;
-  const set = (patch) => mergeStore.set({ ...(s || { dossierId: d.id, choice: {}, texts: {} }), ...patch });
+  // Auf dem aktuellen Stand aufbauen, nicht auf der letzten Anzeige: Zwei Dateien können kurz nacheinander fertig gelesen sein
+  const set = (patch) => mergeStore.set((cur) => ({ ...(cur && cur.dossierId === d.id ? cur : { dossierId: d.id, choice: {}, texts: {} }), ...patch }));
   useEffect(() => { ensureBy({ reason: 'merge' }); }, []);
   const [busy, setBusy] = useState(false);
   const read = (which) => async (file) => {

@@ -23,6 +23,9 @@
 //  - Unabhängig importierte gleiche Dokumente (gleicher sha256) werden aufeinander abgebildet, ebenso deren neue Zeilen
 //    (Dokument der Entstehung, Zeilennummer, Fundstelle, Text) und Zellen. Gleiche Id mit verschiedenem Gegenstand (z. B. beide Seiten
 //    legen «m2» für verschiedene Sitzungen an) → das Element von theirs erhält eine neue Id (mapping), es geht nichts verloren.
+//  - Konsultationsrunden: `created` (beim Anlegen gesetzt, danach unverändert) ist die Identität. Verschiedenes `created` = zwei Runden,
+//    auch bei gleicher Id und gleichem Titel; gleiches `created` = dieselbe Runde, auch unter anderer Id (die Id von mine gilt).
+//    Darum entsteht beim erneuten Zusammenführen oder bei der Rückgabe des Ergebnisses keine zweite Kopie.
 
 import { clone } from './util.js';
 import { consultationSeq } from './model.js';
@@ -113,6 +116,17 @@ const rowText = (d, rid, docId) => {
 
 /** höchste je vergebene Nummer einer Konsultationsrunde aller Seiten (auch gelöschter Runden) */
 const maxSeq = (...ds) => Math.max(...ds.filter(Boolean).map((d) => consultationSeq({ ...d, consultations: d.consultations || [] })));
+/** Gleiche Id, aber verschiedene Runden? Fehlt `created` auf einer Seite, entscheidet der Titel. */
+const otherRound = (x, y) => x.created !== y.created && ((!!x.created && !!y.created) || x.title !== y.title);
+/** dieselben Konsultationsrunden in zwei Dossiers: Map(Id in from → Id in to); jede Runde von to höchstens einmal */
+function pairRounds(from, to) {
+  const F = (from && from.consultations) || [], O = (to && to.consultations) || [];
+  const pairs = new Map(), taken = new Set();
+  const pair = (k, x) => { if (x) { pairs.set(k.id, x.id); taken.add(x.id); } };
+  for (const k of F) pair(k, O.find((x) => x.id === k.id && !otherRound(x, k)));
+  for (const k of F) if (!pairs.has(k.id) && k.created) pair(k, O.find((x) => x.created === k.created && !taken.has(x.id)));
+  return pairs;
+}
 
 function buildMapping(M, T, B) {
   const map = { docs: {}, rows: {}, consultations: {}, offices: {}, responses: {}, items: {}, meetings: {}, interventions: {}, stances: {} };
@@ -180,13 +194,14 @@ function buildMapping(M, T, B) {
   }
   // Konsultationen, Stellen, Rückmeldungen
   let seqK = maxSeq(M, T, B);
+  const inMine = pairRounds(T, M), inB0 = pairRounds(T, B);
   for (const tk of T.consultations || []) {
     const mk = (M.consultations || []).find((k) => k.id === tk.id);
-    let kid = tk.id;
-    if (!inBase('consultations', tk.id) && mk && mk.title !== tk.title && mk.created !== tk.created) kid = `k${++seqK}`;
+    let kid = inMine.get(tk.id) || tk.id;
+    if (mk && !inMine.has(tk.id)) kid = `k${++seqK}`;
     map.consultations[tk.id] = kid;
-    const mk2 = kid === tk.id ? mk : null;
-    const bk = B && (B.consultations || []).find((k) => k.id === tk.id);
+    const mk2 = (M.consultations || []).find((k) => k.id === kid);
+    const bk = B && (B.consultations || []).find((k) => k.id === inB0.get(tk.id));
     map.offices[kid] = {}; map.responses[kid] = {}; map.items[kid] = {};
     const usedO = new Set([...((mk2 && mk2.offices) || []), ...(tk.offices || [])].map((o) => o.id));
     for (const o of tk.offices || []) {
@@ -215,6 +230,26 @@ function buildMapping(M, T, B) {
   return map;
 }
 
+/** Verlauf einer Position: Herkunft «consultation:<id>» auf die neue Id der Runde umschreiben */
+function remapSources(p, rounds) {
+  if (!p || !p.history) return p;
+  const src = (s) => { const m = /^consultation:(.+)$/.exec(s || ''); return m && rounds[m[1]] ? `consultation:${rounds[m[1]]}` : s; };
+  return { ...p, history: p.history.map((h) => (h.source ? { ...h, source: src(h.source) } : h)) };
+}
+/** base auf die Ids der Runden im Ergebnis umschreiben (nur nötig, wenn dieselbe Runde dort eine andere Id trägt) */
+function alignBase(B, M, T, map) {
+  if (!B) return B;
+  const inMine = pairRounds(B, M), inTheirs = pairRounds(B, T);
+  const rounds = {};
+  for (const k of B.consultations || []) rounds[k.id] = inMine.get(k.id) || map.consultations[inTheirs.get(k.id)] || null; // null: auf beiden Seiten gelöscht
+  if (Object.entries(rounds).every(([a, b]) => a === b)) return B;
+  return {
+    ...B,
+    consultations: B.consultations.filter((k) => rounds[k.id]).map((k) => ({ ...k, id: rounds[k.id] })),
+    positions: Object.fromEntries(Object.entries(B.positions || {}).map(([rid, p]) => [rid, remapSources(p, rounds)])),
+  };
+}
+
 /** theirs mit abgebildeten Ids umschreiben */
 function remap(T, map) {
   const d = clone(T);
@@ -227,7 +262,7 @@ function remap(T, map) {
   for (const [rid, byT] of Object.entries(d.cells || {})) { cells[row(rid)] = {}; for (const [tid, list] of Object.entries(byT)) cells[row(rid)][tid] = list.map((c) => ({ ...c, doc: doc(c.doc) })); }
   d.cells = cells;
   const pos = {};
-  for (const [rid, p] of Object.entries(d.positions || {})) pos[row(rid)] = { ...p, basis: basis(p.basis), ...(p.outcome ? { outcome: { ...p.outcome, doc: doc(p.outcome.doc) } } : {}) };
+  for (const [rid, p] of Object.entries(d.positions || {})) pos[row(rid)] = { ...remapSources(p, map.consultations), basis: basis(p.basis), ...(p.outcome ? { outcome: { ...p.outcome, doc: doc(p.outcome.doc) } } : {}) };
   d.positions = pos;
   if (d.meetings) d.meetings = d.meetings.map((m) => ({ ...m, id: map.meetings[m.id] || m.id, docs: (m.docs || []).map(doc) }));
   const meet = (id) => (id && map.meetings[id]) || id;
@@ -275,10 +310,11 @@ const subset = (a, b) => { for (const x of a) if (!b.has(x)) return false; retur
 const maxIso = (...xs) => xs.filter(Boolean).sort().slice(-1)[0] || null;
 const minIso = (...xs) => xs.filter(Boolean).sort()[0] || null;
 
-export function mergeDossiers(mine, theirs, { base = null, resolutions = {}, now } = {}) {
+export function mergeDossiers(mine, theirs, { base: stamm = null, resolutions = {}, now } = {}) {
   const warnings = [];
   if (mine.id !== theirs.id) warnings.push({ code: 'dossier-id-differs', message: `Dossier-Ids verschieden (${mine.id} / ${theirs.id})` });
-  const map = buildMapping(mine, theirs, base);
+  const map = buildMapping(mine, theirs, stamm);
+  const base = alignBase(stamm, mine, theirs, map);
   const T = remap(theirs, map);
   const FM = flatten(mine), FT = flatten(T), FB = base ? flatten(base) : null;
   const out = new Map();
