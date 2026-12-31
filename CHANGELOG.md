@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-3 (31. Dezember 2026)
+## 2026.12.31-4 (31. Dezember 2026)
 
 - Modul Verhandlung: Eine angefangene Position bleibt erhalten, wenn du den Reiter, die Zeile oder die Ansicht wechselst. Sie kommt erst mit «Position speichern» ins Dossier; «Verwerfen» löscht sie.
 - Modul Verhandlung: Ändert sich die gespeicherte Position, während dein Entwurf offen ist, zum Beispiel durch «Rückgängig» oder die Massenbearbeitung, bleibt der Entwurf stehen und ein Hinweis zeigt den neuen gespeicherten Stand.
@@ -17,6 +17,14 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Module Négociation : un import commencé est conservé avec toutes ses attributions lors d’un passage à la synopse. Si le dossier change entre-temps, le rapprochement est recalculé.
 - Module Négociation : il en va de même pour les saisies commencées sous « Modifier » (ligne et cellule) et « Créer une version manuellement ». Les deux disposent désormais d’un bouton « Rejeter ».
 - Avant la fermeture de la fenêtre, le navigateur demande confirmation si l’une de ces saisies ou un import est encore en cours.
+
+## 2026.12.31-3 (31. Dezember 2026)
+
+- Der Sammelkorb zeigt nach dem erneuten Öffnen des Navigators immer die gespeicherten Karten. Bisher erschien er zeitweise leer, bis du eine weitere Karte abgelegt hast; die Karten selbst waren nicht verloren.
+
+### Français
+
+- Après la réouverture du Navigator, le panier affiche toujours les cartes enregistrées. Jusqu’ici, il apparaissait parfois vide jusqu’à l’ajout d’une nouvelle carte ; les cartes elles-mêmes n’étaient pas perdues.
 
 ## 2026.12.31-2 (31. Dezember 2026)
 
