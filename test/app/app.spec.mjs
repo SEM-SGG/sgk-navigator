@@ -122,9 +122,9 @@ test('Ablauf 2: Bestimmung anklicken, Chronologie mit Wort-Diff', async ({ page 
   expect(await steps.count()).toBeGreaterThanOrEqual(2);
   expect(await page.locator('.panel ins, .panel del').count()).toBeGreaterThan(0);
   await expect(page.locator('.panel .step').first().locator('.chip')).toBeVisible();
-  // Tastatur: Enter auf einem Block
+  // Tastatur: Enter auf der Schaltfläche des Blocks
   await page.locator('.panel .btn-icon[aria-label="Chronologie schliessen"]').click();
-  await page.locator(`.blk[data-k="${t.k}"]`).focus();
+  await page.locator(`.blk[data-k="${t.k}"]`).getByRole('button', { name: 'Chronologie anzeigen' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.panel')).toBeVisible();
   // Breit anzeigen und Chronologie der ganzen Einheit

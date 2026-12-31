@@ -64,7 +64,7 @@ export function InfoView({ data }) {
     <section class="info-sec" aria-labelledby="ac-h">
       <h2 id="ac-h">${t('info.acts.title')}</h2>
       ${!data.full ? html`<p class="small muted info-lead">${t('ra.work.consTip')}</p>` : null}
-      <div class="tbl-scroll"><table class="tbl-data"><thead><tr><th>${t('info.col.act')}</th><th>${t('info.col.kind')}</th><th>${t(data.wk?.personal ? 'personal.publication' : 'info.col.adopted')}</th><th>${t('info.col.applicability')}</th><th>${t('info.col.basis')}</th></tr></thead><tbody>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-labelledby="ac-h"><table class="tbl-data"><thead><tr><th>${t('info.col.act')}</th><th>${t('info.col.kind')}</th><th>${t(data.wk?.personal ? 'personal.publication' : 'info.col.adopted')}</th><th>${t('info.col.applicability')}</th><th>${t('info.col.basis')}</th></tr></thead><tbody>
         ${data.actList.map((a) => html`<tr>
           <td><${ActChip} data=${data} celex=${a.celex} number /><br /><span class="mono small">${a.celex}</span></td>
           <td>${kindLabel(a.kind)}${a.langs ? html`<br /><span class="small">${t('info.onlyLangs', { langs: a.langs.map((x) => x.toUpperCase()).join(', ') })}</span>` : null}</td>

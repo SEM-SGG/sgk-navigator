@@ -100,23 +100,19 @@ export function BlockList({ data, unitId, version, lang, prev, redline, selected
     const sel = selectedKey === b.k && !removed;
     const label = cite(meta, b.k, uiLang(), data.abbr);
     const clickable = onSelect && !removed;
-    const cls = ['blk', `d${Math.min(b.d || 0, 5)}`, b.ty ? 'ty-' + b.ty : '', sel ? 'is-sel' : '', removed ? 'is-removed' : '', state ? 'st-' + state : '', pending ? 'is-pending' : ''].join(' ');
-    const onKey = (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect && onSelect(b.k); } };
+    const cls = ['blk', `d${Math.min(b.d || 0, 5)}`, b.ty ? 'ty-' + b.ty : '', sel ? 'is-sel' : '', removed ? 'is-removed' : '', clickable ? 'is-clickable' : '', state ? 'st-' + state : '', pending ? 'is-pending' : ''].join(' ');
+    // Mausklick auf den Absatz; Tastatur und Screenreader nutzen die Schaltfläche .blk-go, der Wortlaut steht ausserhalb davon
     const onClick = (e) => { if (e.target.closest && e.target.closest('a, button, .form-fig')) return; onSelect(b.k); };
     const bRefs = refs && !removed && !textHtml ? refs[unitId + '#' + b.k] : null;
     const flags = !removed ? noticesOf(notices, b.k) : [];
-    return html`<div class=${cls} data-k=${b.k} style=${{ '--d': b.d || 0 }}
-        role=${onSelect && !removed ? 'button' : undefined} tabindex=${onSelect && !removed ? 0 : undefined}
-        aria-label=${clickable ? t('blocks.openChron', { cite: label }) : undefined}
-        aria-pressed=${onSelect && !removed ? (sel ? 'true' : 'false') : undefined}
-        onClick=${onSelect && !removed ? onClick : undefined} onKeyDown=${onSelect && !removed ? onKey : undefined}>
+    return html`<div class=${cls} data-k=${b.k} style=${{ '--d': b.d || 0 }} onClick=${clickable ? onClick : undefined}>
       <span class="mark" lang=${uiLang()} aria-hidden=${showCode ? undefined : 'true'} style=${o && !isBase && originMarks ? { '--act': data.color(o) } : undefined}>
         ${showCode ? html`<span class="mark-code" title=${data.actName(o) + (pending ? ', ' + data.status(o).label : '')}>${data.actCode(o)}${pending ? html`<span class="mark-pend">${t('blocks.notApplicable')}</span>` : null}</span>` : null}
       </span>
       ${b.ty === 'heading'
         ? html`<div class="blk-head">${b.l ? html`<span class="hl">${b.l}</span>` : null}<${BlockBody} data=${data} b=${b} textHtml=${textHtml} refs=${bRefs} lang=${lang} /></div>`
         : html`<span class="lbl">${b.l || ''}</span><div class="txt"><${BlockBody} data=${data} b=${b} textHtml=${textHtml} unitId=${unitId} lang=${lang} stageId=${stageId} refs=${bRefs} compareTo=${prevMap && !removed && b.ty === 'table' ? prevMap.get(b.k) || null : undefined} />${fnRefs.map((n) => html`<sup class="fnref">${n}</sup>`)}${state === 'del' ? html`<span class="state-tag" lang=${uiLang()}>${t('change.deleted')}</span>` : state === 'ins' ? html`<span class="state-tag state-ins" lang=${uiLang()}>${t('change.inserted')}</span>` : null}${flags.map((n) => html`<span class=${'blk-flag flag-' + (n.effect || n.kind)} lang=${uiLang()} title=${[noticeLabel(data, n, true), n.note, n.basis].filter(Boolean).join(' | ')}>${noticeLabel(data, n)}</span>`)}</div>`}
-      ${clickable ? html`<span class="blk-go" aria-hidden="true"><svg class="ico"><use href="#clock"></use></svg></span>` : null}
+      ${clickable ? html`<button type="button" class="btn-icon is-bare blk-go" lang=${uiLang()} aria-label=${t('blocks.openChron', { cite: label })} aria-pressed=${sel ? 'true' : 'false'} onClick=${() => onSelect(b.k)}><svg class="ico" aria-hidden="true"><use href="#clock"></use></svg></button>` : null}
     </div>`;
   });
   const onBlocksClick = refs ? (e) => onRefClick(e, data, route || {}, stageId) : undefined;

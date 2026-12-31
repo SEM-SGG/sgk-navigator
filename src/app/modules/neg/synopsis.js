@@ -199,7 +199,8 @@ function Synopsis({ d, route }) {
           ${opt.markup ? html`<span class="syn-legend ncell" title=${t('neg.legend.srcNote')}><span class="syn-legend-l">${t('neg.legend.source')}</span> <b>${t('neg.legend.srcBold')}</b> <s>${t('neg.legend.srcStruck')}</s></span>` : null}
         </div>
       </div>
-      <div class="syn-table" role="table" aria-label=${t('neg.syn.tableLabel')} aria-rowcount=${vis.length + 1} style=${{ '--syn-cols': cols }}>
+      <div class="syn-table">
+        <div role="table" aria-label=${t('neg.syn.tableLabel')} aria-rowcount=${vis.length + 1} style=${{ '--syn-cols': cols }}>
         <div class="syn-row syn-headrow" role="row">
           <div class="syn-k" role="columnheader">${t('neg.syn.colRow')}</div>
           ${shown.map((x) => html`<div class="syn-c syn-hc" role="columnheader" style=${{ '--trk': trackColor(d, x.id) }}>
@@ -213,8 +214,9 @@ function Synopsis({ d, route }) {
           </div>`)}
           ${showPos ? html`<div class="syn-c syn-hc syn-hpos" role="columnheader"><span class="syn-hc-name">${t('neg.syn.colPos')}</span></div>` : null}
         </div>
-        ${vis.length === 0 ? html`<div class="syn-none"><p class="empty-title">${t('neg.syn.noneTitle')}</p><p>${t('neg.syn.noneText')}</p></div>` : null}
         ${vis.slice(0, limit).map((r) => html`<${SynRow} key=${r.id} d=${d} r=${r} shown=${shown} opt=${opt} showPos=${showPos} active=${route.r === r.id} stale=${stale.has(r.id)} dm=${dm} />`)}
+        </div>
+        ${vis.length === 0 ? html`<div class="syn-none"><p class="empty-title">${t('neg.syn.noneTitle')}</p><p>${t('neg.syn.noneText')}</p></div>` : null}
         ${limit < vis.length ? html`<div class="syn-more" ref=${sentinel}><button type="button" class="btn btn-tertiary" onClick=${() => setLimit((l) => Math.min(vis.length, l + STEP * 4))}>${t('neg.syn.more', { n: vis.length - limit })}</button></div>` : null}
       </div>
       </main>
