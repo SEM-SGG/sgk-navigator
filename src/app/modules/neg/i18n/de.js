@@ -168,6 +168,7 @@ const base = {
       rowHead: 'Zeile', num: 'Nr.', label: 'Fundstelle (EN)', saveRow: 'Zeile speichern',
       cellHead: 'Zelle', doc: 'Fassung', text: 'Text (EN)', textPh: 'Text einfügen', formatHint: 'Hinweis: Beim Bearbeiten geht die Auszeichnung der Quelle (fett, unterstrichen, gestrichen) verloren.',
       saveCell: 'Zelle speichern', addCell: 'Zelle anlegen',
+      changedTitle: 'Der gespeicherte Stand hat sich geändert, während dein Entwurf offen war.', changedText: 'Speichern ersetzt ihn durch deinen Entwurf, «Verwerfen» behält ihn. Jetzt gespeichert:',
       structHead: 'Aufteilung', addBelow: 'Zeile darunter einfügen', mergeNext: 'Mit nächster zusammenführen', split: 'Teilen', up: 'Nach oben', down: 'Nach unten', delete: 'Zeile löschen',
       mergeTitle: 'Zeilen zusammenführen', mergeText: 'Zeile {b} an Zeile {a} anhängen? Texte gleicher Spur und Fassung werden verbunden.', merge: 'Zusammenführen',
       deleteTitle: 'Zeile löschen', deleteText: 'Zeile {id} mit allen Zellen und der Position löschen?',
@@ -258,7 +259,7 @@ const base = {
           '[[neg.nav.import]] öffnen und die neue Fassung ablegen. Bei grossen PDF zeigt ein Balken den Fortschritt.',
           'Angaben und Spaltenzuordnung prüfen, dann [[neg.imp.toCheck]].',
           'Die Prüfmaske zählt unveränderte, geänderte, neue, entfallene und mehrdeutige Zeilen. Unter **zu prüfen** jede mehrdeutige Zeile einer bestehenden Zeile zuordnen oder als neue übernehmen; neue Zeilen bestätigen.',
-          'Hinweise des Parsers lesen (z. B. erkannte Durchstreichungen) und [[neg.imp.apply]]. Bis dahin kannst du in andere Ansichten wechseln, der angefangene Import bleibt; beim Schliessen des Fensters geht er verloren.',
+          'Hinweise des Parsers lesen (z. B. erkannte Durchstreichungen) und [[neg.imp.apply]]. Bis dahin kannst du in andere Ansichten wechseln, der angefangene Import und eine angefangene manuelle Fassung bleiben; beim Schliessen des Fensters gehen sie verloren.',
         ], after: 'Falsch importiert? Unter **Fassungen im Dossier** mit dem Papierkorb die Fassung entfernen oder in der Dossierleiste [[neg.undo.label]] wählen.' },
         neu: { title: 'Änderungen einer Fassung ansehen', steps: [
           'Nach der Übernahme erscheint **Was ist neu**: je Spur die geänderten, neuen und entfallenen Zeilen mit Wort-Diff.',
@@ -275,7 +276,7 @@ const base = {
           '[[neg.detail.tab.chron]]: alle Fassungen einer Spur mit den Änderungen zur Vorfassung; als Karte (PNG, PDF) exportierbar.',
           '[[neg.detail.tab.compare]]: zwei beliebige Zellen gegenüberstellen, nebeneinander oder als Redline.',
           '[[neg.detail.tab.feedback]]: Bemerkungen der Stellen zu dieser Zeile mit Entscheid.',
-          '[[neg.detail.tab.edit]]: Fundstelle und Text korrigieren, Zeilen einfügen, zusammenführen, teilen oder verschieben, wenn ein Import nicht sauber war.',
+          '[[neg.detail.tab.edit]]: Fundstelle und Text korrigieren, Zeilen einfügen, zusammenführen, teilen oder verschieben, wenn ein Import nicht sauber war. Angefangene Eingaben zu Zeile und Zelle bleiben beim Wechsel erhalten, bis du speicherst oder [[neg.pos.discard]] wählst.',
           'Ändert eine Zeile einen Artikel des SGK, führt [[neg.detail.sgk]] zum geltenden Wortlaut.',
         ] },
         position: { title: 'Position erfassen', steps: [

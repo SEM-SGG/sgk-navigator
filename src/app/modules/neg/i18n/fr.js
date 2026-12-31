@@ -167,6 +167,7 @@ const base = {
       rowHead: 'Ligne', num: 'N°', label: 'Référence (EN)', saveRow: 'Enregistrer la ligne',
       cellHead: 'Cellule', doc: 'Version', text: 'Texte (EN)', textPh: 'Insérer le texte', formatHint: 'Remarque : la modification supprime le balisage de la source (gras, souligné, barré).',
       saveCell: 'Enregistrer la cellule', addCell: 'Créer la cellule',
+      changedTitle: 'L’état enregistré a changé alors que votre saisie était en cours.', changedText: 'L’enregistrement le remplace par votre saisie, « Rejeter » le conserve. État enregistré :',
       structHead: 'Découpe', addBelow: 'Insérer une ligne en dessous', mergeNext: 'Fusionner avec la suivante', split: 'Diviser', up: 'Monter', down: 'Descendre', delete: 'Supprimer la ligne',
       mergeTitle: 'Fusionner des lignes', mergeText: 'Rattacher la ligne {b} à la ligne {a} ? Les textes d’un même volet et d’une même version sont réunis.', merge: 'Fusionner',
       deleteTitle: 'Supprimer la ligne', deleteText: 'Supprimer la ligne {id} avec toutes ses cellules et sa position ?',
@@ -257,7 +258,7 @@ const base = {
           'Ouvrir [[neg.nav.import]] et déposer la nouvelle version. Pour les PDF volumineux, une barre indique l’avancement.',
           'Vérifier les indications et l’attribution des colonnes, puis [[neg.imp.toCheck]].',
           'Le masque de contrôle dénombre les lignes inchangées, modifiées, nouvelles, disparues et ambiguës. Sous **à contrôler**, rattacher chaque ligne ambiguë à une ligne existante ou la reprendre comme nouvelle ; confirmer les nouvelles lignes.',
-          'Lire les remarques de l’analyse (p. ex. passages barrés détectés), puis [[neg.imp.apply]]. D’ici là, il est possible de passer à d’autres vues, l’import commencé est conservé ; il est perdu à la fermeture de la fenêtre.',
+          'Lire les remarques de l’analyse (p. ex. passages barrés détectés), puis [[neg.imp.apply]]. D’ici là, il est possible de passer à d’autres vues, l’import commencé et une version manuelle commencée sont conservés ; ils sont perdus à la fermeture de la fenêtre.',
         ], after: 'Import erroné ? Sous **Versions du dossier**, retirer la version avec la corbeille ou choisir [[neg.undo.label]] dans la barre du dossier.' },
         neu: { title: 'Voir les modifications d’une version', steps: [
           'Après la reprise s’affichent les **Nouveautés** : pour chaque volet, les lignes modifiées, nouvelles et disparues, avec les différences mot à mot.',
@@ -274,7 +275,7 @@ const base = {
           '[[neg.detail.tab.chron]] : toutes les versions d’un volet avec les modifications par rapport à la version précédente ; exportable sous forme de fiche (PNG, PDF).',
           '[[neg.detail.tab.compare]] : mettre en regard deux cellules quelconques, côte à côte ou en version annotée.',
           '[[neg.detail.tab.feedback]] : remarques des offices sur cette ligne, avec la décision.',
-          '[[neg.detail.tab.edit]] : corriger la référence et le texte, insérer, fusionner, diviser ou déplacer des lignes lorsqu’un import n’est pas propre.',
+          '[[neg.detail.tab.edit]] : corriger la référence et le texte, insérer, fusionner, diviser ou déplacer des lignes lorsqu’un import n’est pas propre. Les saisies commencées pour la ligne et la cellule sont conservées lors d’un changement de vue, jusqu’à l’enregistrement ou à [[neg.pos.discard]].',
           'Si une ligne modifie un article du CFS, [[neg.detail.sgk]] mène au texte en vigueur.',
         ] },
         position: { title: 'Saisir une position', steps: [

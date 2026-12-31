@@ -11,7 +11,7 @@ import { toast } from '../../app.js';
 import { fmtDate, fmtNum } from '../../lib/format.js';
 import { DOC_KINDS, CLASSIFICATIONS, detectDocument, parseFile, planMerge, applyMerge, sha256, removeDocument, addManualDocument, docsByDate, changesBetween, visibleRowId, sanitizeInline, sortedRows } from './core.js';
 import { mutate, dossierStore } from './store.js';
-import { useImportDraft, importDraft, setImportDraft } from './drafts.js';
+import { useFormDraft, useImportDraft, importDraft, setImportDraft } from './drafts.js';
 import { useDossier, NoDossier, PageHead, DropZone, docLabel, trackName, trackColor, ClassTag, confirmDialog, StatusBadge } from './ui.js';
 
 const MAX = 60 * 1024 * 1024;
@@ -287,10 +287,10 @@ function CheckStep({ d, st, setSt, onApply, onBack, onCancel }) {
 }
 
 function ManualDoc({ d }) {
-  const [m, setM] = useState({ kind: 'compromise', ref: '', date: '', title: '', classification: 'internal', tracks: ['council'] });
-  const set = (k) => (e) => setM({ ...m, [k]: e.target.value });
+  const { form: m, dirty, set: setField, discard } = useFormDraft(d, 'manual');
+  const set = (k) => (e) => setField(k, e.target.value);
   const create = () => {
-    mutate((x) => addManualDocument(x, m).dossier, t('neg.undo.manualDoc'));
+    if (mutate((x) => addManualDocument(x, m).dossier, t('neg.undo.manualDoc'))) discard();
     toast(t('neg.imp.manualCreated'), 'success', 5000);
     go({ view: 'synopse', nkt: null });
   };
@@ -303,8 +303,9 @@ function ManualDoc({ d }) {
       <label class="field"><span class="field-label">${t('neg.imp.class')}</span><select value=${m.classification} onChange=${set('classification')}>${CLASSIFICATIONS.map((k) => html`<option value=${k}>${t('neg.class.' + k)}</option>`)}</select></label>
     </div>
     <div class="field"><span class="field-label" id="lbl-mtr">${t('neg.imp.manualTracks')}</span>
-      <div class="trk-toggles" role="group" aria-labelledby="lbl-mtr">${d.tracks.map((x) => { const on = m.tracks.includes(x.id); return html`<button type="button" class="trk-btn" aria-pressed=${on ? 'true' : 'false'} style=${{ '--trk': trackColor(d, x.id) }} onClick=${() => setM({ ...m, tracks: on ? m.tracks.filter((y) => y !== x.id) : [...m.tracks, x.id] })}><span class="trk-check" aria-hidden="true">${on ? '✓' : ''}</span>${trackName(d, x.id)}</button>`; })}</div></div>
-    <div class="nform-actions"><button type="button" class="btn btn-primary" disabled=${!m.tracks.length} onClick=${create}><${Icon} name="plus" />${t('neg.imp.manualCreate')}</button></div>
+      <div class="trk-toggles" role="group" aria-labelledby="lbl-mtr">${d.tracks.map((x) => { const on = m.tracks.includes(x.id); return html`<button type="button" class="trk-btn" aria-pressed=${on ? 'true' : 'false'} style=${{ '--trk': trackColor(d, x.id) }} onClick=${() => setField('tracks', on ? m.tracks.filter((y) => y !== x.id) : [...m.tracks, x.id])}><span class="trk-check" aria-hidden="true">${on ? '✓' : ''}</span>${trackName(d, x.id)}</button>`; })}</div></div>
+    <div class="nform-actions"><button type="button" class="btn btn-primary" disabled=${!m.tracks.length} onClick=${create}><${Icon} name="plus" />${t('neg.imp.manualCreate')}</button>
+      <button type="button" class="btn btn-tertiary" id="man-discard" disabled=${!dirty} onClick=${discard}>${t('neg.pos.discard')}</button></div>
   </div>`;
 }
 

@@ -7,14 +7,16 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Modul Verhandlung: Eine angefangene Position bleibt erhalten, wenn du den Reiter, die Zeile oder die Ansicht wechselst. Sie kommt erst mit «Position speichern» ins Dossier; «Verwerfen» löscht sie.
 - Modul Verhandlung: Ändert sich die gespeicherte Position, während dein Entwurf offen ist, zum Beispiel durch «Rückgängig» oder die Massenbearbeitung, bleibt der Entwurf stehen und ein Hinweis zeigt den neuen gespeicherten Stand.
 - Modul Verhandlung: Ein angefangener Import bleibt mit allen Zuordnungen erhalten, wenn du zwischendurch in die Synopse wechselst. Ändert sich das Dossier in dieser Zeit, wird der Abgleich neu berechnet.
-- Vor dem Schliessen des Fensters fragt der Browser nach, wenn noch eine Position oder ein Import offen ist.
+- Modul Verhandlung: Dasselbe gilt für angefangene Eingaben im Bereich «Bearbeiten» (Zeile und Zelle) und unter «Fassung manuell anlegen». Beide haben neu eine Schaltfläche «Verwerfen».
+- Vor dem Schliessen des Fensters fragt der Browser nach, wenn noch eine dieser Eingaben oder ein Import offen ist.
 
 ### Français
 
 - Module Négociation : une position commencée est conservée lors d’un changement d’onglet, de ligne ou de vue. Elle n’entre dans le dossier qu’avec « Enregistrer la position » ; « Rejeter » la supprime.
 - Module Négociation : si la position enregistrée change pendant la saisie, par exemple avec « Annuler » ou une modification groupée, la saisie est conservée et un avertissement affiche le nouvel état enregistré.
 - Module Négociation : un import commencé est conservé avec toutes ses attributions lors d’un passage à la synopse. Si le dossier change entre-temps, le rapprochement est recalculé.
-- Avant la fermeture de la fenêtre, le navigateur demande confirmation si une position ou un import est encore en cours.
+- Module Négociation : il en va de même pour les saisies commencées sous « Modifier » (ligne et cellule) et « Créer une version manuellement ». Les deux disposent désormais d’un bouton « Rejeter ».
+- Avant la fermeture de la fenêtre, le navigateur demande confirmation si l’une de ces saisies ou un import est encore en cours.
 
 ## 2026.12.30 (30. Dezember 2026)
 
