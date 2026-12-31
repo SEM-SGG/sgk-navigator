@@ -307,6 +307,7 @@ export const consultationSeq = N.consultationSeq;
 export const keepConsultationSeq = N.keepConsultationSeq;
 export const buildConsultationDocx = N.buildConsultationDocx;
 export const parseConsultationDocx = N.parseConsultationDocx;
+export const matchResponse = N.matchResponse;
 export const importResponse = N.importResponse;
 export const aggregateConsultation = N.aggregateConsultation;
 export const consultationRows = N.consultationRows;

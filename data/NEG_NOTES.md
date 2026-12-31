@@ -191,11 +191,17 @@ Parser am Zellende, Hochstellungen, Anführungszeichen-Trennung). Ein echter Tex
   durchgestrichen); eigene Unter-/Durchstreichungen der Quelle werden dort weggelassen, damit die Markierung eindeutig ist. Ohne Vorfassung:
   Text ohne Markierung. Ausfüllspalten hellgelb.
 - Kennungen: sichtbar «Z-000120» klein unter der Nummer, Textmarke `sgk_r000120`, benutzerdefinierte Eigenschaften `sgkKind`, `sgkDossier`,
-  `sgkConsultation`, `sgkOffice`, `sgkLang`; Fusszeile «Verfahren · Dossier <id> · Runde <id> · Stelle · Einstufung · Seite x von y».
+  `sgkConsultation`, `sgkOffice`, `sgkLang`, dazu `sgkConsultationCreated` (`created` der Runde, eindeutige Kennung), `sgkOfficeAbbr`,
+  `sgkOfficeName`; Fusszeile «Verfahren · Dossier <id> · Runde <id> · Stelle · Einstufung · Seite x von y».
 - Schluss: Abschnitt «Allgemeine Bemerkungen» mit Ausfülltabelle.
 - Einlesen: Zeilen über die sichtbare Kennung (auch nach Löschen/Umsortieren/Kopieren), Spaltenrollen über die Kopfzeile (DE/FR, sonst Lage),
   Word-Kommentare über den Anker in der Zeile, Änderungsverfolgung in «Text (EN)» → Textvorschlag (`source:"tracked-change"`, `proposalHtml`
   mit Markierung), Runde/Dossier aus Eigenschaften oder Fusszeile; Kommentare ausserhalb, Zeilen ohne Kennung → `unmatched`.
+- Runde und Stelle (`matchResponse`): Die Nummer der Runde (k1) kann beim Zusammenführen ändern. Darum entscheidet `sgkConsultationCreated`,
+  auch bei anderer Nummer oder nach dem Umbenennen von Runde und Stelle. Fehlt die Eigenschaft (ältere Dokumente, verlorene Eigenschaften),
+  werden die Angaben im Kopf (Titel, Frist, Grundlage, Vergleichsfassung, Stelle) und der Umfang der Zeilen mit allen Runden des Dossiers
+  verglichen. Widersprechen Titel, Frist oder Stelle, oder passt eine andere Runde eindeutig besser, wartet die Datei auf den Entscheid der Person.
+  Grenze: Stimmen bei einem älteren Dokument alle Angaben in zwei Runden überein, gilt die gewählte Runde.
 - Prüfungen (alle ausgeführt, `node --test test/neg/consultation.test.mjs`): ZIP und wohlgeformtes XML aller Teile, Pflichtteile, deterministische
   Ausgabe; Roundtrip mit ausgefüllten Zellen, Word-Kommentar, Änderungsverfolgung, gelöschter und umsortierter Zeile, allgemeinen Bemerkungen;
   kopierte Zeilen ohne Eigenschaften; Französisch; **LibreOffice 24** (`soffice --headless --convert-to docx`) neu gespeicherte Datei liefert

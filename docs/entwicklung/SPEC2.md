@@ -180,7 +180,7 @@ Export-Komponenten aus Etappe 1.
    Manuelles Erfassen und Korrigieren von Zeilen und Zellen als Rückfallweg.
 5. **Position CH**: Tabelle/Board aller Positionen, Statistik, Massenbearbeitung, veraltete Positionen.
 6. **Konsultation**: Runde anlegen (Umfang, Stellen, Frist, Sprache), Word-Dokument je Stelle oder neutral exportieren, Leseversion drucken (PDF),
-   Rückmeldungen einlesen, aggregierte Sicht je Zeile (wer sagt was), Entscheid je Rückmeldung (annehmen, teilweise, ablehnen, zur Kenntnis; mit Antwort),
+   Rückmeldungen einlesen (Runde und Stelle aus dem Dokument; bei Widerspruch entscheidet die Person), aggregierte Sicht je Zeile (wer sagt was), Entscheid je Rückmeldung (annehmen, teilweise, ablehnen, zur Kenntnis; mit Antwort),
    angenommene Punkte in die CH-Position übernehmen, Fortschritt je Stelle.
 7. **Ausgabe**: Verhandlungsbriefing und Konsultationsbericht als Word, Druckansicht/PDF, Karten-Export (PNG/PDF) einzelner Zeilen wie im SGK-Modul.
 8. Verknüpfung zum SGK-Modul: Bei Zeilen mit `amends` Link "Im SGK öffnen" (aktueller Wortlaut der betroffenen Bestimmung).
