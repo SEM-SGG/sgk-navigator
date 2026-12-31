@@ -61,7 +61,7 @@ Die Prüfmaske sollte für jede mehrdeutige Zeile einen Entscheid (`rows[idx].ro
 | `createDossier({ id?, title, short?, procedure?, tracks? })`, `exportDossier(d, { compact? }) -> string`, `importDossier(json\|obj\|bytes) -> { dossier\|null, errors, warnings, migrated }`, `validateDossier(d)` | stabil |
 | `docsByDate`, `sortedRows`, `cellsOf(d,rowId,track)`, `latestCell(d,rowId,track,{upToDoc?})` | stabil |
 | `setPosition(d, rowId, patch, { source?, at? }) -> d` (Verlauf in `history`) | stabil |
-| `addConsultation(d, { id?, title, deadline, lang, basis:{track,doc,compareTo?}, scope:[rowId], offices:[{id,abbr,name}] }) -> { dossier, id }` | stabil |
+| `addConsultation(d, { id?, title, deadline, lang, basis:{track,doc,compareTo?}, scope:[rowId], offices:[{id,abbr,name}] }) -> { dossier, id }`, `deleteConsultation(d, kId) -> d` (Zähler `consultationSeq`: Ids gelöschter Runden werden nicht wieder vergeben) | stabil |
 | `setDecision(d, kId, itemId, { decision, reply, applied }) -> d` | stabil |
 | `consultationRows(d, kId, { otherTracks? })` (Daten für Druck-/Leseversion) | stabil |
 | `buildConsultationDocx(d, kId, { office?, lang?, otherTracks? }) -> Uint8Array` | stabil |
@@ -165,7 +165,7 @@ Pfade (= Konflikt-Ids): `meta/<feld>`, `tracks/<id>`, `documents/<id>`, `rows/<i
 `positions/<rowId>/<feld>` (Positionen werden feldweise zusammengeführt), `stances/<rowId>/<id>`, `delegations/<id>`, `meetings/<id>`,
 `interventions/<id>`, `consultations/<id>`, `consultations/<id>/offices|responses|decisions/<id>`, `consultations/<id>/scope`.
 Nicht als Inhalt verglichen: `updated` des Dossiers (Ergebnis: jüngeres), `importedAt` von Dokumenten und Rückmeldungen (Ergebnis: früheres),
-`order` der Zeilen (Reihenfolge: die von mine, neue Zeilen von theirs nach ihrem Vorgänger; nur dann neu nummeriert).
+`consultationSeq` (Ergebnis: grösserer Zähler), `order` der Zeilen (Reihenfolge: die von mine, neue Zeilen von theirs nach ihrem Vorgänger; nur dann neu nummeriert).
 `resolutions: { <conflictId>: "mine" | "theirs" | { value } }`; ohne Entscheid steht im Ergebnis der Wert von mine (Konflikt bleibt gemeldet).
 Ids in `conflicts` und `merged` sind die von mine; Elemente von theirs mit kollidierender Id (anderer Gegenstand) erhalten neue Ids (`mapping`).
 Ablauf in der Oberfläche: Datei wählen → `mergeDossiers(aktuell, Datei, { base? })` → Konflikte anzeigen (mine/theirs/base) → mit `resolutions` erneut aufrufen → übernehmen.

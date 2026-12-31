@@ -7,7 +7,7 @@
 import { createStore, getState, go } from '../../state.js';
 import { toast } from '../../app.js';
 import { t } from '../../lib/i18n.js';
-import { exportDossier, importDossier, embeddedDemo, topClassification } from './core.js';
+import { exportDossier, importDossier, embeddedDemo, topClassification, keepConsultationSeq } from './core.js';
 
 const DB = 'sgk-navigator-neg';
 let dbp = null;
@@ -171,8 +171,10 @@ export function undo() {
   const last = l[l.length - 1];
   undoStore.set(l.slice(0, -1));
   if ('base' in last) bases.set(last.dossier.id, last.base); // Zusammenführen zurückgenommen: Der Stand weicht wieder vom gespeicherten ab
-  dossierStore.set(last.dossier);
-  schedule(last.dossier);
+  // Die Id einer rückgängig gemachten Konsultationsrunde bleibt vergeben: Ihr Word-Dokument kann schon verschickt sein
+  const d = keepConsultationSeq(last.dossier, dossierStore.get());
+  dossierStore.set(d);
+  schedule(d);
   toast(t('neg.undo.done', { what: last.label }), 'info', 3500);
 }
 

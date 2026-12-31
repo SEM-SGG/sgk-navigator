@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31 (31. Dezember 2026)
+## 2026.12.31-2 (31. Dezember 2026)
 
 - Modul Verhandlung: Zwei offene Fenster überschreiben sich nicht mehr gegenseitig. Hat ein anderes Fenster dasselbe Dossier inzwischen geändert oder gelöscht, zeigt der Navigator «Nicht gespeichert» und lässt dir die Wahl: beide Stände zusammenführen oder den gespeicherten Stand neu laden. Neu angelegte Dossiers aus allen Fenstern bleiben in der Liste.
 - Sammelkorb und hochgeladene Fassungen: Karten und Fassungen aus mehreren Fenstern bleiben erhalten. Fassungen aus einer importierten Projektdatei bleiben auch nach dem Neustart gespeichert.
@@ -13,6 +13,20 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Module Négociation : deux fenêtres ouvertes ne s’écrasent plus mutuellement. Si une autre fenêtre a modifié ou supprimé le même dossier entre-temps, le Navigator affiche « Non enregistré » et propose de fusionner les deux états ou de recharger l’état enregistré. Les nouveaux dossiers de toutes les fenêtres restent dans la liste.
 - Panier et versions importées : les fiches et les versions de plusieurs fenêtres sont conservées. Les versions reprises d’un fichier de projet restent enregistrées après un redémarrage.
 - À la fermeture, le navigateur demande une confirmation tant que des modifications d’un dossier ne sont pas enregistrées.
+
+## 2026.12.31 (31. Dezember 2026)
+
+- Modul Verhandlung, Konsultation: Die Antwort an eine Stelle bleibt bei ihrer Bemerkung. Bisher konnte sie mit gesetztem Filter, zum Beispiel «unbearbeitet», im Feld der nächsten Bemerkung erscheinen und dort gespeichert werden. Prüfe Antworten, die du mit einem Filter erfasst hast.
+- Die Antwort eines Sammelentscheids steht sofort in allen gewählten Bemerkungen und wird beim Durchgehen der Felder nicht mehr mit dem alten Text überschrieben.
+- Beim Wechsel der Konsultationsrunde beginnen die Auswahl der Bemerkungen und die Liste der noch nicht zugeordneten Rückmeldungen neu.
+- Nach dem Löschen einer Konsultationsrunde lässt sich wieder eine neue anlegen. Jede Runde erhält eine eigene Nummer, die auch nach dem Löschen nicht wieder vergeben wird. Gelingt das Anlegen nicht, erscheint eine Meldung.
+
+### Français
+
+- Module Négociation, consultation : la réponse à un office reste attachée à sa remarque. Jusqu’ici, avec un filtre actif, par exemple « non traitées », elle pouvait apparaître dans le champ de la remarque suivante et y être enregistrée. Les réponses saisies avec un filtre sont à vérifier.
+- La réponse d’une décision groupée apparaît immédiatement dans toutes les remarques sélectionnées et n’est plus remplacée par l’ancien texte lorsque l’on parcourt les champs.
+- Lors du changement de tour de consultation, la sélection des remarques et la liste des réponses non encore attribuées sont remises à zéro.
+- Après la suppression d’un tour de consultation, il est de nouveau possible d’en créer un. Chaque tour reçoit son propre numéro, qui n’est pas réattribué après une suppression. Si la création échoue, un message s’affiche.
 
 ## 2026.12.30 (30. Dezember 2026)
 
