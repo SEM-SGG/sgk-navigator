@@ -31,7 +31,7 @@ export { planMerge, applyMerge } from './merge.js';
 export { rowHistory, changesBetween, stalePositions, rowStatus } from './history.js';
 export { compareCells } from './diff.js';
 // Konsultation
-export { consultationRows, buildConsultationDocx, parseConsultationDocx, importResponse, aggregateConsultation } from './consultation.js';
+export { consultationRows, buildConsultationDocx, parseConsultationDocx, matchResponse, importResponse, aggregateConsultation } from './consultation.js';
 // Ausgaben
 export { buildPositionDocx, positionRows, positionStats } from './outputs.js';
 // Delegationen, Sitzungen, Bilanz (Etappe 3, SPEC3 §3.7)

@@ -3,6 +3,8 @@
 // consultationRows(dossier, consultationId) -> [{ rowId, num, label, html, diffHtml, status, position, others }]   (für Word und Druckansicht)
 // buildConsultationDocx(dossier, consultationId, { office?, lang?, otherTracks?, zipTime? }) -> Uint8Array
 // parseConsultationDocx(bytes) -> { consultationId, dossierId, office, items:[{rowId, comment, proposal, proposalHtml?, source, author?}], general, unmatched:[…], warnings }
+//    dazu round:{ created, meta:{ round, basis, comparedTo, deadline } } (Angaben des Dokuments zur Runde) und rows:[rowId] (alle Zeilen)
+// matchResponse(dossier, consultationId, parsed) -> { ask, reason, round, office, note }   (gehört die Rückmeldung in diese Runde, zu welcher Stelle?)
 // importResponse(dossier, consultationId, parsed, { office?, file?, now? }) -> { dossier, responseId, warnings }
 // aggregateConsultation(dossier, consultationId) -> { consultation, rows:[…], offices:[…], stats, general:[…], unmatched:[…] }
 //
@@ -10,7 +12,8 @@
 // Anleitung, Vertraulichkeitsvermerk; Haupttabelle Nr. | Bestimmung | Text (EN) | Position CH (Entwurf) | Kommentar der Stelle |
 // Textvorschlag der Stelle; Kopfzeile der Tabelle wiederholt; jede Zeile trägt sichtbar "Z-000120" (Zeilen-Id) und eine
 // Textmarke "sgk_r000120"; Dossier-/Runden-Id als benutzerdefinierte Eigenschaften (sgkDossier, sgkConsultation, sgkOffice)
-// und in der Fusszeile; am Schluss Tabelle "Allgemeine Bemerkungen".
+// und in der Fusszeile; Zeitpunkt des Anlegens der Runde (sgkConsultationCreated) als eindeutige Kennung, weil die Nummer beim
+// Zusammenführen ändern kann, dazu Kürzel und Name der Stelle (sgkOfficeAbbr, sgkOfficeName); am Schluss Tabelle "Allgemeine Bemerkungen".
 
 import { CARBON } from '../app/tokens.js';
 /** Carbon-Farbe für Word (ohne '#'); Schrift bleibt Arial. */
@@ -54,6 +57,22 @@ export function consultationRows(dossier, consultationId, { otherTracks = [] } =
   return out;
 }
 
+const officeLabel = (o) => `${o.name || o.abbr}${o.abbr && o.name ? ` (${o.abbr})` : ''}`;
+
+/** Angaben zur Runde im Kopf des Word-Dokuments; beim Einlesen alter Dokumente dienen sie dem Vergleich (matchResponse) */
+function roundMeta(dossier, k, lang) {
+  const L = T(lang);
+  const docs = docsByDate(dossier);
+  const bdoc = docs.find((d) => d.id === (k.basis || {}).doc);
+  const cdoc = docs.find((d) => d.id === (k.basis || {}).compareTo);
+  return {
+    round: `${k.title} [${k.id}]`,
+    basis: bdoc ? `${bdoc.ref || bdoc.id}${bdoc.date ? `, ${formatDate(bdoc.date, lang)}` : ''}${bdoc.title ? ` – ${bdoc.title}` : ''} (${L.track[(k.basis || {}).track] || (k.basis || {}).track || ''})` : '',
+    comparedTo: cdoc ? `${cdoc.ref || cdoc.id}${cdoc.date ? `, ${formatDate(cdoc.date, lang)}` : ''} (${L.track[(k.basis || {}).compareTrack || (k.basis || {}).track] || ''})` : '',
+    deadline: k.deadline ? formatDate(k.deadline, lang) : '',
+  };
+}
+
 export function buildConsultationDocx(dossier, consultationId, opts = {}) {
   const k = findConsultation(dossier, consultationId);
   if (!k) throw new Error(`Konsultation ${consultationId} nicht gefunden`);
@@ -71,14 +90,15 @@ export function buildConsultationDocx(dossier, consultationId, opts = {}) {
   if (dossier.demo) B.push(para(run(L.demo, { b: true, color: W('error-text') }), { style: 'Notice' }));
   B.push(para(run(`${L.classification[classification] || classification}`, { b: true }), { style: 'Notice' }));
   B.push(para(`${L.consultation}: ${dossier.short || dossier.title}`, { style: 'Title' }));
+  const info = roundMeta(dossier, k, lang);
   const meta = [
     [L.dossier, `${dossier.title}${dossier.id ? ` [${dossier.id}]` : ''}`],
     [L.procedure, dossier.procedure || ''],
-    [L.round, `${k.title} [${k.id}]`],
-    [L.basis, bdoc ? `${bdoc.ref || bdoc.id}${bdoc.date ? `, ${formatDate(bdoc.date, lang)}` : ''}${bdoc.title ? ` – ${bdoc.title}` : ''} (${L.track[(k.basis || {}).track] || (k.basis || {}).track || ''})` : ''],
-    ...(cdoc ? [[L.comparedTo, `${cdoc.ref || cdoc.id}${cdoc.date ? `, ${formatDate(cdoc.date, lang)}` : ''} (${L.track[(k.basis || {}).compareTrack || (k.basis || {}).track] || ''})`]] : []),
-    [L.deadline, k.deadline ? formatDate(k.deadline, lang) : ''],
-    [L.office, office ? `${office.name || office.abbr}${office.abbr && office.name ? ` (${office.abbr})` : ''}` : L.officeFill],
+    [L.round, info.round],
+    [L.basis, info.basis],
+    ...(cdoc ? [[L.comparedTo, info.comparedTo]] : []),
+    [L.deadline, info.deadline],
+    [L.office, office ? officeLabel(office) : L.officeFill],
   ];
   B.push(table(meta.map(([a, b], i) => ({ cells: [{ content: para(run(a, { b: true }), { style: 'TableText' }), fill: W('surface-1') }, { content: para(run(b, i === meta.length - 1 && !office ? { i: true, color: W('ink-subtle') } : {}), { style: 'TableText' }) }] })), { widths: [3200, 11370] }));
   B.push(para(run(L.howTo, { b: true }), { spacingBefore: 160 }));
@@ -117,7 +137,7 @@ export function buildConsultationDocx(dossier, consultationId, opts = {}) {
   const footer = run(`${dossier.procedure || ''} · ${L.dossier} ${dossier.id} · ${L.round} ${k.id}${office ? ` · ${office.abbr || office.name}` : ''} · ${L.classification[classification] ? L.classification[classification].split(' – ')[0] : classification}`, { sz: 14 }) + '<w:r><w:tab/></w:r>' + run(`${L.page} `, { sz: 14 }) + field('PAGE', { sz: 14 }) + run(` ${L.of} `, { sz: 14 }) + field('NUMPAGES', { sz: 14 });
   return packageDocx({
     body: B.join(''), landscape: true, footer, lang: lang === 'fr' ? 'fr-CH' : 'de-CH', title: `${L.consultation} ${k.title} – ${dossier.short || dossier.title}`,
-    custom: { sgkKind: 'neg-consultation', sgkSchema: '1', sgkDossier: dossier.id, sgkConsultation: k.id, sgkOffice: office ? office.id : '', sgkLang: lang },
+    custom: { sgkKind: 'neg-consultation', sgkSchema: '1', sgkDossier: dossier.id, sgkConsultation: k.id, sgkOffice: office ? office.id : '', sgkLang: lang, ...(k.created ? { sgkConsultationCreated: k.created } : {}), ...(office ? { sgkOfficeAbbr: office.abbr || '', sgkOfficeName: office.name || '' } : {}) },
     zipTime: opts.zipTime,
   });
 }
@@ -138,11 +158,12 @@ function cellPlain(cell, opts) { return htmlToText(blocksHtml(cell.blocks, opts)
 export function parseConsultationDocx(bytes) {
   const d = readDocx(bytes);
   const warnings = [...d.warnings];
-  const out = { consultationId: null, dossierId: null, office: null, items: [], general: '', unmatched: [], warnings };
+  const out = { consultationId: null, dossierId: null, office: null, items: [], general: '', unmatched: [], round: { created: null, meta: {} }, rows: [], warnings };
   if (!d.ok) return out;
   out.consultationId = d.customProps.sgkConsultation || null;
   out.dossierId = d.customProps.sgkDossier || null;
   if (d.customProps.sgkOffice) out.office = { id: d.customProps.sgkOffice };
+  out.round.created = d.customProps.sgkConsultationCreated || null;
   const foot = (d.footers || []).join(' ');
   if (!out.consultationId) { const m = /(?:Runde|Tour)\s+(k\d+)/.exec(foot); if (m) out.consultationId = m[1]; }
   if (!out.dossierId) { const m = /Dossier\s+(\S+)/.exec(foot); if (m) out.dossierId = m[1]; }
@@ -151,6 +172,15 @@ export function parseConsultationDocx(bytes) {
   collect(d.body);
   const usedComments = new Set();
   let generalNext = false;
+  // Kopf: Angaben zur Runde
+  for (const t of tables) {
+    for (const r of t.rows) {
+      if (r.cells.length !== 2) continue;
+      const label = cellPlain(r.cells[0]);
+      const key = ['round', 'basis', 'comparedTo', 'deadline'].find((x) => label === T('de')[x] || label === T('fr')[x]);
+      if (key && out.round.meta[key] === undefined) out.round.meta[key] = cellPlain(r.cells[1], { deleted: 'drop' });
+    }
+  }
   // Kopf: Stellungnehmende Stelle
   for (const t of tables) {
     for (const r of t.rows) {
@@ -160,6 +190,8 @@ export function parseConsultationDocx(bytes) {
       }
     }
   }
+  // Kürzel und Name aus den Eigenschaften gehen dem Text im Kopf vor
+  if (out.office && out.office.id && d.customProps.sgkOfficeName) out.office = { ...out.office, abbr: d.customProps.sgkOfficeAbbr || '', name: d.customProps.sgkOfficeName };
   // Abschnitt "Allgemeine Bemerkungen": Text nach der Überschrift (Tabelle oder Absätze)
   const body = d.body;
   for (let i = 0; i < body.length; i++) {
@@ -233,6 +265,7 @@ export function parseConsultationDocx(bytes) {
       }
     }
   }
+  out.rows = [...seen];
   // Kommentare ausserhalb der Tabellenzeilen
   for (const [id, c] of d.comments) if (!usedComments.has(id) && c.text) out.unmatched.push({ text: c.text, author: c.author, source: 'word-comment' });
   if (!out.consultationId) warnings.push(warn('no-consultation-id', 'Runden-Kennung nicht gefunden (Eigenschaft sgkConsultation oder Fusszeile). Bitte Runde manuell wählen.'));
@@ -240,20 +273,91 @@ export function parseConsultationDocx(bytes) {
   return out;
 }
 
+const same = (a, b) => String(a || '').replace(/\s+/g, ' ').trim() === String(b || '').replace(/\s+/g, ' ').trim();
+/** Stelle aus dem Dokument und Stelle einer Runde gleich benannt? (Name mit Kürzel wie im Kopf des Dokuments) */
+const sameOffice = (o, office) => same(officeLabel(o), office.abbr === undefined ? office.name : officeLabel(office));
+
+/**
+ * Wie gut passt ein Dokument ohne eindeutige Kennung zu einer Runde? `conflict`: Titel, Frist oder Stelle widersprechen;
+ * `score`: Anzahl übereinstimmender Angaben (gleicher Umfang zählt mehr als ein Teil davon). Fehlende Angaben zählen nicht.
+ */
+function fitRound(dossier, k, parsed) {
+  const { meta = {} } = parsed.round || {};
+  const office = parsed.office || {};
+  const own = ['de', 'fr'].map((lang) => roundMeta(dossier, k, lang));
+  const eq = (key) => (meta[key] === undefined ? null : own.some((m) => same(m[key], meta[key])));
+  const withoutNr = (x) => String(x).replace(/\s*\[k\d+\]\s*$/, '');
+  const title = meta.round === undefined ? null : same(withoutNr(meta.round), k.title);
+  const deadline = eq('deadline');
+  let off = null;
+  if (office.name && office.id) off = (k.offices || []).some((o) => o.id === office.id && sameOffice(o, office));
+  else if (office.name && (k.offices || []).some((o) => sameOffice(o, office) || o.name === office.name || o.abbr === office.name)) off = true;
+  const rows = parsed.rows || [];
+  const scope = new Set(k.scope && k.scope.length ? k.scope : dossier.rows.map((r) => r.id));
+  const inScope = rows.length > 0 && rows.every((r) => scope.has(r));
+  const score = [title, deadline, off, eq('basis'), meta.round === undefined ? null : own.some((m) => same(m.comparedTo, meta.comparedTo))].filter(Boolean).length
+    + (inScope ? (rows.length === scope.size ? 2 : 1) : 0);
+  return { k, title, office: off, conflict: title === false || deadline === false || off === false, badRound: title === false || deadline === false, score };
+}
+
+/**
+ * Gehört die eingelesene Datei in diese Runde? Neue Dokumente tragen `created` der Runde: Das entscheidet, auch wenn die Nummer beim
+ * Zusammenführen geändert hat oder Runde und Stelle umbenannt wurden. Ältere Dokumente werden über Titel, Frist, Stelle, Grundlage und
+ * Umfang verglichen; lassen sich zwei Runden so nicht unterscheiden, gilt die gewählte.
+ *  - ask: nicht ohne Entscheid der Person einlesen; reason 'other-round' (round = passende Runde), 'unknown-round' oder 'office'
+ *  - office: Id der erkannten Stelle in dieser Runde oder null
+ *  - note: das Dokument trägt die Nummer einer anderen Runde, und nichts belegt, dass es hierher gehört
+ */
+export function matchResponse(dossier, consultationId, parsed) {
+  const k = findConsultation(dossier, consultationId);
+  if (!k) throw new Error(`Konsultation ${consultationId} nicht gefunden`);
+  const no = (reason, round = null) => ({ ask: true, reason, round, office: null, note: false });
+  const yes = (office, note = false) => ({ ask: false, reason: null, round: null, office: office ? office.id : null, note });
+  const offices = k.offices || [];
+  const office = parsed.office || {};
+  const byId = office.id ? offices.find((o) => o.id === office.id) : null;
+  const byName = office.name ? offices.find((o) => o.name === office.name || o.abbr === office.name) : null;
+  const created = parsed.round && parsed.round.created;
+  if (created) {
+    let hits = dossier.consultations.filter((x) => x.created === created);
+    if (hits.length > 1) { const nr = hits.filter((x) => x.id === parsed.consultationId); if (nr.length) hits = nr; }
+    if (!hits.includes(k)) return no(hits.length === 1 ? 'other-round' : 'unknown-round', hits.length === 1 ? hits[0] : null);
+    if (byId && office.name && !sameOffice(byId, office)) {
+      const named = offices.filter((o) => sameOffice(o, office));
+      if (named.length === 1) return yes(named[0]);
+    }
+    return yes(byId || byName);
+  }
+  const here = fitRound(dossier, k, parsed);
+  const others = dossier.consultations.filter((x) => x !== k).map((x) => fitRound(dossier, x, parsed));
+  let best = others.filter((x) => !x.conflict && x.score > here.score);
+  best = best.filter((x) => x.score === Math.max(...best.map((y) => y.score)));
+  if (best.length > 1) { const nr = best.filter((x) => x.k.id === parsed.consultationId); if (nr.length) best = nr; }
+  if (best.length === 1) return no('other-round', best[0].k);
+  if (here.badRound) return no('unknown-round');
+  if (here.office === false) return no('office');
+  const numbered = others.find((x) => x.k.id === parsed.consultationId);
+  const note = !!parsed.consultationId && parsed.consultationId !== k.id && !(here.title && !(numbered && !numbered.conflict && numbered.score === here.score));
+  return yes(byId || byName, note);
+}
+
 export function importResponse(dossier, consultationId, parsed, { office, file = null, now } = {}) {
   const warnings = [];
   const t = now || nowIso();
   const k = findConsultation(dossier, consultationId);
   if (!k) throw new Error(`Konsultation ${consultationId} nicht gefunden`);
-  if (parsed.consultationId && parsed.consultationId !== consultationId) warnings.push(warn('round-mismatch', `Datei gehört zu Runde ${parsed.consultationId}, eingelesen in ${consultationId}`));
+  const match = matchResponse(dossier, consultationId, parsed);
+  if (match.reason === 'office') warnings.push(warn('office-mismatch', `Stelle "${parsed.office.name}" trägt in Runde ${consultationId} eine andere Kennung`));
+  else if (match.ask || match.note) warnings.push(warn('round-mismatch', match.round ? `Datei gehört zu Runde ${match.round.id}, eingelesen in ${consultationId}` : `Datei stammt aus einer anderen Runde (dort ${parsed.consultationId || 'ohne Nummer'}), eingelesen in ${consultationId}`));
   if (parsed.dossierId && parsed.dossierId !== dossier.id) warnings.push(warn('dossier-mismatch', `Datei gehört zu Dossier ${parsed.dossierId}`));
   const kk = clone(k);
   // Stelle bestimmen
   let off = null;
-  const want = office || (parsed.office && (parsed.office.id || parsed.office.name));
-  if (want) off = kk.offices.find((o) => o.id === want || o.abbr === want || o.name === want) || null;
+  if (office) off = kk.offices.find((o) => o.id === office || o.abbr === office || o.name === office) || null;
+  else if (match.office) off = kk.offices.find((o) => o.id === match.office) || null;
+  if (!off && parsed.office && parsed.office.name) off = kk.offices.find((o) => sameOffice(o, parsed.office)) || null;
   if (!off && parsed.office && parsed.office.name) {
-    off = { id: `o${kk.offices.length + 1}`, abbr: parsed.office.name.slice(0, 12), name: parsed.office.name };
+    off = { id: `o${kk.offices.length + 1}`, abbr: parsed.office.abbr || parsed.office.name.slice(0, 12), name: parsed.office.name };
     kk.offices.push(off);
     warnings.push(warn('office-added', `Stelle "${off.name}" neu angelegt`));
   }
