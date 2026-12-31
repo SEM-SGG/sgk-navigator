@@ -219,9 +219,9 @@ test('B: Verweise im Text (intern, anderes Werk, extern), Schalter, Bereich «Ve
   await page.locator('.legal-read .blk[data-k="p3.a.i"] .lbl').click();
   await expect(page).toHaveURL(/k=p3\.a\.i/);
   await expect(page.locator('.refs-panel')).toBeVisible();
-  // Tastatur: Enter auf dem Block öffnet die Chronologie, Enter auf einem Link folgt dem Verweis
+  // Tastatur: Enter auf der Schaltfläche des Blocks öffnet die Chronologie, Enter auf einem Link folgt dem Verweis
   await nav(page, '#/lesen?w=sgk&u=art_8&l=de');
-  await page.locator('.legal-read .blk[data-k="p2"]').focus();
+  await page.locator('.legal-read .blk[data-k="p2"]').getByRole('button', { name: 'Art. 8 Abs. 2 SGK: Chronologie anzeigen' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/k=p2(&|$)/);
   await nav(page, '#/lesen?w=sgk&u=art_8&l=de');

@@ -448,7 +448,7 @@ export default fixPunct({
         title: 'Afficher la chronologie d’une disposition',
         steps: [
           'Dans [[nav.lesen]], survoler une disposition avec la souris : elle se colore en gris et une horloge apparaît à droite.',
-          'Cliquer sur la disposition ou l’atteindre avec la touche de tabulation et appuyer sur Entrée.',
+          'Cliquer sur la disposition ou atteindre son horloge avec la touche de tabulation et appuyer sur Entrée.',
           'Lire les versions dans le panneau de droite, de haut (la plus ancienne) en bas (la plus récente) : pour chaque étape, acte, dates, applicabilité et comparaison mot à mot avec la version précédente.',
           'Basculer avec [[chron.showChanges]] et [[chron.showText]] entre la comparaison et le libellé seul.',
           'Choisir [[read.unitChron]] pour l’unité entière, ou [[chron.wide]] pour plus de place.',
@@ -562,7 +562,7 @@ export default fixPunct({
     keys: [
       ['Tab', 'élément suivant ; sur chaque page, d’abord le lien [[common.skip]]'],
       ['Maj+Tab', 'élément précédent'],
-      ['Entrée', 'activer un bouton ; sur une disposition du texte, ouvrir sa chronologie'],
+      ['Entrée', 'activer un bouton ; sur l’horloge d’une disposition du texte, ouvrir sa chronologie'],
       ['Espace', 'activer un bouton ou une case à cocher'],
       ['↑ ↓', 'dans le menu d’exportation ouvert, passer d’une entrée à l’autre'],
       ['Échap', 'fermer le menu d’exportation, le panneau de chronologie ou le panier'],

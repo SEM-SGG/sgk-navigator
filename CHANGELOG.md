@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-6 (31. Dezember 2026)
+## 2026.12.31-7 (31. Dezember 2026)
 
 - Modul Verhandlung, Projektdateien zusammenführen: Haben zwei Personen unabhängig voneinander je eine Konsultationsrunde angelegt, bleiben es zwei Runden, auch bei gleichem Titel. Bisher vermischte das Zusammenführen die Rückmeldungen und Entscheide in einer Runde; Frist, Grundlage und Versandliste der anderen Runde gingen verloren. Prüfe Runden, die du mit einer früheren Version zusammengeführt hast.
 - Wird dieselbe Datei nochmals zusammengeführt oder der gemeinsame Stand zurückgegeben, entsteht keine zweite Kopie einer Runde.
@@ -13,6 +13,18 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Module Négociation, fusion de fichiers de projet : lorsque deux personnes ont créé chacune de leur côté un tour de consultation, les deux tours restent distincts, même s’ils portent le même titre. Jusqu’ici, la fusion mélangeait les réponses et les décisions dans un seul tour ; le délai, la base et la liste d’envoi de l’autre tour étaient perdus. Les tours fusionnés avec une version antérieure sont à vérifier.
 - Fusionner à nouveau le même fichier ou reprendre l’état commun ne crée pas de copie d’un tour.
 - Fusion de fichiers de projet : si le fichier de l’autre personne et le fichier de référence sont choisis rapidement l’un après l’autre, les deux restent chargés.
+
+## 2026.12.31-6 (31. Dezember 2026)
+
+- In «Lesen» ist der Wortlaut für Screenreader neu als Text ausgezeichnet. Bisher war der ganze Absatz eine Schaltfläche mit dem Namen «Chronologie anzeigen», der den Wortlaut überdeckte. Neu ist das Uhrsymbol rechts im Absatz die Schaltfläche; mit der Tabulatortaste steuerst du sie an, mit Enter öffnest du die Chronologie. Der Klick auf den Absatz funktioniert wie bisher.
+- Die Tabulatortaste hält nicht mehr auf unsichtbaren Datei-Feldern in «Aktualisieren» und im Modul Verhandlung. Die Schaltflächen zur Dateiauswahl bleiben.
+- In «Info» lässt sich die Tabelle der Akte auf schmalen Bildschirmen mit den Pfeiltasten verschieben.
+
+### Français
+
+- Dans « Lecture », le texte des dispositions est désormais déclaré comme texte pour les lecteurs d’écran. Jusqu’ici, tout le paragraphe était un bouton nommé « afficher la chronologie », qui masquait le texte. Désormais, le bouton est l’horloge à droite du paragraphe : l’atteindre avec la touche de tabulation, puis ouvrir la chronologie avec Entrée. Le clic sur le paragraphe fonctionne comme avant.
+- La touche de tabulation ne s’arrête plus sur des champs de fichier invisibles dans « Mise à jour » et dans le module Négociation. Les boutons de choix de fichier restent.
+- Dans « Info », le tableau des actes peut être déplacé avec les touches fléchées sur les écrans étroits.
 
 ## 2026.12.31-5 (31. Dezember 2026)
 

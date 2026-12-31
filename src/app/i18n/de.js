@@ -436,7 +436,7 @@ export default {
         title: 'Chronologie einer Bestimmung ansehen',
         steps: [
           'In [[nav.lesen]] mit der Maus über eine Bestimmung fahren: Sie wird grau hinterlegt, rechts erscheint ein Uhrsymbol.',
-          'Die Bestimmung anklicken oder mit der Tabulatortaste ansteuern und die Eingabetaste drücken.',
+          'Die Bestimmung anklicken oder mit der Tabulatortaste ihr Uhrsymbol ansteuern und die Eingabetaste drücken.',
           'Im Panel rechts die Fassungen von oben (älteste) nach unten (jüngste) lesen: je Schritt Akt, Daten, Anwendbarkeit und Wort-Diff zum Vorgänger.',
           'Mit [[chron.showChanges]] und [[chron.showText]] zwischen Diff und reinem Wortlaut wechseln.',
           'Für die ganze Einheit [[read.unitChron]] wählen; für mehr Platz [[chron.wide]].',
@@ -550,7 +550,7 @@ export default {
     keys: [
       ['Tab', 'zum nächsten Bedienelement; auf jeder Seite zuerst die Sprungmarke [[common.skip]]'],
       ['Umschalt+Tab', 'zum vorherigen Bedienelement'],
-      ['Enter', 'Schaltfläche auslösen; auf einer Bestimmung im Text deren Chronologie öffnen'],
+      ['Enter', 'Schaltfläche auslösen; auf dem Uhrsymbol einer Bestimmung im Text deren Chronologie öffnen'],
       ['Leertaste', 'Schaltfläche oder Kontrollkästchen auslösen'],
       ['↑ ↓', 'im geöffneten Exportmenü zwischen den Einträgen wechseln'],
       ['Esc', 'Exportmenü, Chronologie-Panel oder Sammelkorb schliessen'],

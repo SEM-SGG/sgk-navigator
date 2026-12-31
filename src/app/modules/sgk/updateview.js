@@ -132,7 +132,7 @@ function AllSection() {
       <p><b>${busy ? t('update.upload.busy') : t('update.all.drop')}</b></p>
       <p><button type="button" class="btn btn-secondary" onClick=${() => inp.current.click()}><${Icon} name="file" />${t('update.all.choose')}</button></p>
       <p class="muted small">${t('update.all.which', { list: names.join(', ') })}</p>
-      <input ref=${inp} type="file" accept=".html,.htm,.xhtml,text/html,application/xhtml+xml" multiple class="sr" id="file-input-all" aria-label=${t('update.all.choose')} onChange=${(e) => { run(e.target.files); e.target.value = ''; }} />
+      <input ref=${inp} type="file" accept=".html,.htm,.xhtml,text/html,application/xhtml+xml" multiple hidden id="file-input-all" onChange=${(e) => { run(e.target.files); e.target.value = ''; }} />
     </div>
     ${log.length ? html`<ul class="up-log" id="all-log" aria-live="polite">${log.map((l) => html`<li class=${l.ok ? 'ok' : l.duplicate ? 'dup' : 'err'} data-work=${l.work || ''}><${Icon} name=${l.ok ? 'check-circle' : 'warning'} /><span><b>${l.name}</b>: ${!l.ok && l.work ? workAbbr(workById(l.work), uiLang()) + ': ' : ''}${l.msg}</span></li>`)}</ul>` : null}
   </section>`;
@@ -209,7 +209,7 @@ function Upload({ data }) {
       <p><b>${busy ? t('update.upload.busy') : t('update.upload.drop')}</b></p>
       <p><button type="button" class="btn btn-secondary" onClick=${() => inp.current.click()}><${Icon} name="file" />${t('update.upload.choose')}</button></p>
       <p class="muted small">${t('update.upload.which', { prefix: '0' + data.work.celex.slice(1) })}. ${t('update.upload.whichAuto')}</p>
-      <input ref=${inp} type="file" accept=".html,.htm,text/html" multiple class="sr" id="file-input" onChange=${(e) => { run(e.target.files); e.target.value = ''; }} />
+      <input ref=${inp} type="file" accept=".html,.htm,text/html" multiple hidden id="file-input" onChange=${(e) => { run(e.target.files); e.target.value = ''; }} />
     </div>
     ${log.length ? html`<ul class="up-log" aria-live="polite">${log.map((l) => html`<li class=${l.ok ? 'ok' : l.duplicate ? 'dup' : 'err'}><${Icon} name=${l.ok ? 'check-circle' : 'warning'} /><span><b>${l.name}</b>: ${!l.ok && l.moved ? workAbbr(workById(l.work), uiLang()) + ': ' : ''}${l.msg}</span></li>`)}</ul>` : null}
     <h3 class="sub-h">${t('update.upload.list')}</h3>
@@ -229,7 +229,7 @@ function Project() {
     <div class="row-tools">
       <button type="button" class="btn btn-secondary" id="btn-export-project" onClick=${async () => { await exportProject(); setMsg({ ok: true, t: t('project.exported') }); }}><${Icon} name="download" />${t('project.export')}</button>
       <button type="button" class="btn btn-tertiary" onClick=${() => inp.current.click()}><${Icon} name="upload" />${t('project.import')}</button>
-      <input ref=${inp} type="file" accept=".json,application/json" class="sr" id="project-input" onChange=${async (e) => {
+      <input ref=${inp} type="file" accept=".json,application/json" hidden id="project-input" onChange=${async (e) => {
         const f = e.target.files[0]; e.target.value = '';
         if (!f) return;
         try { const r = await importProject(f); setMsg({ ok: true, t: t('project.imported', { what: [t('project.nVersions', { n: r.uploads }), t('project.nCards', { n: r.cards }), r.personal ? t('personal.imported', { n: r.personal }) : null, r.included ? t('project.nIncluded', { n: r.included }) : null].filter(Boolean).join(', ') }) }); }

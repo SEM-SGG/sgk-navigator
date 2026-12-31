@@ -149,7 +149,7 @@ function FilePick({ id, step, title, text, name, dossier, busy, onFile, onClear,
         <span class="small muted">${dossier.short || dossier.title} | ${t('neg.merge.fileFacts', { docs: dossier.documents.length, pos: Object.keys(dossier.positions || {}).length, date: fmtDateTime(dossier.updated) })}</span></div>
         <button type="button" class="btn btn-tertiary btn-sm" onClick=${onClear}><${Icon} name="close" />${t('neg.merge.remove')}</button></div>`
       : html`<div class="neg-actions"><button type="button" class="btn btn-secondary nmerge-choose" id=${id + '-btn'} disabled=${busy} onClick=${() => document.getElementById(id).click()}><${Icon} name="upload" />${t('neg.merge.choose')}</button>
-        <input type="file" class="sr" id=${id} accept=".json,application/json" disabled=${busy} onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) onFile(f); }} /></div>`}
+        <input type="file" hidden id=${id} accept=".json,application/json" disabled=${busy} onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) onFile(f); }} /></div>`}
   </section>`;
 }
 
