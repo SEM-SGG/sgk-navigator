@@ -178,7 +178,7 @@ const base = {
       lead: 'Konsultation der Ämter über eine Word-Tabelle: Runde anlegen, Dokument versenden, Rückmeldungen einlesen und je Bemerkung entscheiden.',
       round: 'Runde', tabs: 'Ansicht', tabRound: 'Runde', tabAgg: 'Rückmeldungen und Entscheide', new: 'Neue Runde', closedShort: 'abgeschlossen',
       emptyTitle: 'Noch keine Konsultationsrunde', emptyText: 'Lege eine Runde an: Grundlage, Umfang, Stellen und Frist. Das Tool erzeugt daraus das Word-Dokument für die Stellen.', needDoc: 'Zuerst eine Fassung importieren.',
-      newTitle: 'Neue Konsultationsrunde', create: 'Runde anlegen', created: 'Runde angelegt.', defaultTitle: 'Ämterkonsultation {n}',
+      newTitle: 'Neue Konsultationsrunde', create: 'Runde anlegen', created: 'Runde angelegt.', createFailed: 'Runde konnte nicht angelegt werden: {msg}', defaultTitle: 'Ämterkonsultation {n}',
       fTitle: 'Titel', basisTrack: 'Grundlage: Spur', basisDoc: 'Grundlage: Fassung', compareTo: 'Änderungen markieren gegenüber', noCompare: 'keine Markierung',
       deadline: 'Frist', lang: 'Sprache der Rahmentexte', scope: 'Umfang',
       scopeOpt: { all: 'alle Zeilen ({n})', filtered: 'gefilterte Zeilen der Synopse ({n})', withPos: 'Zeilen mit Position CH ({n})', selected: 'ausgewählte Zeilen ({n})' },

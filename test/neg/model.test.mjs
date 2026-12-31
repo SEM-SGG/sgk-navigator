@@ -1,7 +1,7 @@
 // Modell, Projektdatei, Zusammenführen, Auswertungen (synthetisch, ohne Rohdaten)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDossier, exportDossier, importDossier, setPosition, sortedRows } from '../../src/neg/model.js';
+import { createDossier, exportDossier, importDossier, setPosition, sortedRows, addConsultation, deleteConsultation } from '../../src/neg/model.js';
 import { planMerge, applyMerge } from '../../src/neg/merge.js';
 import { rowHistory, changesBetween, stalePositions, rowStatus } from '../../src/neg/history.js';
 import { compareCells } from '../../src/neg/diff.js';
@@ -133,4 +133,37 @@ test('Fundstellen: parseLabel/labelFromPath, Strukturverfolgung in Änderungsrec
   assert.deepEqual(amendsOf(ps[5]), { work: 'sgk', unit: 'art_13', key: 'p1' });
   assert.deepEqual(amendsOf(ps[7]), { work: 'sgk', unit: 'art_13', key: 'p1.a.i' });
   assert.equal(labelFromPath(ps[6]), 'Article 1, point (3) › 2016/399 Article 13(1)(a)');
+});
+
+test('Konsultation: nach dem Löschen einer älteren Runde lässt sich eine weitere anlegen, mit eigener Id', () => {
+  let d = createDossier({ title: 'T' });
+  d = addConsultation(d, { title: 'Erste' }).dossier;
+  d = addConsultation(d, { title: 'Zweite' }).dossier;
+  assert.deepEqual(d.consultations.map((k) => k.id), ['k1', 'k2']);
+  d = deleteConsultation(d, 'k1');
+  const r = addConsultation(d, { title: 'Dritte' });
+  assert.equal(r.id, 'k3');
+  assert.deepEqual(r.dossier.consultations.map((k) => k.title), ['Zweite', 'Dritte']);
+});
+
+test('Konsultation: die Id einer gelöschten Runde wird nicht wieder vergeben, auch nicht in Dossiers ohne Zähler und nach Export und Import', () => {
+  const two = addConsultation(addConsultation(createDossier({ title: 'T' }), {}).dossier, {}).dossier;
+  const old = JSON.parse(exportDossier(two));
+  delete old.consultationSeq;   // Projektdatei einer früheren Version
+  for (const start of [two, importDossier(old).dossier]) {
+    const cut = deleteConsultation(start, 'k2');
+    for (const d of [cut, importDossier(exportDossier(cut)).dossier, importDossier(exportDossier(cut, { compact: true })).dossier]) assert.equal(addConsultation(d, {}).id, 'k3');
+    assert.equal(addConsultation(deleteConsultation(cut, 'k1'), {}).id, 'k3', 'auch wenn keine Runde übrig ist');
+  }
+});
+
+test('Projektdatei ohne Zähler der Runden lädt unverändert', () => {
+  const old = JSON.parse(exportDossier(addConsultation(createDossier({ title: 'T' }), { title: 'Erste' }).dossier));
+  delete old.consultationSeq;
+  const r = importDossier(JSON.stringify(old));
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+  assert.equal(r.migrated, false);
+  assert.deepEqual(r.dossier, old);
+  assert.equal(addConsultation(r.dossier, {}).id, 'k2');
 });

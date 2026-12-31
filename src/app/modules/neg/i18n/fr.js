@@ -177,7 +177,7 @@ const base = {
       lead: 'Consultation des offices au moyen d’un tableau Word : créer un tour, envoyer le document, importer les réponses et décider pour chaque remarque.',
       round: 'Tour', tabs: 'Vue', tabRound: 'Tour', tabAgg: 'Réponses et décisions', new: 'Nouveau tour', closedShort: 'clôturé',
       emptyTitle: 'Aucun tour de consultation', emptyText: 'Créez un tour : base, étendue, offices et délai. L’outil en tire le document Word destiné aux offices.', needDoc: 'Importer d’abord une version.',
-      newTitle: 'Nouveau tour de consultation', create: 'Créer le tour', created: 'Tour créé.', defaultTitle: 'Consultation des offices {n}',
+      newTitle: 'Nouveau tour de consultation', create: 'Créer le tour', created: 'Tour créé.', createFailed: 'Impossible de créer le tour : {msg}', defaultTitle: 'Consultation des offices {n}',
       fTitle: 'Titre', basisTrack: 'Base : volet', basisDoc: 'Base : version', compareTo: 'Marquer les modifications par rapport à', noCompare: 'pas de marquage',
       deadline: 'Délai', lang: 'Langue des textes d’encadrement', scope: 'Étendue',
       scopeOpt: { all: 'toutes les lignes ({n})', filtered: 'lignes filtrées de la synopse ({n})', withPos: 'lignes avec position CH ({n})', selected: 'lignes sélectionnées ({n})' },

@@ -14,6 +14,9 @@
 // sortedRows(dossier) -> rows nach order
 // setPosition(dossier, rowId, patch, { source?, at?, by? }) -> dossier     (mit Verlauf; by = Kürzel der bearbeitenden Person)
 // addConsultation(dossier, { title, deadline, lang, basis, scope, offices }) -> { dossier, id }
+// deleteConsultation(dossier, id) -> dossier
+// consultationSeq(dossier) -> höchste je vergebene Nummer einer Konsultationsrunde (k<Nummer>)
+// keepConsultationSeq(dossier, other) -> dossier     (Zähler mindestens so hoch wie in other, für Rückgängig)
 
 import { clone, htmlToText, htmlToCleanText, sanitizeInline } from './util.js';
 
@@ -262,12 +265,32 @@ export function defaultBasis(dossier) {
 
 // ------------------------------------------------------------------ Konsultationen
 
+/**
+ * Höchste je vergebene Nummer einer Runde. Das Feld consultationSeq merkt sich auch gelöschte Runden: Rückmeldungen (Word) tragen
+ * die Id ihrer Runde und dürfen nicht zu einer späteren passen. Dossiers ohne das Feld: höchste Nummer der vorhandenen Runden.
+ */
+export function consultationSeq(dossier) {
+  const nums = dossier.consultations.map((k) => Number((/^k(\d+)$/.exec(k.id) || [0, 0])[1]));
+  return Math.max(Number.isSafeInteger(dossier.consultationSeq) ? dossier.consultationSeq : 0, ...nums);
+}
+
+export function keepConsultationSeq(dossier, other) {
+  const seq = consultationSeq(other);
+  return seq > consultationSeq(dossier) ? { ...dossier, consultationSeq: seq } : dossier;
+}
+
 export function addConsultation(dossier, { id, title, deadline = null, lang = 'de', basis = null, scope = [], offices = [], created } = {}) {
   const t = created || nowIso();
-  const kid = id || `k${dossier.consultations.length + 1}`;
+  const n = consultationSeq(dossier) + 1;
+  const kid = id || `k${n}`;
   if (dossier.consultations.some((k) => k.id === kid)) throw new Error(`Konsultation ${kid} existiert bereits`);
-  const k = { id: kid, title: title || `Ämterkonsultation ${dossier.consultations.length + 1}`, created: t, deadline, lang, basis: basis || defaultBasis(dossier), scope: scope.slice(), offices: clone(offices), exports: [], responses: [], decisions: {} };
-  return { dossier: { ...dossier, consultations: [...dossier.consultations, k], updated: t }, id: kid };
+  const k = { id: kid, title: title || `Ämterkonsultation ${n}`, created: t, deadline, lang, basis: basis || defaultBasis(dossier), scope: scope.slice(), offices: clone(offices), exports: [], responses: [], decisions: {} };
+  const next = { ...dossier, consultations: [...dossier.consultations, k], updated: t };
+  return { dossier: { ...next, consultationSeq: consultationSeq(next) }, id: kid };
+}
+
+export function deleteConsultation(dossier, id) {
+  return { ...dossier, consultations: dossier.consultations.filter((k) => k.id !== id), consultationSeq: consultationSeq(dossier), updated: nowIso() };
 }
 
 export function findConsultation(dossier, id) {
