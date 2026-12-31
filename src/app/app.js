@@ -1,7 +1,7 @@
 // Globale Speicher der Anwendung.
 import { t } from './lib/i18n.js';
 import { createStore } from './state.js';
-import { kvGet, kvSet } from './lib/store.js';
+import { kvGet, kvSet, kvUpdate } from './lib/store.js';
 
 export const dataStore = createStore(null);
 export const basketStore = createStore([]);
@@ -25,11 +25,20 @@ export async function loadPersisted() {
   settingsStore.set({ origin: true, ...((await kvGet('settings', {})) || {}) });
   uploadsStore.set((await kvGet('uploads', [])) || []);
 }
-export function persistBasket() { kvSet('basket', basketStore.get()).catch(() => toast(t('basket.saveFailed'), 'error')); }
+let basketOps = 0;
+/** Sammelkorb ändern: fn(karten) -> karten, angewandt auf den gespeicherten Stand (ein anderes Fenster kann ihn geändert haben). */
+export async function changeBasket(fn) {
+  const op = ++basketOps;
+  basketStore.set(fn);
+  try {
+    const saved = await kvUpdate('basket', (l) => fn(l || []));
+    if (op === basketOps) basketStore.set(saved);
+  } catch { toast(t('basket.saveFailed'), 'error'); }
+}
 export function persistSettings() { kvSet('settings', settingsStore.get()).catch(() => {}); }
 
-export function addToBasket(item) {
-  basketStore.set((l) => [...l, { ...item, id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }]);
-  persistBasket();
+export async function addToBasket(item) {
+  const card = { ...item, id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` };
+  await changeBasket((l) => [...l, card]);
   toast(t('basket.added', { n: basketStore.get().length }), 'success', 3500);
 }

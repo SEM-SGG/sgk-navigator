@@ -8,11 +8,11 @@ import { Icon, HelpLink, Seg } from '../../ui/common.js';
 import { toast } from '../../app.js';
 import { escapeHtml, fmtDate } from '../../lib/format.js';
 import { mergeOverview, compareCells, htmlToText, visibleRowId, delegationsOf } from './core.js';
-import { mutate, undo, undoStore, readProjectFile, exportProjectFile } from './store.js';
+import { mutate, undo, undoStore, readProjectFile, exportProjectFile, saveMerged } from './store.js';
 import { useDossier, NoDossier, PageHead, trackName, docLabel, fmtDateTime, Figures } from './ui.js';
 import { ensureBy } from './by.js';
 
-/** Zustand des Zusammenführens (nicht im Hash; Dateien bleiben im Speicher dieser Sitzung). */
+/** Zustand des Zusammenführens (nicht im Hash; Dateien bleiben im Speicher dieser Sitzung). win: gespeicherter Stand aus einem anderen Fenster (conflict.js), solange er als «theirs» gewählt ist. */
 export const mergeStore = createStore(null);
 
 export function MergeView({ route }) {
@@ -172,6 +172,7 @@ function MergeResult({ d, s, set }) {
   };
   const all = (v) => { const n = { ...choice }; for (const c of conflicts) if (!n[c.id]) n[c.id] = v; set({ choice: n }); };
   const warns = warningsOf(d, s, res);
+  const fromWindow = !!s.win && s.win === s.theirs;
   const L = res.lists;
   const same = !conflicts.length && !L.fromTheirs.length && !L.combined.length && !L.removed.length;
   const apply = async () => {
@@ -185,7 +186,9 @@ function MergeResult({ d, s, set }) {
     let r;
     try { r = mergeOverview(d, s.theirs, { base: s.base || null, resolutions }); } catch (e) { toast(t('neg.merge.failed', { msg: e.message }), 'error'); return; }
     const merged = { ...r.merged, updated: new Date().toISOString() };
-    mutate(() => merged, t('neg.undo.merge3', { file: s.theirsName }));
+    const label = t('neg.undo.merge3', { file: s.theirsName });
+    if (fromWindow) saveMerged(merged, s.theirs, label);
+    else mutate(() => merged, label);
     set({ done: { at: new Date().toISOString(), counts: { theirs: L.fromTheirs.length, combined: L.combined.length, removed: L.removed.length, conflicts: conflicts.length, mine: L.fromMine.length, identical: r.applied.identical }, backup } });
     toast(t('neg.merge.applied'), 'success', 4000);
   };
@@ -225,7 +228,7 @@ function MergeResult({ d, s, set }) {
       <h2 class="nsec-h" id="mg-apply-h"><span class="nsec-n">5</span>${t('neg.merge.applyHead')}</h2>
       <label class="check"><input type="checkbox" id="mg-backup" checked=${backup} onChange=${(e) => setBackup(e.target.checked)} />${t('neg.merge.backup')}</label>
       <div class="neg-actions">
-        <button type="button" class="btn btn-primary" id="mg-apply" disabled=${!!open || same} onClick=${apply}><${Icon} name="merge" />${t('neg.merge.apply')}</button>
+        <button type="button" class="btn btn-primary" id="mg-apply" disabled=${!!open || (same && !fromWindow)} onClick=${apply}><${Icon} name="merge" />${t('neg.merge.apply')}</button>
         ${open ? html`<span class="small warn-text">${t('neg.merge.openLeft', { n: open })}</span>` : null}
       </div>
     </section>`;

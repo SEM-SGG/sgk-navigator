@@ -15,6 +15,16 @@ export default {
     note: 'Das Kürzel bleibt nur in diesem Browser gespeichert. Änderbar in der Dossierleiste.',
     none: 'Kürzel', setTip: 'Kürzel für den Verlauf festlegen', changeTip: 'Kürzel {by} ändern', who: 'Kürzel: {by}', decidedAt: 'Zeitpunkt des Entscheids',
   },
+  conflict: {
+    title: 'Dieses Dossier wurde in einem anderen Fenster geändert.',
+    text: 'Deine Änderungen in diesem Fenster sind nicht gespeichert und gehen beim Schliessen verloren. Führe beide Stände zusammen oder lade den gespeicherten Stand neu; dabei verwirfst du die Änderungen aus diesem Fenster.',
+    deletedTitle: 'Dieses Dossier wurde in einem anderen Fenster gelöscht.',
+    deletedText: 'Deine Änderungen in diesem Fenster sind nicht gespeichert und gehen beim Schliessen verloren. Speichere das Dossier wieder oder verwirf es auch hier.',
+    merge: 'Stände zusammenführen', reload: 'Neu laden', reloadText: 'Der gespeicherte Stand aus dem anderen Fenster ersetzt den Stand in diesem Fenster. Deine nicht gespeicherten Änderungen in diesem Fenster werden verworfen; das lässt sich nicht rückgängig machen.', reloadOk: 'Änderungen verwerfen und neu laden',
+    keep: 'Wieder speichern', drop: 'Dossier verwerfen', dropText: 'Der Stand in diesem Fenster wird verworfen. Das Dossier ist danach nicht mehr vorhanden; das lässt sich nicht rückgängig machen.',
+    theirs: 'Stand aus dem anderen Fenster', base: 'Letzter gemeinsamer Stand',
+    toast: '«{title}» nicht gespeichert: in einem anderen Fenster geändert oder gelöscht. Öffne das Dossier und entscheide.', readFailed: 'Der gespeicherte Stand liess sich nicht lesen.',
+  },
   merge: {
     short: 'Zusammenführen', tip: 'Projektdatei einer Kollegin oder eines Kollegen mit diesem Dossier zusammenführen', of: 'Projektdatei mit {title} zusammenführen',
     title: 'Projektdatei zusammenführen',
@@ -207,6 +217,7 @@ export default {
       '**Kein privates Fenster:** Im Inkognito- oder InPrivate-Modus verwirft der Browser die Daten beim Schliessen.',
       '**Die Browserdaten bleiben erhalten:** Wer die Websitedaten löscht oder einen Browser nutzt, der sie beim Beenden leert, verliert die Dossiers.',
       '**Die HTML-Datei bleibt am gleichen Ort:** Ob die Daten erhalten bleiben, wenn die Datei verschoben, umbenannt oder an einem anderen Ort durch eine neuere Version ersetzt wird, hängt vom Browser ab.',
+      '**Mehrere Fenster:** Jeder Doppelklick auf die Datei öffnet ein weiteres Fenster mit denselben Daten. Hat ein anderes Fenster dein Dossier inzwischen geändert, speichert das Tool nicht darüber, sondern meldet es unter der Dossier-Leiste: [[neg.conflict.merge]] übernimmt beide Stände, [[neg.conflict.reload]] verwirft die Änderungen aus diesem Fenster. Bis zu deinem Entscheid ist der Stand nicht gespeichert. Arbeite am besten nur in einem Fenster.',
     ],
     saveAdviceHead: 'Empfehlung',
     saveAdvice: [

@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-2 (31. Dezember 2026)
+## 2026.12.31-3 (31. Dezember 2026)
 
 - Modul Verhandlung, Projektdateien zusammenführen: Haben zwei Personen unabhängig voneinander je eine Konsultationsrunde angelegt, bleiben es zwei Runden, auch bei gleichem Titel. Bisher vermischte das Zusammenführen die Rückmeldungen und Entscheide in einer Runde; Frist, Grundlage und Versandliste der anderen Runde gingen verloren. Prüfe Runden, die du mit einer früheren Version zusammengeführt hast.
 - Wird dieselbe Datei nochmals zusammengeführt oder der gemeinsame Stand zurückgegeben, entsteht keine zweite Kopie einer Runde.
@@ -11,6 +11,18 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 
 - Module Négociation, fusion de fichiers de projet : lorsque deux personnes ont créé chacune de leur côté un tour de consultation, les deux tours restent distincts, même s’ils portent le même titre. Jusqu’ici, la fusion mélangeait les réponses et les décisions dans un seul tour ; le délai, la base et la liste d’envoi de l’autre tour étaient perdus. Les tours fusionnés avec une version antérieure sont à vérifier.
 - Fusionner à nouveau le même fichier ou reprendre l’état commun ne crée pas de copie d’un tour.
+
+## 2026.12.31-2 (31. Dezember 2026)
+
+- Modul Verhandlung: Zwei offene Fenster überschreiben sich nicht mehr gegenseitig. Hat ein anderes Fenster dasselbe Dossier inzwischen geändert oder gelöscht, zeigt der Navigator «Nicht gespeichert» und lässt dir die Wahl: beide Stände zusammenführen oder den gespeicherten Stand neu laden. Neu angelegte Dossiers aus allen Fenstern bleiben in der Liste.
+- Sammelkorb und hochgeladene Fassungen: Karten und Fassungen aus mehreren Fenstern bleiben erhalten. Fassungen aus einer importierten Projektdatei bleiben auch nach dem Neustart gespeichert.
+- Beim Schliessen fragt der Browser nach, solange Änderungen an einem Dossier noch nicht gespeichert sind.
+
+### Français
+
+- Module Négociation : deux fenêtres ouvertes ne s’écrasent plus mutuellement. Si une autre fenêtre a modifié ou supprimé le même dossier entre-temps, le Navigator affiche « Non enregistré » et propose de fusionner les deux états ou de recharger l’état enregistré. Les nouveaux dossiers de toutes les fenêtres restent dans la liste.
+- Panier et versions importées : les fiches et les versions de plusieurs fenêtres sont conservées. Les versions reprises d’un fichier de projet restent enregistrées après un redémarrage.
+- À la fermeture, le navigateur demande une confirmation tant que des modifications d’un dossier ne sont pas enregistrées.
 
 ## 2026.12.31 (31. Dezember 2026)
 
