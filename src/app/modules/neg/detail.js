@@ -8,9 +8,10 @@ import { Icon, Seg, HelpLink } from '../../ui/common.js';
 import { escapeHtml } from '../../lib/format.js';
 import {
   STANCES, PRIORITIES, STATUSES, docMap, docsByDate, rowHistory, compareCells, cellFor, setPosition, refreshBasis, hasPosition,
-  visibleRowId, htmlToText, setCell, updateRow, addRow, mergeRows, splitRow, moveRow, deleteRow, sortedRows, sanitizeInline,
+  visibleRowId, setCell, updateRow, addRow, mergeRows, splitRow, moveRow, deleteRow, sortedRows, sanitizeInline,
 } from './core.js';
 import { mutate } from './store.js';
+import { useFormDraft, lastCellDraft, toPlain } from './drafts.js';
 import { StatusBadge, StanceTag, PriorityTag, DecisionTag, trackName, trackColor, docLabel, fmtDateTime, confirmDialog, Modal, Notice } from './ui.js';
 import { staleSet, statusOf } from './rows.js';
 import { CardMenu, chronCard, compareCard } from './card.js';
@@ -84,10 +85,6 @@ export function RowDetail({ d, route, rows }) {
 }
 
 // ------------------------------------------------------------------ CH-Position
-const initPos = (d, p) => ({
-  stance: (p && p.stance) || 'none', priority: (p && p.priority) || 'medium', text: (p && p.text) || '', proposal: (p && p.proposal) || '',
-  fallback: (p && p.fallback) || '', owner: (p && p.owner) || '', basis: p && p.basis ? `${p.basis.track}:${p.basis.doc}` : '',
-});
 function basisOptions(d, row) {
   const dm = docMap(d);
   const out = [];
@@ -97,21 +94,27 @@ function basisOptions(d, row) {
   if (p && p.basis && !out.some((o) => o.value === `${p.basis.track}:${p.basis.doc}`)) out.unshift({ value: `${p.basis.track}:${p.basis.doc}`, label: `${trackName(d, p.basis.track)}: ${docLabel(dm.get(p.basis.doc))} (${t('neg.pos.basisNoText')})`, order: -1 });
   return out;
 }
+/** Hinweis: Der gespeicherte Stand hat sich geändert, während der Entwurf offen war. items: [[Feld, jetzt gespeicherter Wert]] */
+function DraftChanged({ id, title, text, items }) {
+  if (!items.length) return null;
+  return html`<div class="notice notice-warning" id=${id} role="note"><${Icon} name="warning" /><div>
+    <strong>${title}</strong> ${text}
+    <ul>${items.map(([k, v]) => html`<li class="uc">${k}: ${v || '–'}</li>`)}</ul>
+  </div></div>`;
+}
 function PositionEditor({ d, row, stale }) {
   const p = d.positions[row.id];
-  const base = initPos(d, p);
-  const [f, setF] = useState(base);
-  useEffect(() => setF(initPos(d, d.positions[row.id])), [p]);
-  const dirty = JSON.stringify(f) !== JSON.stringify(base);
-  const upd = (k) => (e) => setF({ ...f, [k]: e && e.target ? e.target.value : e });
+  const { base, form: f, dirty, changed, set, discard } = useFormDraft(d, 'pos', row.id);
+  const upd = (k) => (e) => set(k, e.target.value);
   const opts = basisOptions(d, row);
   const save = async () => {
     const [track, doc] = (f.basis || '').split(':');
     const patch = { stance: f.stance, priority: f.priority, text: f.text.trim(), proposal: f.proposal.trim(), fallback: f.fallback.trim(), owner: f.owner.trim() };
     if (track && doc) patch.basis = { track, doc };
     await ensureBy();
-    mutate((x) => setPosition(x, row.id, patch), t('neg.undo.position', { id: visibleRowId(row.id) }));
+    if (mutate((x) => setPosition(x, row.id, patch), t('neg.undo.position', { id: visibleRowId(row.id) }))) discard();
   };
+  const savedLabel = (k) => (k === 'stance' || k === 'priority' ? t(`neg.${k}.${base[k]}`) : k === 'basis' ? (opts.find((o) => o.value === base.basis) || {}).label : base[k]);
   const dm = docMap(d);
   let staleDiff = null;
   if (stale && p && p.basis) {
@@ -130,7 +133,7 @@ function PositionEditor({ d, row, stale }) {
         <label class="field"><span class="field-label">${t('neg.pos.stance')}</span>
           <select id="pos-stance" value=${f.stance} onChange=${upd('stance')}>${STANCES.map((s) => html`<option value=${s}>${t('neg.stance.' + s)}</option>`)}</select></label>
         <div class="field"><span class="field-label" id="lbl-prio">${t('neg.pos.priority')}</span>
-          <${Seg} labelledby="lbl-prio" value=${f.priority} onChange=${(v) => setF({ ...f, priority: v })} options=${PRIORITIES.map((x) => ({ value: x, label: t('neg.priority.' + x) }))} /></div>
+          <${Seg} labelledby="lbl-prio" value=${f.priority} onChange=${(v) => set('priority', v)} options=${PRIORITIES.map((x) => ({ value: x, label: t('neg.priority.' + x) }))} /></div>
       </div>
       <label class="field field-wide"><span class="field-label">${t('neg.pos.text')}</span><textarea id="pos-text" rows="4" value=${f.text} onInput=${upd('text')}></textarea></label>
       <label class="field field-wide"><span class="field-label">${t('neg.pos.proposal')}</span><textarea id="pos-proposal" rows="3" lang="en" class="legal-input" value=${f.proposal} onInput=${upd('proposal')}></textarea></label>
@@ -140,9 +143,10 @@ function PositionEditor({ d, row, stale }) {
         <label class="field nform-grow"><span class="field-label">${t('neg.pos.basis')}</span>
           <select id="pos-basis" value=${f.basis} onChange=${upd('basis')}>${!f.basis ? html`<option value="">${t('neg.pos.basisAuto')}</option>` : null}${opts.map((o) => html`<option value=${o.value}>${o.label}</option>`)}</select></label>
       </div>
+      <${DraftChanged} id="pos-changed" title=${t('neg.pos.changedTitle')} text=${t('neg.pos.changedText')} items=${changed.map((k) => [t('neg.pos.' + k), savedLabel(k)])} />
       <div class="nform-actions">
         <button type="submit" class="btn btn-primary" id="pos-save" disabled=${!dirty}><${Icon} name="check" />${t('neg.pos.save')}</button>
-        <button type="button" class="btn btn-tertiary" disabled=${!dirty} onClick=${() => setF(base)}>${t('neg.pos.discard')}</button>
+        <button type="button" class="btn btn-tertiary" disabled=${!dirty} onClick=${discard}>${t('neg.pos.discard')}</button>
         ${dirty ? html`<span class="small warn-text">${t('neg.pos.unsaved')}</span>` : null}
       </div>
     </form>
@@ -274,42 +278,46 @@ function Feedback({ d, row }) {
 }
 
 // ------------------------------------------------------------------ Manuelle Korrektur
-const toPlain = (h) => htmlToText(String(h || '').replace(/<br\s*\/?>/gi, '\n'));
 const plainToHtml = (s) => escapeHtml(s).replace(/\r?\n/g, '<br>');
 function RowEditor({ d, row }) {
   const docs = docsByDate(d);
-  const [label, setLabel] = useState(row.label || '');
-  const [num, setNum] = useState(row.num || '');
-  const [docId, setDocId] = useState((docs[docs.length - 1] || {}).id);
-  const [trackId, setTrackId] = useState(() => { const doc = docs[docs.length - 1]; return (doc && doc.tracks && doc.tracks[0]) || d.tracks[0].id; });
+  const rowForm = useFormDraft(d, 'row', row.id);
+  const { num, label } = rowForm.form;
+  const [draftCell] = useState(() => lastCellDraft(d, row.id)); // mit der Zelle beginnen, deren Entwurf offen ist
+  const [docId, setDocId] = useState(draftCell ? draftCell[0] : (docs[docs.length - 1] || {}).id);
+  const [trackId, setTrackId] = useState(() => { if (draftCell) return draftCell[1]; const doc = docs[docs.length - 1]; return (doc && doc.tracks && doc.tracks[0]) || d.tracks[0].id; });
   const cell = ((d.cells[row.id] || {})[trackId] || []).find((c) => c.doc === docId) || null;
-  const [txt, setTxt] = useState(cell ? toPlain(cell.html) : '');
-  const [stat, setStat] = useState(cell ? cell.status || '' : '');
+  const cellForm = useFormDraft(d, 'cell', row.id, docId, trackId);
+  const { text: txt, status: stat } = cellForm.form;
   const [split, setSplit] = useState(null);
-  useEffect(() => { setTxt(cell ? toPlain(cell.html) : ''); setStat(cell ? cell.status || '' : ''); }, [docId, trackId, cell]);
   const vid = visibleRowId(row.id);
   const all = sortedRows(d);
   const idx = all.findIndex((r) => r.id === row.id);
   const nextRow = all[idx + 1];
-  const saveCell = () => mutate((x) => setCell(x, row.id, trackId, docId, { html: cell && toPlain(cell.html) === txt ? cell.html : plainToHtml(txt), status: stat || null }), t('neg.undo.cell', { id: vid }));
+  const saveRow = () => { if (mutate((x) => updateRow(x, row.id, { label, num: num || null }), t('neg.undo.row', { id: vid }))) rowForm.discard(); };
+  const saveCell = () => { if (mutate((x) => setCell(x, row.id, trackId, docId, { html: cell && toPlain(cell.html) === txt ? cell.html : plainToHtml(txt), status: stat || null }), t('neg.undo.cell', { id: vid }))) cellForm.discard(); };
   return html`<div class="nd-sec">
     <p class="small muted">${t('neg.edit.intro')}</p>
     <section class="nd-group" aria-labelledby="ed-h1"><h3 class="nd-h" id="ed-h1">${t('neg.edit.rowHead')}</h3>
     <div class="nform-row">
-      <label class="field"><span class="field-label">${t('neg.edit.num')}</span><input type="text" id="ed-num" size="6" value=${num} onInput=${(e) => setNum(e.target.value)} /></label>
-      <label class="field nform-grow"><span class="field-label">${t('neg.edit.label')}</span><input type="text" id="ed-label" lang="en" value=${label} onInput=${(e) => setLabel(e.target.value)} /></label>
+      <label class="field"><span class="field-label">${t('neg.edit.num')}</span><input type="text" id="ed-num" size="6" value=${num} onInput=${(e) => rowForm.set('num', e.target.value)} /></label>
+      <label class="field nform-grow"><span class="field-label">${t('neg.edit.label')}</span><input type="text" id="ed-label" lang="en" value=${label} onInput=${(e) => rowForm.set('label', e.target.value)} /></label>
     </div>
-    <div class="nform-actions"><button type="button" class="btn btn-secondary btn-sm" disabled=${label === (row.label || '') && num === (row.num || '')} onClick=${() => mutate((x) => updateRow(x, row.id, { label, num: num || null }), t('neg.undo.row', { id: vid }))}><${Icon} name="check" />${t('neg.edit.saveRow')}</button></div>
+    <${DraftChanged} id="ed-changed-row" title=${t('neg.edit.changedTitle')} text=${t('neg.edit.changedText')} items=${rowForm.changed.map((k) => [t('neg.edit.' + k), rowForm.base[k]])} />
+    <div class="nform-actions"><button type="button" class="btn btn-secondary btn-sm" disabled=${!rowForm.dirty} onClick=${saveRow}><${Icon} name="check" />${t('neg.edit.saveRow')}</button>
+      <button type="button" class="btn btn-tertiary btn-sm" id="ed-discard-row" disabled=${!rowForm.dirty} onClick=${rowForm.discard}>${t('neg.pos.discard')}</button></div>
     </section>
     <section class="nd-group" aria-labelledby="ed-h2"><h3 class="nd-h" id="ed-h2">${t('neg.edit.cellHead')}</h3>
     <div class="nform-row">
       <label class="field nform-grow"><span class="field-label">${t('neg.edit.doc')}</span><select id="ed-doc" value=${docId} onChange=${(e) => setDocId(e.target.value)}>${docs.map((x) => html`<option value=${x.id}>${docLabel(x)}</option>`)}</select></label>
       <label class="field"><span class="field-label">${t('neg.detail.track')}</span><select id="ed-track" value=${trackId} onChange=${(e) => setTrackId(e.target.value)}>${d.tracks.map((x) => html`<option value=${x.id}>${trackName(d, x.id)}</option>`)}</select></label>
-      <label class="field"><span class="field-label">${t('neg.syn.status')}</span><select id="ed-status" value=${stat} onChange=${(e) => setStat(e.target.value)}><option value="">${t('neg.status.none')}</option>${STATUSES.map((s) => html`<option value=${s}>${t('neg.status.' + s)}</option>`)}</select></label>
+      <label class="field"><span class="field-label">${t('neg.syn.status')}</span><select id="ed-status" value=${stat} onChange=${(e) => cellForm.set('status', e.target.value)}><option value="">${t('neg.status.none')}</option>${STATUSES.map((s) => html`<option value=${s}>${t('neg.status.' + s)}</option>`)}</select></label>
     </div>
-    <label class="field field-wide"><span class="field-label">${t('neg.edit.text')}</span><textarea id="ed-text" rows="6" lang="en" class="legal-input" value=${txt} onInput=${(e) => setTxt(e.target.value)} placeholder=${t('neg.edit.textPh')}></textarea></label>
+    <label class="field field-wide"><span class="field-label">${t('neg.edit.text')}</span><textarea id="ed-text" rows="6" lang="en" class="legal-input" value=${txt} onInput=${(e) => cellForm.set('text', e.target.value)} placeholder=${t('neg.edit.textPh')}></textarea></label>
     ${cell && /<[bius]>/.test(cell.html) ? html`<p class="small muted">${t('neg.edit.formatHint')}</p>` : null}
-    <div class="nform-actions"><button type="button" class="btn btn-secondary btn-sm" id="ed-save-cell" onClick=${saveCell}><${Icon} name="check" />${cell ? t('neg.edit.saveCell') : t('neg.edit.addCell')}</button></div>
+    <${DraftChanged} id="ed-changed-cell" title=${t('neg.edit.changedTitle')} text=${t('neg.edit.changedText')} items=${cellForm.changed.map((k) => (k === 'text' ? [t('neg.edit.text'), cellForm.base.text] : [t('neg.syn.status'), t('neg.status.' + (cellForm.base.status || 'none'))]))} />
+    <div class="nform-actions"><button type="button" class="btn btn-secondary btn-sm" id="ed-save-cell" onClick=${saveCell}><${Icon} name="check" />${cell ? t('neg.edit.saveCell') : t('neg.edit.addCell')}</button>
+      <button type="button" class="btn btn-tertiary btn-sm" id="ed-discard-cell" disabled=${!cellForm.dirty} onClick=${cellForm.discard}>${t('neg.pos.discard')}</button></div>
     </section>
     <section class="nd-group" aria-labelledby="ed-h3"><h3 class="nd-h" id="ed-h3">${t('neg.edit.structHead')}</h3>
     <div class="nd-actions">

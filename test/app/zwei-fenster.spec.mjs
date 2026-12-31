@@ -183,6 +183,20 @@ test('Dossier im anderen Fenster gelöscht: bleibt hier erreichbar und lässt si
   expect(await texts(b)).toEqual(['Text aus Fenster B', null]);
 });
 
+test('Dossier im anderen Fenster gelöscht: Verwerfen löscht auch angefangene Eingaben, danach keine Rückfrage beim Schliessen', async ({ context }) => {
+  const b = await deleted(context);
+  await settle(b, `#/synopse?ds=${ID}&r=${ROW1}&ui=de`);
+  await b.fill('#pos-text', 'Angefangener Text');
+  await b.locator('#nconflict-drop').click();
+  await b.locator('.modal .btn-danger').click();
+  await expect(b).toHaveURL(/#\/dossiers/);
+  await expect(b.locator('#nconflict')).toHaveCount(0);
+  const asked = [];
+  b.on('dialog', (d) => { asked.push(d.type()); d.accept(); });
+  await restart(b);
+  expect(asked).toEqual([]);
+});
+
 test('Dossier im anderen Fenster gelöscht: Verwerfen entfernt es nach Rückfrage auch hier', async ({ context }) => {
   const b = await deleted(context);
   await b.locator('#nconflict-drop').click();
