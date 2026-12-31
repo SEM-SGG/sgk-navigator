@@ -6,13 +6,14 @@ import { go } from '../../state.js';
 import { Icon, HelpLink, Notice } from '../../ui/common.js';
 import { toast } from '../../app.js';
 import { fmtDate } from '../../lib/format.js';
-import { listStore, loadList, addDossier, deleteDossier, loadDemo, readDossier, readProjectFile, exportProjectFile, openDossier, dossierStore } from './store.js';
+import { listStore, conflictStore, loadList, addDossier, deleteDossier, loadDemo, readDossier, readProjectFile, exportProjectFile, openDossier, dossierStore } from './store.js';
 import { dropDrafts } from './drafts.js';
 import { newDossier, hasEmbeddedDemo, demoList } from './core.js';
 import { ClassTag, confirmDialog, PageHead, Modal } from './ui.js';
 
 export function DossiersView({ route }) {
   const list = listStore.use();
+  const conflicts = conflictStore.use();
   const cur = dossierStore.use();
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,8 @@ export function DossiersView({ route }) {
     setBusy(true);
     try {
       const { dossier, warnings } = await readProjectFile(file);
-      const exists = list.items.find((x) => x.id === dossier.id);
+      await loadList(); // auch Dossiers, die ein anderes Fenster inzwischen angelegt hat
+      const exists = listStore.get().items.find((x) => x.id === dossier.id);
       if (exists) {
         const ok = await confirmDialog({ title: t('neg.dossiers.overwriteTitle'), text: t('neg.dossiers.overwriteText', { title: exists.short || exists.title, date: fmtDate((exists.updated || '').slice(0, 10)), newDate: fmtDate((dossier.updated || '').slice(0, 10)) }), ok: t('neg.dossiers.overwriteOk'), danger: true });
         if (!ok) return;
@@ -102,7 +104,8 @@ export function DossiersView({ route }) {
       <tbody>${items.map((it) => html`<tr class=${cur && cur.id === it.id ? 'is-current' : ''}>
         <td><a href=${'#/synopse?ds=' + it.id} class="nlist-title uc" onClick=${(e) => { e.preventDefault(); open(it); }}>${it.short || it.title}</a>
           ${it.short && it.title ? html`<span class="nlist-sub uc">${it.title}</span>` : null}
-          ${it.demo ? html`<span class="tag tag-demo">${t('neg.demo.tagLong')}</span>` : null}</td>
+          ${it.demo ? html`<span class="tag tag-demo">${t('neg.demo.tagLong')}</span>` : null}
+          ${conflicts[it.id] ? html`<span class="tag tag-err">${t('neg.save.error')}</span>` : null}</td>
         <td class="nw">${it.procedure || '–'}</td>
         <td class="num">${it.docs}</td><td class="num">${it.rows}</td><td class="num">${it.positions}</td>
         <td><${ClassTag} c=${it.classification} /></td>

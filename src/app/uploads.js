@@ -6,8 +6,8 @@ import { assignWork } from './modules/sgk/updatelogic.js';
 import { planStored, hadEffect } from './lib/storedplan.js';
 import { fmtDate } from './lib/format.js';
 import { Data, parseUpload, parseEurLexFile, applySnapshot } from './data.js';
-import { dataStore, uploadsStore, basketStore, settingsStore, toast, persistBasket, persistSettings } from './app.js';
-import { kvGet, kvSet } from './lib/store.js';
+import { dataStore, uploadsStore, basketStore, settingsStore, toast, changeBasket, persistSettings } from './app.js';
+import { kvGet, kvSet, kvUpdate } from './lib/store.js';
 import { workData, workBundle, setWorkDataset, works, workById, workAbbr } from './library.js';
 
 let baseBundle = null; // { dataset, acts, assets, meta } aus der HTML-Datei
@@ -15,6 +15,16 @@ let baseBundle = null; // { dataset, acts, assets, meta } aus der HTML-Datei
 export function setBase(bundle) { baseBundle = bundle; }
 
 const workOf = (u) => u.work || 'sgk';
+const sameFassung = (a, b) => workOf(a) === workOf(b) && a.celex === b.celex && a.lang === b.lang;
+/**
+ * Liste der Uploads ändern: fn(liste) -> liste, angewandt auf den gespeicherten Stand (ein anderes Fenster kann ihn geändert haben).
+ * Uploads anderer Fenster sind hier nicht eingearbeitet und erscheinen deshalb erst nach dem nächsten Start.
+ */
+async function changeUploads(fn) {
+  uploadsStore.set(fn);
+  await kvUpdate('uploads', (l) => fn(l || []));
+}
+const withUpload = (meta) => (l) => [...l.filter((u) => !sameFassung(u, meta)), meta];
 const isFull = (w) => w === 'sgk' || !!(workById(w) || {}).full;
 function rebuild(dataset, work = 'sgk') {
   if (work === 'sgk') dataStore.set(new Data({ ...baseBundle, dataset }));
@@ -66,9 +76,8 @@ export async function applyStoredUploads({ notify = true } = {}) {
   }
   if (removed.length) {
     const gone = new Set(removed.map((u) => u.id));
-    uploadsStore.set((l) => l.filter((u) => !gone.has(u.id)));
     try {
-      await kvSet('uploads', uploadsStore.get());
+      await changeUploads((l) => l.filter((u) => !gone.has(u.id)));
       for (const u of removed) await kvSet('snap:' + u.id, null);
     } catch { /* Speicher nicht verfügbar: beim nächsten Start erneut */ }
     if (notify) toast(t('upload.storedIncluded', { n: removed.length }), 'info', 0);
@@ -110,8 +119,7 @@ export async function handleFiles(files, home = 'sgk') {
       const id = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
       await kvSet('snap:' + id, parsed);
       const meta = { id, work, celex, lang, date, name: file.name, size: file.size, addedAt: new Date().toISOString() };
-      uploadsStore.set((l) => [...l, meta]);
-      await kvSet('uploads', uploadsStore.get());
+      await changeUploads(withUpload(meta));
       rebuild(ds, work);
       const nd = workData(work);
       const st = nd.stages.find((s) => s.source && s.source.celex === celex) || nd.latest;
@@ -129,9 +137,9 @@ export async function handleFiles(files, home = 'sgk') {
 
 export async function removeUpload(id) {
   const gone = uploadsStore.get().find((u) => u.id === id);
-  uploadsStore.set((l) => l.filter((u) => u.id !== id));
+  const change = changeUploads((l) => l.filter((u) => u.id !== id && !(gone && sameFassung(u, gone))));
   if (gone && workOf(gone) !== 'sgk' && workBundle(workOf(gone))) rebuild(workBundle(workOf(gone)).dataset, workOf(gone));
-  await kvSet('uploads', uploadsStore.get());
+  await change;
   await kvSet('snap:' + id, null);
   await applyStoredUploads();
 }
@@ -179,14 +187,13 @@ export async function importProject(file) {
       } catch { /* wie bisher anlegen; Fehler meldet applyStoredUploads */ }
     }
     await kvSet('snap:' + u.meta.id, u.parsed);
-    uploadsStore.set((l) => [...l, u.meta]);
+    await changeUploads(withUpload(u.meta));
     known.add(`${u.meta.celex}|${u.meta.lang}`);
     added++;
   }
-  const ids = new Set(basketStore.get().map((c) => c.id));
-  const nb = (obj.basket || []).filter((c) => !ids.has(c.id));
-  basketStore.set((l) => [...l, ...nb]);
-  persistBasket();
+  const missing = (l) => { const ids = new Set(l.map((c) => c.id)); return (obj.basket || []).filter((c) => !ids.has(c.id)); };
+  const nb = missing(basketStore.get());
+  await changeBasket((l) => [...l, ...missing(l)]);
   if (obj.settings) { settingsStore.set({ ...settingsStore.get(), ...obj.settings }); persistSettings(); }
   await applyStoredUploads();
   return { uploads: added, cards: nb.length, included, personal: obj.personal?.length || 0 };

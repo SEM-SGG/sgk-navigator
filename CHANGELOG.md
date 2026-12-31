@@ -2,7 +2,7 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
-## 2026.12.31-2 (31. Dezember 2026)
+## 2026.12.31-3 (31. Dezember 2026)
 
 - Modul Verhandlung: Eine angefangene Position bleibt erhalten, wenn du den Reiter, die Zeile oder die Ansicht wechselst. Sie kommt erst mit «Position speichern» ins Dossier; «Verwerfen» löscht sie.
 - Modul Verhandlung: Ändert sich die gespeicherte Position, während dein Entwurf offen ist, zum Beispiel durch «Rückgängig» oder die Massenbearbeitung, bleibt der Entwurf stehen und ein Hinweis zeigt den neuen gespeicherten Stand.
@@ -17,6 +17,18 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 - Module Négociation : un import commencé est conservé avec toutes ses attributions lors d’un passage à la synopse. Si le dossier change entre-temps, le rapprochement est recalculé.
 - Module Négociation : il en va de même pour les saisies commencées sous « Modifier » (ligne et cellule) et « Créer une version manuellement ». Les deux disposent désormais d’un bouton « Rejeter ».
 - Avant la fermeture de la fenêtre, le navigateur demande confirmation si l’une de ces saisies ou un import est encore en cours.
+
+## 2026.12.31-2 (31. Dezember 2026)
+
+- Modul Verhandlung: Zwei offene Fenster überschreiben sich nicht mehr gegenseitig. Hat ein anderes Fenster dasselbe Dossier inzwischen geändert oder gelöscht, zeigt der Navigator «Nicht gespeichert» und lässt dir die Wahl: beide Stände zusammenführen oder den gespeicherten Stand neu laden. Neu angelegte Dossiers aus allen Fenstern bleiben in der Liste.
+- Sammelkorb und hochgeladene Fassungen: Karten und Fassungen aus mehreren Fenstern bleiben erhalten. Fassungen aus einer importierten Projektdatei bleiben auch nach dem Neustart gespeichert.
+- Beim Schliessen fragt der Browser nach, solange Änderungen an einem Dossier noch nicht gespeichert sind.
+
+### Français
+
+- Module Négociation : deux fenêtres ouvertes ne s’écrasent plus mutuellement. Si une autre fenêtre a modifié ou supprimé le même dossier entre-temps, le Navigator affiche « Non enregistré » et propose de fusionner les deux états ou de recharger l’état enregistré. Les nouveaux dossiers de toutes les fenêtres restent dans la liste.
+- Panier et versions importées : les fiches et les versions de plusieurs fenêtres sont conservées. Les versions reprises d’un fichier de projet restent enregistrées après un redémarrage.
+- À la fermeture, le navigateur demande une confirmation tant que des modifications d’un dossier ne sont pas enregistrées.
 
 ## 2026.12.31 (31. Dezember 2026)
 

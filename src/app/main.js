@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { Data, loadEmbedded } from './data.js';
 import { useRoute, go, getState, normalizeHash } from './state.js';
-import { dataStore, toastStore, basketStore, panelStore, loadPersisted, persistBasket, toast, useData } from './app.js';
+import { dataStore, toastStore, basketStore, panelStore, loadPersisted, changeBasket, toast, useData } from './app.js';
 import { setBase, applyStoredUploads } from './uploads.js';
 import { Icon, Seg } from './ui/common.js';
 import { fmtDate } from './lib/format.js';
@@ -66,8 +66,20 @@ function Basket({ data }) {
   }, [open, items.length]);
   if (!open) return null;
   function close() { panelStore.set({ basket: false }); const b = document.getElementById('btn-basket'); if (b) b.focus(); }
-  const move = (i, d) => { const l = [...items]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); basketStore.set(l); persistBasket(); };
-  const remove = (i) => { basketStore.set(items.filter((_, j) => j !== i)); persistBasket(); };
+  // Karten über ihre Id: Der gespeicherte Stand kann von der Anzeige abweichen (anderes Fenster)
+  const move = (i, d) => {
+    const { id } = items[i], other = items[i + d].id;
+    changeBasket((l) => {
+      const x = l.find((c) => c.id === id);
+      const rest = l.filter((c) => c !== x);
+      const at = rest.findIndex((c) => c.id === other);
+      if (!x || at < 0) return l;
+      rest.splice(d > 0 ? at + 1 : at, 0, x);
+      return rest;
+    });
+  };
+  const remove = (i) => { const { id } = items[i]; changeBasket((l) => { const x = l.find((c) => c.id === id); return l.filter((c) => c !== x); }); };
+  const clear = () => { const shown = new Set(items.map((c) => c.id)); changeBasket((l) => l.filter((c) => !shown.has(c.id))); };
   const pdf = async () => {
     setBusy(true);
     try { const ex = await import('./export.js'); await ex.exportPdf(data, items); toast(t('basket.pdfDone', { n: items.length }), 'success', 3000); }
@@ -106,7 +118,7 @@ function Basket({ data }) {
       <button type="button" class="btn btn-secondary" id="btn-basket-docx" disabled=${!items.length || busy} onClick=${textOut('docx')}><${Icon} name="file" />${t('basket.docxAll')}</button>
       <button type="button" class="btn btn-secondary" id="btn-basket-pdftext" disabled=${!items.length || busy} onClick=${textOut('pdftext')}><${Icon} name="file-pdf" />${t('basket.pdfTextAll')}</button>
       <button type="button" class="btn btn-tertiary" disabled=${!items.length} onClick=${print}><${Icon} name="print" />${t('basket.print')}</button>
-      <button type="button" class="btn btn-danger-ghost is-bare" disabled=${!items.length} onClick=${() => { basketStore.set([]); persistBasket(); }}><${Icon} name="trash" />${t('basket.clear')}</button>
+      <button type="button" class="btn btn-danger-ghost is-bare" disabled=${!items.length} onClick=${clear}><${Icon} name="trash" />${t('basket.clear')}</button>
     </div>
   </aside>`;
 }
