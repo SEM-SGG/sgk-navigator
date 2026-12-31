@@ -96,9 +96,10 @@ export function go(patch, { replace = false } = {}) {
   }
   emit();
 }
+// useEffect läuft erst nach dem Zeichnen: Beim Anmelden den aktuellen Wert übernehmen, sonst fehlt, was seit dem Rendern eintraf.
 export function useRoute() {
   const [st, set] = useState(current);
-  useEffect(() => { const f = (s) => set(s); subs.add(f); return () => subs.delete(f); }, []);
+  useEffect(() => { const f = (s) => set(s); subs.add(f); f(current); return () => subs.delete(f); }, []);
   return st;
 }
 
@@ -109,9 +110,10 @@ export function createStore(initial) {
   return {
     get: () => value,
     set: (v) => { value = typeof v === 'function' ? v(value) : v; for (const f of ls) f(value); },
+    /** Hook: aktueller Wert; übernimmt ihn beim Anmelden nochmals, wie useRoute. */
     use() {
       const [v, setV] = useState(value);
-      useEffect(() => { const f = (x) => setV(() => x); ls.add(f); return () => ls.delete(f); }, []);
+      useEffect(() => { const f = (x) => setV(() => x); ls.add(f); f(value); return () => ls.delete(f); }, []);
       return v;
     },
   };

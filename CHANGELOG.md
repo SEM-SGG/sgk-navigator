@@ -2,6 +2,14 @@
 
 Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Version: Wird er auf `main` zusammengeführt, veröffentlicht der Workflow «Release» die Version. Ohne Abschnitt gibt es keine Release. Form der Überschrift: `## 2026.12.02 (2. Dezember 2026)`, darunter je Änderung eine Zeile `- `, verständlich für Nutzende. Ein Unterabschnitt `### Français` enthält auf Wunsch den französischen Text für die Download-Seite. Anleitung: [MAINTAINING.md](MAINTAINING.md#neue-version-veröffentlichen).
 
+## 2026.12.31-3 (31. Dezember 2026)
+
+- Der Sammelkorb zeigt nach dem erneuten Öffnen des Navigators immer die gespeicherten Karten. Bisher erschien er zeitweise leer, bis du eine weitere Karte abgelegt hast; die Karten selbst waren nicht verloren.
+
+### Français
+
+- Après la réouverture du Navigator, le panier affiche toujours les cartes enregistrées. Jusqu’ici, il apparaissait parfois vide jusqu’à l’ajout d’une nouvelle carte ; les cartes elles-mêmes n’étaient pas perdues.
+
 ## 2026.12.31-2 (31. Dezember 2026)
 
 - Modul Verhandlung: Zwei offene Fenster überschreiben sich nicht mehr gegenseitig. Hat ein anderes Fenster dasselbe Dossier inzwischen geändert oder gelöscht, zeigt der Navigator «Nicht gespeichert» und lässt dir die Wahl: beide Stände zusammenführen oder den gespeicherten Stand neu laden. Neu angelegte Dossiers aus allen Fenstern bleiben in der Liste.
