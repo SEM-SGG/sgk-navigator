@@ -28,9 +28,10 @@
 //    Darum entsteht beim erneuten Zusammenführen oder bei der Rückgabe des Ergebnisses keine zweite Kopie.
 
 import { clone } from './util.js';
+import { consultationSeq } from './model.js';
 
 const COLLECTIONS = ['tracks', 'documents', 'rows', 'cells', 'positions', 'consultations', 'delegations', 'meetings', 'stances', 'interventions'];
-const VOLATILE_META = new Set(['updated', 'created', 'cellFormat']);
+const VOLATILE_META = new Set(['updated', 'created', 'cellFormat', 'consultationSeq']);
 
 function canon(v) {
   if (Array.isArray(v)) return v.map(canon);
@@ -113,6 +114,8 @@ const rowText = (d, rid, docId) => {
   return '';
 };
 
+/** höchste je vergebene Nummer einer Konsultationsrunde aller Seiten (auch gelöschter Runden) */
+const maxSeq = (...ds) => Math.max(...ds.filter(Boolean).map((d) => consultationSeq({ ...d, consultations: d.consultations || [] })));
 /** Gleiche Id, aber verschiedene Runden? Fehlt `created` auf einer Seite, entscheidet der Titel. */
 const otherRound = (x, y) => x.created !== y.created && ((!!x.created && !!y.created) || x.title !== y.title);
 /** dieselben Konsultationsrunden in zwei Dossiers: Map(Id in from → Id in to); jede Runde von to höchstens einmal */
@@ -190,12 +193,12 @@ function buildMapping(M, T, B) {
     else map.stances[s.id] = m ? freshId('h', usedSt) : s.id;
   }
   // Konsultationen, Stellen, Rückmeldungen
-  const usedK = new Set([...(M.consultations || []), ...(T.consultations || []), ...((B && B.consultations) || [])].map((k) => k.id));
+  let seqK = maxSeq(M, T, B);
   const inMine = pairRounds(T, M), inB0 = pairRounds(T, B);
   for (const tk of T.consultations || []) {
     const mk = (M.consultations || []).find((k) => k.id === tk.id);
     let kid = inMine.get(tk.id) || tk.id;
-    if (mk && !inMine.has(tk.id)) kid = freshId('k', usedK);
+    if (mk && !inMine.has(tk.id)) kid = `k${++seqK}`;
     map.consultations[tk.id] = kid;
     const mk2 = (M.consultations || []).find((k) => k.id === kid);
     const bk = B && (B.consultations || []).find((k) => k.id === inB0.get(tk.id));
@@ -489,6 +492,8 @@ function rebuild(out, M, T, B, now) {
     const responses = sub('responses').map((r) => (impR.has(r.id) ? { ...r, importedAt: impR.get(r.id) } : r));
     d.consultations.push({ ...head, scope: out.get(`consultations/${kid}/scope`) || [], offices: sub('offices'), responses, decisions });
   }
+  // Zähler der Runden: der grössere gilt; nur, wenn auf einer Seite vorhanden
+  if ([M, T, B].some((x) => x && x.consultationSeq !== undefined)) d.consultationSeq = maxSeq(M, T, B, d);
   // Etappe 3: nur, wenn auf einer Seite vorhanden
   for (const f of ['delegations', 'meetings', 'interventions']) if (M[f] || T[f]) d[f] = ordered(f);
   if (M.stances || T.stances) {

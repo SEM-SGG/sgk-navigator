@@ -302,6 +302,9 @@ export function refreshBasis(d, rowId) {
 
 // ------------------------------------------------------------------ Konsultation
 export const addConsultation = N.addConsultation;
+export const deleteConsultation = N.deleteConsultation;
+export const consultationSeq = N.consultationSeq;
+export const keepConsultationSeq = N.keepConsultationSeq;
 export const buildConsultationDocx = N.buildConsultationDocx;
 export const parseConsultationDocx = N.parseConsultationDocx;
 export const importResponse = N.importResponse;
@@ -312,9 +315,6 @@ export const setDecision = (d, kId, itemId, v) => N.setDecision(d, kId, itemId, 
 
 export function updateConsultation(d, kId, patch) {
   return { ...d, consultations: d.consultations.map((k) => (k.id === kId ? { ...k, ...patch } : k)), updated: nowIso() };
-}
-export function deleteConsultation(d, kId) {
-  return { ...d, consultations: d.consultations.filter((k) => k.id !== kId), updated: nowIso() };
 }
 export function removeResponse(d, kId, respId) {
   return updateConsultation(d, kId, (() => {

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { importDossier, validateDossier, addConsultation, setPosition, setDecision, sortedRows, latestCell, exportDossier } from '../../src/neg/model.js';
+import { importDossier, validateDossier, setPosition, setDecision, sortedRows, latestCell, exportDossier, addConsultation, deleteConsultation } from '../../src/neg/model.js';
 import { planMerge, applyMerge } from '../../src/neg/merge.js';
 import { importResponse } from '../../src/neg/consultation.js';
 import { addMeeting, setStance, addIntervention, updateIntervention, removeIntervention, setOutcome } from '../../src/neg/delegations.js';
@@ -232,6 +232,25 @@ test('Entscheide (resolutions): "theirs", "mine" und eigener Wert; danach keine 
   // Ergebnis zurück an beide: merge(Ergebnis, Ergebnis) idempotent, merge(Ergebnis, a) mit base=Ergebnis ohne Konflikte
   assert.equal(mergeDossiers(r.merged, r.merged).conflicts.length, 0);
   assert.equal(mergeDossiers(r.merged, r.merged, { base: r.merged }).conflicts.length, 0);
+});
+
+test('Zusammenführen: Zähler der Konsultationsrunden, der grössere gilt, ohne Konflikt und ohne Wiederverwendung gelöschter Ids', () => {
+  const add = (d, title, created) => addConsultation(d, { title, created }).dossier;
+  // mine: k2 angelegt und gelöscht; theirs: k2 und k3 angelegt und gelöscht
+  const a = deleteConsultation(add(BASE, 'A2', T1), 'k2');
+  const b = deleteConsultation(deleteConsultation(add(add(BASE, 'B2', T2), 'B3', T2), 'k2'), 'k3');
+  for (const [m, t] of [[a, b], [b, a]]) for (const base of [undefined, BASE]) {
+    const r = mergeDossiers(m, t, { base });
+    assert.deepEqual(r.conflicts, []);
+    assert.deepEqual(r.merged.consultations.map((k) => k.id), ['k1']);
+    assert.equal(addConsultation(r.merged, {}).id, 'k4');
+  }
+  // gleiche Id für verschiedene Runden: die neue Id liegt nach allen je vergebenen
+  const c = deleteConsultation(add(add(BASE, 'A2', T1), 'A3', T1), 'k2');
+  const e = add(add(BASE, 'B2', T2), 'B3', T2);
+  const r = mergeDossiers(c, deleteConsultation(e, 'k2'), { base: BASE });
+  assert.deepEqual(r.merged.consultations.map((k) => [k.id, k.title]), [['k1', BASE.consultations[0].title], ['k3', 'A3'], ['k4', 'B3']]);
+  assert.equal(addConsultation(r.merged, {}).id, 'k5');
 });
 
 // ------------------------------------------------------------------ Konsultationsrunden: `created` ist die Identität

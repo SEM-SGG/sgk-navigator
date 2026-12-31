@@ -1,14 +1,14 @@
 // Ämterkonsultation: Runde anlegen, Word-Dokument exportieren (neutral oder je Stelle), Leseversion drucken,
 // Rückmeldungen einlesen (mehrere Dateien), nicht Zuordenbares zuordnen, aggregierte Sicht mit Entscheiden, in Position übernehmen.
 import { html } from 'htm/preact';
-import { useMemo, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { t, uiLang } from '../../lib/i18n.js';
 import { go } from '../../state.js';
 import { Icon, HelpLink, Notice, Seg, Menu } from '../../ui/common.js';
 import { toast } from '../../app.js';
 import { fmtDate, todayIso } from '../../lib/format.js';
 import {
-  DECISIONS, sortedRows, docsOfTrack, addConsultation, buildConsultationDocx, parseConsultationDocx, importResponse, aggregateConsultation,
+  DECISIONS, sortedRows, docsOfTrack, addConsultation, consultationSeq, buildConsultationDocx, parseConsultationDocx, importResponse, aggregateConsultation,
   setDecision, updateConsultation, deleteConsultation, removeResponse, assignUnmatched, setResponseOffice, applyToPosition, hasPosition, visibleRowId, cellFor, sanitizeInline, sha256, docMap,
 } from './core.js';
 import { mutate, selStore } from './store.js';
@@ -43,8 +43,8 @@ function Consultations({ d, route }) {
       <div class="neg-actions"><button type="button" class="btn btn-primary" id="cons-new" onClick=${() => setCreating(true)} disabled=${!d.documents.length}><${Icon} name="plus" />${t('neg.cons.new')}</button></div>
       ${!d.documents.length ? html`<p class="small muted">${t('neg.cons.needDoc')}</p>` : null}</div>`}
     ${creating ? html`<${NewRound} d=${d} route=${route} onClose=${() => setCreating(false)} />` : null}
-    ${k && tab === 'round' ? html`<${Round} d=${d} k=${k} />` : null}
-    ${k && tab === 'agg' ? html`<${Aggregate} d=${d} k=${k} route=${route} />` : null}
+    ${k && tab === 'round' ? html`<${Round} key=${k.id} d=${d} k=${k} />` : null}
+    ${k && tab === 'agg' ? html`<${Aggregate} key=${k.id} d=${d} k=${k} route=${route} />` : null}
   </main></div>`;
 }
 
@@ -59,9 +59,10 @@ function NewRound({ d, route, onClose }) {
   const tracks = d.tracks.filter((x) => docsOfTrack(d, x.id).length);
   const defTrack = (tracks.find((x) => x.id === 'agreement') || tracks.find((x) => x.id === 'council') || tracks[0] || {}).id;
   const tdocs = (tr) => docsOfTrack(d, tr);
+  const defTitle = t('neg.cons.defaultTitle', { n: consultationSeq(d) + 1 });
   const [m, setM] = useState(() => {
     const ds = tdocs(defTrack);
-    return { title: t('neg.cons.defaultTitle', { n: (d.consultations || []).length + 1 }), track: defTrack, doc: (ds[ds.length - 1] || {}).id || '', compareTo: (ds[ds.length - 2] || {}).id || '', scope: selected.length ? 'selected' : filtered ? 'filtered' : 'all', deadline: '', lang: uiLang(), offices: [{ abbr: '', name: '' }] };
+    return { title: defTitle, track: defTrack, doc: (ds[ds.length - 1] || {}).id || '', compareTo: (ds[ds.length - 2] || {}).id || '', scope: selected.length ? 'selected' : filtered ? 'filtered' : 'all', deadline: '', lang: uiLang(), offices: [{ abbr: '', name: '' }] };
   });
   const set = (k) => (e) => setM({ ...m, [k]: e.target.value });
   const scopeRows = m.scope === 'filtered' && filtered ? filtered : m.scope === 'withPos' ? withPos : m.scope === 'selected' ? selected : all;
@@ -69,10 +70,12 @@ function NewRound({ d, route, onClose }) {
   const offices = m.offices.filter((o) => o.abbr.trim() || o.name.trim());
   const ok = () => {
     let id;
-    mutate((x) => {
-      const r = addConsultation(x, { title: m.title.trim() || t('neg.cons.defaultTitle', { n: 1 }), deadline: m.deadline || null, lang: m.lang, basis: { track: m.track, doc: m.doc, compareTo: m.compareTo || null }, scope: m.scope === 'all' ? scopeRows.map((y) => y.id) : scopeRows.map((y) => y.id), offices: offices.map((o, i) => ({ id: `o${i + 1}`, abbr: o.abbr.trim() || o.name.trim().slice(0, 12), name: o.name.trim() || o.abbr.trim() })) });
-      id = r.id; return r.dossier;
-    }, t('neg.undo.newRound'));
+    try {
+      mutate((x) => {
+        const r = addConsultation(x, { title: m.title.trim() || defTitle, deadline: m.deadline || null, lang: m.lang, basis: { track: m.track, doc: m.doc, compareTo: m.compareTo || null }, scope: m.scope === 'all' ? scopeRows.map((y) => y.id) : scopeRows.map((y) => y.id), offices: offices.map((o, i) => ({ id: `o${i + 1}`, abbr: o.abbr.trim() || o.name.trim().slice(0, 12), name: o.name.trim() || o.abbr.trim() })) });
+        id = r.id; return r.dossier;
+      }, t('neg.undo.newRound'));
+    } catch (e) { console.error(e); toast(t('neg.cons.createFailed', { msg: e.message }), 'error'); return; }
     onClose();
     go({ nk: id, nkt: null }, { replace: true });
     toast(t('neg.cons.created'), 'success', 3000);
@@ -218,7 +221,7 @@ function Round({ d, k }) {
     ${agg.unmatched.length ? html`<section class="nsec" aria-labelledby="cons-un-h">
       <h2 class="nsec-h" id="cons-un-h">${t('neg.cons.unmatchedHead', { n: agg.unmatched.length })}</h2>
       <p class="small muted nmax">${t('neg.cons.unmatchedText')}</p>
-      <ul class="nun">${(k.responses || []).flatMap((r) => (r.unmatched || []).map((u, i) => html`<${Unmatched} d=${d} k=${k} r=${r} u=${u} i=${i} off=${off(r.office)} />`))}</ul>
+      <ul class="nun">${(k.responses || []).flatMap((r) => (r.unmatched || []).map((u, i, l) => html`<${Unmatched} key=${unmatchedKey(r, l, i)} d=${d} k=${k} r=${r} u=${u} i=${i} off=${off(r.office)} />`))}</ul>
     </section>` : null}
 
     ${agg.general.length ? html`<section class="nsec" aria-labelledby="cons-gen-h">
@@ -228,17 +231,21 @@ function Round({ d, k }) {
   </div>`;
 }
 
+const unmatchedText = (u) => (typeof u === 'string' ? u : u.text);
+/** Schlüssel je Text statt je Platz: Eine Zuordnung nimmt den Text aus der Liste. Gleichlautende Texte zählen von hinten, damit der folgende seinen behält. */
+const unmatchedKey = (r, list, i) => `${r.id}:${list.slice(i + 1).filter((x) => unmatchedText(x) === unmatchedText(list[i])).length}:${unmatchedText(list[i])}`;
+
 function Unmatched({ d, k, r, u, i, off }) {
   const [row, setRow] = useState('');
   const scope = new Set(k.scope || []);
   const rows = sortedRows(d).filter((x) => !scope.size || scope.has(x.id));
-  const text = typeof u === 'string' ? u : u.text;
+  const text = unmatchedText(u);
   return html`<li class="nun-item">
     <div class="nfb-head uc"><b>${off.abbr}</b></div>
     <p class="nfb-text uc">${text}</p>
     <div class="nform-row">
       <label class="field nform-grow"><span class="field-label">${t('neg.cons.assignRow')}</span><select value=${row} onChange=${(e) => setRow(e.target.value)}><option value="">${t('neg.cons.chooseRow')}</option>${rows.map((x) => html`<option value=${x.id}>${visibleRowId(x.id)} ${x.num ? x.num + ' | ' : ''}${(x.label || '').slice(0, 80)}</option>`)}</select></label>
-      <button type="button" class="btn btn-secondary nform-btn" disabled=${!row} onClick=${() => mutate((x) => assignUnmatched(x, k.id, r.id, i, row), t('neg.undo.assign'))}>${t('neg.cons.assign')}</button>
+      <button type="button" class="btn btn-secondary nform-btn" disabled=${!row} onClick=${() => { setRow(''); mutate((x) => assignUnmatched(x, k.id, r.id, i, row), t('neg.undo.assign')); }}>${t('neg.cons.assign')}</button>
     </div>
   </li>`;
 }
@@ -297,7 +304,7 @@ function Aggregate({ d, k, route }) {
     ${rows.length === 0 ? html`<div class="neg-empty"><p class="empty-title">${st.items ? t('neg.cons.noneFiltered') : t('neg.cons.noResponses')}</p><p>${st.items ? '' : t('neg.cons.noResponsesText')}</p></div>` : html`<ol class="nagg-rows">${rows.map((r) => {
       const cell = k.basis ? cellFor(d, r.rowId, k.basis.track, k.basis.doc) : null;
       const p = r.position;
-      return html`<li class="nagg-row" id=${'agg-' + r.rowId}>
+      return html`<li key=${r.rowId} class="nagg-row" id=${'agg-' + r.rowId}>
         <div class="nagg-rhead">
           <button type="button" class="link nagg-label" onClick=${() => go({ view: 'synopse', r: r.rowId })}>${r.num ? r.num + ' | ' : ''}${r.label}</button>
           <span class="rowid">${visibleRowId(r.rowId)}</span>
@@ -305,7 +312,7 @@ function Aggregate({ d, k, route }) {
         </div>
         ${showText && cell && !cell.empty ? html`<div class="ncell legal nagg-text" lang="en" dangerouslySetInnerHTML=${{ __html: sanitizeInline(cell.html) }}></div>` : null}
         ${p && p.text ? html`<p class="nagg-ptext uc"><span class="field-label">${t('neg.cons.posDraft')}</span>${p.text}</p>` : null}
-        <div class="nagg-items">${r.shown.map((it) => html`<${Item} it=${it} dec=${(k.decisions || {})[it.itemId] || null} sel=${sel.has(it.itemId)} onSel=${() => toggle(it.itemId)} onDecide=${(patch) => decide(it.itemId, patch)} onTake=${(what) => take(it, what)} />`)}</div>
+        <div class="nagg-items">${r.shown.map((it) => html`<${Item} key=${it.itemId} it=${it} dec=${(k.decisions || {})[it.itemId] || null} sel=${sel.has(it.itemId)} onSel=${() => toggle(it.itemId)} onDecide=${(patch) => decide(it.itemId, patch)} onTake=${(what) => take(it, what)} />`)}</div>
       </li>`;
     })}</ol>`}
   </div>`;
@@ -313,6 +320,8 @@ function Aggregate({ d, k, route }) {
 
 function Item({ it, dec, sel, onSel, onDecide, onTake }) {
   const [reply, setReply] = useState(it.reply || '');
+  // Sammelentscheid oder Rückgängig ändern die Antwort von aussen. Vor dem nächsten Ereignis nachführen, sonst speichert onBlur den alten Text zurück.
+  useLayoutEffect(() => setReply(it.reply || ''), [it.reply]);
   return html`<article class=${'nitem ni-' + it.decision + (sel ? ' is-sel' : '')} aria-label=${t('neg.cons.itemOf', { office: it.office.abbr })}>
     <div class="nitem-head">
       <label class="check"><input type="checkbox" checked=${sel} onChange=${onSel} aria-label=${t('neg.cons.selectItem', { office: it.office.abbr })} /><b class="uc" title=${it.office.name}>${it.office.abbr}</b></label>
