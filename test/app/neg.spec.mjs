@@ -668,6 +668,29 @@ test('Entwurf «Fassung manuell anlegen»: bleibt beim Wechsel; Verwerfen und An
   expect(log.errors).toEqual([]);
 });
 
+test('Entwurf einer gelöschten Zeile ist nach mehrfachem «Rückgängig» wieder da', async ({ page }) => {
+  const { id, row } = await draftDossier(page);
+  const other = (await dossier(page)).rows.find((r) => r.id !== row.id).id;
+  await page.fill('#pos-text', 'Text zur Zeile');
+  await page.locator('#ndt-edit').click();
+  await page.locator('#nd-panel .btn-danger-ghost').click();
+  await page.locator('.modal .btn-danger').click();
+  await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === row.id)).toBe(false);
+  // eine weitere Änderung nach dem Löschen
+  await nav(page, `#/synopse?ds=${id}&r=${other}&ui=de`);
+  await page.fill('#pos-text', 'Andere Position');
+  await page.locator('#pos-save').click();
+  await expect.poll(async () => (await saved(page, other))?.text).toBe('Andere Position');
+  await settle(page);
+  const undo = page.locator('.dbar button', { hasText: 'Rückgängig' });
+  await undo.click();
+  await expect.poll(() => saved(page, other)).toBeNull();
+  await undo.click();
+  await expect.poll(async () => (await dossier(page)).rows.some((r) => r.id === row.id)).toBe(true);
+  await nav(page, `#/synopse?ds=${id}&r=${row.id}&ui=de`);
+  await expect(page.locator('#pos-text')).toHaveValue('Text zur Zeile');
+});
+
 test('Entwurf einer gelöschten Zeile oder Fassung geht nicht auf eine neue mit gleicher Kennung über', async ({ page }) => {
   const { id, row } = await draftDossier(page);
   const insert = async () => {

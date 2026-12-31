@@ -102,7 +102,8 @@ export function DraftsHost() {
     const { d: old, undo } = last.current;
     if (old && old.id !== (d && d.id)) prune(old);
     // Kennungen gelöschter Zeilen und Fassungen werden neu vergeben: Nur «Rückgängig» bringt die alte samt Entwurf zurück
-    else if (old && !undo.some((u) => u.dossier === d)) dropForms(d.id, (k) => !exists(old, k));
+    // («Rückgängig» setzt Zeilen und Fassungen eines Stands aus dem Stapel wieder ein)
+    else if (old && !undo.some((u) => u.dossier.rows === d.rows && u.dossier.documents === d.documents)) dropForms(d.id, (k) => !exists(old, k) && exists(d, k));
     if (d) prune(d);
     last.current = { d, undo: undoStore.get() };
   }, [d]);
