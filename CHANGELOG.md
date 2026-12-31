@@ -6,11 +6,13 @@ Jede Version hat hier einen Abschnitt. Der oberste Abschnitt ist die aktuelle Ve
 
 - Modul Verhandlung, Projektdateien zusammenführen: Haben zwei Personen unabhängig voneinander je eine Konsultationsrunde angelegt, bleiben es zwei Runden, auch bei gleichem Titel. Bisher vermischte das Zusammenführen die Rückmeldungen und Entscheide in einer Runde; Frist, Grundlage und Versandliste der anderen Runde gingen verloren. Prüfe Runden, die du mit einer früheren Version zusammengeführt hast.
 - Wird dieselbe Datei nochmals zusammengeführt oder der gemeinsame Stand zurückgegeben, entsteht keine zweite Kopie einer Runde.
+- Projektdateien zusammenführen: Wählst du die Datei der anderen Person und die Stammdatei rasch nacheinander, bleiben beide geladen.
 
 ### Français
 
 - Module Négociation, fusion de fichiers de projet : lorsque deux personnes ont créé chacune de leur côté un tour de consultation, les deux tours restent distincts, même s’ils portent le même titre. Jusqu’ici, la fusion mélangeait les réponses et les décisions dans un seul tour ; le délai, la base et la liste d’envoi de l’autre tour étaient perdus. Les tours fusionnés avec une version antérieure sont à vérifier.
 - Fusionner à nouveau le même fichier ou reprendre l’état commun ne crée pas de copie d’un tour.
+- Fusion de fichiers de projet : si le fichier de l’autre personne et le fichier de référence sont choisis rapidement l’un après l’autre, les deux restent chargés.
 
 ## 2026.12.31-5 (31. Dezember 2026)
 

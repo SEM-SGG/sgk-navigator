@@ -462,6 +462,26 @@ test('Zusammenführen: zwei unabhängig angelegte Konsultationsrunden gleichen T
   expect(log.requests).toEqual([]);
 });
 
+test('Zusammenführen: Datei und Stammdatei gleichzeitig gewählt, beide bleiben', async ({ page }) => {
+  mergeFiles();
+  const log = await open(page);
+  const id = await loadA(page);
+  await nav(page, `#/zusammenfuehren?ds=${id}&ui=de`);
+  await page.evaluate(([b, stamm]) => {
+    for (const [sel, name, text] of [['#merge-theirs', 'datei-b.json', b], ['#merge-base', 'stamm.json', stamm]]) {
+      const dt = new DataTransfer();
+      dt.items.add(new File([text], name, { type: 'application/json' }));
+      const el = document.querySelector(sel);
+      el.files = dt.files;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }, ['datei-b.json', 'stamm.json'].map((f) => readFileSync(join(OUT, f), 'utf8')));
+  await expect(page.locator('.nmerge-files')).toContainText('stamm.json');
+  await expect(page.locator('.nmerge-files')).toContainText('datei-b.json');
+  await expect(page.locator('.nmc').first()).toBeVisible();
+  expect(log.errors).toEqual([]);
+});
+
 test('Zusammenführen: Kürzel wird beim Öffnen abgefragt; andere Dossier-Kennung wird gewarnt (DE/FR)', async ({ page }) => {
   const log = await open(page, '#/dossiers?ui=de', { by: null });
   const id = await loadDemo(page);
